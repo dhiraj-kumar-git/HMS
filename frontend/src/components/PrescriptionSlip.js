@@ -7,6 +7,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { calculateAge, toTitleCase } from '../utils/utils';
+import BASE_URL from '../utils/Config';
 import bitsLogo from '../assets/bits-logo.png';
 
 // Code 39 encoding pattern map
@@ -200,6 +201,16 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
   const wt = vitals.weight || '';
   const ht = vitals.height || '';
   const hasVitals = bp || pulse || temp || oxygen || rr || wt || ht;
+
+  const rawPrescriptionImages = Array.isArray(prescriptionData.prescription_images) && prescriptionData.prescription_images.length > 0
+    ? prescriptionData.prescription_images
+    : (prescriptionData.prescription_image ? [prescriptionData.prescription_image] : []);
+  const prescriptionImageUrls = rawPrescriptionImages
+    .filter((img) => img && img.url)
+    .map((img) => ({
+      ...img,
+      fullUrl: img.url.startsWith('http') ? img.url : `${BASE_URL}${img.url}`
+    }));
 
   const renderSlipPage = (medsList, labsList, pageNumber, totalPages) => {
     const isPage2 = pageNumber === 2;
@@ -414,7 +425,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
               </Box>
             </Box>
 
-            {/* Right Column: Treatment */}
+              {/* Right Column: Treatment */}
             <Box width="65%" pl={4} pt={3} textAlign="left" display="flex" flexDirection="column" height="100%">
               <Text fontSize="12px" fontWeight="bold" mb={2}>Treatment</Text>
               {medsList.length > 0 && (
@@ -434,6 +445,26 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
                     );
                   })}
                 </VStack>
+              )}
+              {!isPage2 && prescriptionImageUrls.length > 0 && (
+                <Box mb={3} p={2} border="1px solid" borderColor="gray.300" borderRadius="md" bg="gray.50">
+                  <Text fontSize="10px" fontWeight="bold" color="gray.700" mb={1}>
+                    Attached Prescription {prescriptionImageUrls.length > 1 ? `Images (${prescriptionImageUrls.length})` : 'Image'}:
+                  </Text>
+                  <VStack align="stretch" spacing={2}>
+                    {prescriptionImageUrls.map((img, idx) => (
+                      <Image
+                        key={img.filename || idx}
+                        src={img.fullUrl}
+                        alt={img.original_name || `Prescription ${idx + 1}`}
+                        maxH="320px"
+                        w="100%"
+                        objectFit="contain"
+                        bg="white"
+                      />
+                    ))}
+                  </VStack>
+                </Box>
               )}
 
               {/* Show advice / follow-up only on page 1 (if no page 2 exists), or on page 2 (if page 2 exists) */}

@@ -10,7 +10,8 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.application import MIMEApplication
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
+from werkzeug.utils import secure_filename
 import pandas as pd
 import json
 from app.s3_client import s3, BUCKET, get_public_s3_url, generate_presigned_url
@@ -20,6 +21,11 @@ EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
 EMAIL_PASSWORD = os.getenv('EMAIL_PASSWORD')
 
 patient_bp = Blueprint('patient', __name__)
+
+PRESCRIPTION_UPLOAD_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "uploads", "prescriptions")
+)
+ALLOWED_PRESCRIPTION_IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
 
 
 # Protected route to add a patient (only accessible by receptionists)
@@ -117,14 +123,14 @@ def strip_patient_emr(patient):
     for k in ["prescriptions", "prescription_details", "remarks", "prescription_summary", 
               "prescription_remarks_summary", "lab_test_summary", "diagnosis_note", 
               "prescriptions_draft", "prescription_details_draft", "lab_tests_draft", 
-              "remarks_draft", "emr_data"]:
+              "remarks_draft", "emr_data", "prescription_image", "prescription_images"]:
         patient.pop(k, None)
     if "appointments" in patient:
         for appt in patient["appointments"]:
             for k in ["emr_data", "prescriptions", "prescription_details", "remarks", 
                       "prescription_summary", "prescription_remarks_summary", "lab_test_summary", 
                       "diagnosis_note", "prescriptions_draft", "prescription_details_draft", 
-                      "lab_tests_draft", "remarks_draft"]:
+                      "lab_tests_draft", "remarks_draft", "prescription_image", "prescription_images"]:
                 appt.pop(k, None)
 
 # Protected route to fetch patient details
@@ -253,6 +259,91 @@ def save_consultation_details_route(visit_id):
     if database.update_consultation_details(visit_id, doctor_username, prescription_data):
         return jsonify({"message": "Consultation details saved successfully"}), 200
     return jsonify({"error": "Failed to save consultation details"}), 400
+
+
+@patient_bp.route('/doctor/upload_prescription_image/<visit_id>', methods=['POST'])
+@jwt_required()
+def upload_prescription_image_route(visit_id):
+    claims = get_jwt()
+    if claims.get("role") != "doctor":
+        return jsonify({"error": "Unauthorized access"}), 403
+
+    files = request.files.getlist('images') or request.files.getlist('image') or request.files.getlist('file')
+    files = [f for f in files if f and f.filename]
+    if not files:
+        return jsonify({"error": "No image file provided"}), 400
+
+    for file in files:
+        original_name = secure_filename(file.filename)
+        _, ext = os.path.splitext(original_name.lower())
+        if ext not in ALLOWED_PRESCRIPTION_IMAGE_EXTS:
+            return jsonify({"error": "Only image files (.png, .jpg, .jpeg, .gif, .webp) are accepted"}), 400
+        file.seek(0, 2)
+        file_size = file.tell()
+        file.seek(0)
+        if file_size > 10 * 1024 * 1024:
+            return jsonify({"error": f"Image '{original_name}' exceeds the 10 MB limit"}), 400
+
+    os.makedirs(PRESCRIPTION_UPLOAD_DIR, exist_ok=True)
+    safe_visit_id = secure_filename(visit_id) or "visit"
+    doctor_username = get_jwt_identity()
+    uploaded_at = datetime.now(timezone.utc).isoformat()
+    saved_paths = []
+    images_meta = []
+
+    for file in files:
+        original_name = secure_filename(file.filename)
+        _, ext = os.path.splitext(original_name.lower())
+        saved_filename = f"{safe_visit_id}_{uuid.uuid4().hex}{ext}"
+        save_path = os.path.join(PRESCRIPTION_UPLOAD_DIR, saved_filename)
+        file.save(save_path)
+        saved_paths.append(save_path)
+        images_meta.append({
+            "filename": saved_filename,
+            "original_name": original_name,
+            "url": f"/prescription_image/{saved_filename}",
+            "uploaded_by": doctor_username,
+            "uploaded_at": uploaded_at
+        })
+
+    updated_images = database.add_prescription_images(visit_id, doctor_username, images_meta)
+    if updated_images is not None:
+        return jsonify({
+            "message": "Prescription image(s) uploaded successfully",
+            "prescription_image": updated_images[0] if updated_images else None,
+            "prescription_images": updated_images
+        }), 200
+
+    for save_path in saved_paths:
+        if os.path.exists(save_path):
+            os.remove(save_path)
+    return jsonify({"error": "Visit not found"}), 404
+
+
+@patient_bp.route('/doctor/prescription_image/<visit_id>', methods=['DELETE'])
+@jwt_required()
+def delete_prescription_image_route(visit_id):
+    claims = get_jwt()
+    if claims.get("role") != "doctor":
+        return jsonify({"error": "Unauthorized access"}), 403
+
+    filename = request.args.get('filename')
+    if not filename and request.is_json:
+        filename = (request.json or {}).get('filename')
+
+    removed_images = database.remove_prescription_image(visit_id, filename=filename)
+    for img in removed_images or []:
+        if img and img.get("filename"):
+            old_path = os.path.join(PRESCRIPTION_UPLOAD_DIR, secure_filename(img["filename"]))
+            if os.path.exists(old_path):
+                os.remove(old_path)
+    return jsonify({"message": "Prescription image(s) removed"}), 200
+
+
+@patient_bp.route('/prescription_image/<filename>', methods=['GET'])
+def serve_prescription_image(filename):
+    safe_name = secure_filename(filename)
+    return send_from_directory(PRESCRIPTION_UPLOAD_DIR, safe_name)
 
 
 # Endpoint for doctor to confirm consultation details and update statuses

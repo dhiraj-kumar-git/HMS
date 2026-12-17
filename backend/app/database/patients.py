@@ -334,28 +334,34 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
         else:
             v_workflow = visit_status
 
-        patient["appointments"].append({
-            "visit_id": v.get("visit_id"),
-            "doctor_username": v.get("doctor_username"),
-            "doctor_name": v.get("doctor_name", v.get("doctor_username")),
-            "status": v.get("status"),
-            "time": v.get("time"),
-            "booked_at": v.get("booked_at"),
-            "consultation_completed_time": v.get("consultation_completed_time", ""),
-            "v_bill_status": v_bill,
-            "v_lab_status": v_lab,
-            "v_workflow_status": v_workflow,
-            "prescription_summary": v.get("prescription_summary", []),
-            "prescription_remarks_summary": v.get("prescription_remarks_summary", []),
-            "lab_test_summary": v.get("lab_test_summary", []),
-            "diagnosis_note": v.get("diagnosis_note", []),
-            "prescriptions_draft": v.get("prescriptions", []),
-            "prescription_details_draft": v.get("prescription_details", []),
-            "lab_tests_draft": v.get("lab_tests", []),
-            "remarks_draft": v.get("remarks", []),
-            "emr_data": v.get("emr_data", {}),
-            "lab_reports": v.get("lab_reports", [])
-        })
+            raw_images = v.get("prescription_images")
+            if not isinstance(raw_images, list):
+                raw_images = [v["prescription_image"]] if v.get("prescription_image") else []
+
+            patient["appointments"].append({
+                "visit_id": v.get("visit_id"),
+                "doctor_username": v.get("doctor_username"),
+                "doctor_name": v.get("doctor_name", v.get("doctor_username")),
+                "status": v.get("status"),
+                "time": v.get("time"),
+                "booked_at": v.get("booked_at"),
+                "consultation_completed_time": v.get("consultation_completed_time", ""),
+                "v_bill_status": v_bill,
+                "v_lab_status": v_lab,
+                "v_workflow_status": v_workflow,
+                "prescription_summary": v.get("prescription_summary", []),
+                "prescription_remarks_summary": v.get("prescription_remarks_summary", []),
+                "lab_test_summary": v.get("lab_test_summary", []),
+                "diagnosis_note": v.get("diagnosis_note", []),
+                "prescriptions_draft": v.get("prescriptions", []),
+                "prescription_details_draft": v.get("prescription_details", []),
+                "lab_tests_draft": v.get("lab_tests", []),
+                "remarks_draft": v.get("remarks", []),
+                "emr_data": v.get("emr_data", {}),
+                "prescription_image": raw_images[0] if raw_images else None,
+                "prescription_images": raw_images,
+                "lab_reports": v.get("lab_reports", [])
+            })
 
     # The root properties should ONLY reflect the most recent/active visit
     if patient_visits:
@@ -370,6 +376,11 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
         patient["lab_tests"] = latest_visit.get("lab_tests", [])
         patient["lab_reports"] = latest_visit.get("lab_reports", [])
         patient["remarks"] = latest_visit.get("remarks", [])
+        latest_images = latest_visit.get("prescription_images")
+        if not isinstance(latest_images, list):
+            latest_images = [latest_visit["prescription_image"]] if latest_visit.get("prescription_image") else []
+        patient["prescription_images"] = latest_images
+        patient["prescription_image"] = latest_images[0] if latest_images else None
         
         # Override root statuses with the calculated statuses of the active visit
         # We need to recalculate them for the specific latest_visit since they were local variables in the loop above
@@ -846,6 +857,65 @@ def update_consultation_details(visit_id, doctor_username, prescription_data):
         }}
     )
     return result.matched_count > 0
+
+def update_prescription_image(visit_id, doctor_username, image_meta):
+    if not visit_id:
+        return False
+    res = add_prescription_images(visit_id, doctor_username, [image_meta])
+    return res is not None
+
+def add_prescription_images(visit_id, doctor_username, new_images_meta):
+    if not visit_id:
+        return None
+    visit = visits.find_one({"visit_id": visit_id})
+    if not visit:
+        return None
+    existing = visit.get("prescription_images")
+    if not isinstance(existing, list):
+        existing = [visit["prescription_image"]] if visit.get("prescription_image") else []
+    updated = existing + list(new_images_meta)
+    visits.update_one(
+        {"visit_id": visit_id},
+        {"$set": {
+            "prescription_images": updated,
+            "prescription_image": updated[0] if updated else None
+        }}
+    )
+    return updated
+
+def remove_prescription_image(visit_id, filename=None):
+    if not visit_id:
+        return []
+    visit = visits.find_one({"visit_id": visit_id})
+    if not visit:
+        return []
+    existing = visit.get("prescription_images")
+    if not isinstance(existing, list):
+        existing = [visit["prescription_image"]] if visit.get("prescription_image") else []
+
+    if filename:
+        removed = [img for img in existing if img and img.get("filename") == filename]
+        remaining = [img for img in existing if not (img and img.get("filename") == filename)]
+        if remaining:
+            visits.update_one(
+                {"visit_id": visit_id},
+                {"$set": {
+                    "prescription_images": remaining,
+                    "prescription_image": remaining[0]
+                }}
+            )
+        else:
+            visits.update_one(
+                {"visit_id": visit_id},
+                {"$unset": {"prescription_images": "", "prescription_image": ""}}
+            )
+        return removed
+
+    visits.update_one(
+        {"visit_id": visit_id},
+        {"$unset": {"prescription_images": "", "prescription_image": ""}}
+    )
+    return existing
 
 # Add a lab report to a patient
 def complete_patient(visit_id):

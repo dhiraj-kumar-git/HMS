@@ -560,7 +560,9 @@ const PatientBooking = () => {
     a.status === 'completed' ||
     a.status === 'cancelled' ||
     (a.emr_data && Object.keys(a.emr_data).length > 0) ||
-    (a.prescription_summary && a.prescription_summary.length > 0)
+    (a.prescription_summary && a.prescription_summary.length > 0) ||
+    Boolean(a.prescription_image) ||
+    (a.prescription_images && a.prescription_images.length > 0)
   ) : [];
   const hasHistory = appointmentsWithHistory.length > 0;
 
@@ -808,33 +810,35 @@ const PatientBooking = () => {
                                 <Box mb={3}>
                                   <EMRHistoryDisplay emrData={app.emr_data} legacyApp={app} />
                                 </Box>
-                                <Accordion allowToggle mt={3}>
-                                  <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md" bg="white">
-                                    {({ isExpanded }) => (
-                                      <>
-                                        <h2>
-                                          <AccordionButton _expanded={{ bg: "gray.50" }} py={1.5} borderRadius="md">
-                                            <Flex flex="1" justify="space-between" align="center">
-                                              <Text fontWeight="bold" fontSize="xs" color="teal.700">
-                                                OPD Card / Prescription Slip Preview
-                                              </Text>
-                                              <Flex align="center" gap={2}>
-                                                <AccordionIcon w={3.5} h={3.5} />
+                                {!(app.prescription_image || (app.prescription_images && app.prescription_images.length > 0)) && (
+                                  <Accordion allowToggle mt={3}>
+                                    <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md" bg="white">
+                                      {({ isExpanded }) => (
+                                        <>
+                                          <h2>
+                                            <AccordionButton _expanded={{ bg: "gray.50" }} py={1.5} borderRadius="md">
+                                              <Flex flex="1" justify="space-between" align="center">
+                                                <Text fontWeight="bold" fontSize="xs" color="teal.700">
+                                                  OPD Card / Prescription Slip Preview
+                                                </Text>
+                                                <Flex align="center" gap={2}>
+                                                  <AccordionIcon w={3.5} h={3.5} />
+                                                </Flex>
                                               </Flex>
-                                            </Flex>
-                                          </AccordionButton>
-                                        </h2>
-                                        <AccordionPanel pb={3}>
-                                          <Box overflowX="auto" w="100%">
-                                            {isExpanded && (
-                                              <PrescriptionSlip prescriptionData={{ ...verifiedPatient, ...app, emr_data: app.emr_data }} isPreview={false} />
-                                            )}
-                                          </Box>
-                                        </AccordionPanel>
-                                      </>
-                                    )}
-                                  </AccordionItem>
-                                </Accordion>
+                                            </AccordionButton>
+                                          </h2>
+                                          <AccordionPanel pb={3}>
+                                            <Box overflowX="auto" w="100%">
+                                              {isExpanded && (
+                                                <PrescriptionSlip prescriptionData={{ ...verifiedPatient, ...app, emr_data: app.emr_data }} isPreview={false} />
+                                              )}
+                                            </Box>
+                                          </AccordionPanel>
+                                        </>
+                                      )}
+                                    </AccordionItem>
+                                  </Accordion>
+                                )}
                               </AccordionPanel>
                             </AccordionItem>
                           ))}

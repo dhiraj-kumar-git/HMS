@@ -491,3 +491,86 @@ def test_s3_proxy_download_s3_error(client, mocker, app):
     res = client.get("/s3/proxy-download?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 500
     assert b"S3 Object Not Found" in res.data
+
+
+def test_upload_and_serve_prescription_image(client, mocker, app, tmp_path):
+    import io
+    upload_dir = tmp_path / "prescriptions"
+    mocker.patch("app.routes.patient_routes.PRESCRIPTION_UPLOAD_DIR", str(upload_dir))
+    mocker.patch("database.add_prescription_images", side_effect=lambda vid, doc, imgs: imgs)
+
+    with app.app_context():
+        token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    data = {
+        "images": [
+            (io.BytesIO(b"fake-png-1"), "rx1.png"),
+            (io.BytesIO(b"fake-png-2"), "rx2.jpg"),
+        ]
+    }
+    res = client.post(
+        "/doctor/upload_prescription_image/v101",
+        headers={"Authorization": f"Bearer {token}"},
+        data=data,
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 200
+    body = json.loads(res.data)
+    assert len(body["prescription_images"]) == 2
+    assert body["prescription_images"][0]["original_name"] == "rx1.png"
+    assert body["prescription_images"][1]["original_name"] == "rx2.jpg"
+    saved_filename = body["prescription_images"][0]["filename"]
+    assert (upload_dir / saved_filename).exists()
+
+    # Patient (unauthenticated) can view the saved prescription image
+    serve_res = client.get(f"/prescription_image/{saved_filename}")
+    assert serve_res.status_code == 200
+    assert serve_res.data == b"fake-png-1"
+
+
+def test_upload_prescription_image_unauthorized(client, app):
+    import io
+    with app.app_context():
+        token = create_access_token(identity="rec1", additional_claims={"role": "receptionist"})
+
+    res = client.post(
+        "/doctor/upload_prescription_image/v101",
+        headers={"Authorization": f"Bearer {token}"},
+        data={"image": (io.BytesIO(b"img"), "rx.png")},
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 403
+
+
+def test_upload_prescription_image_invalid_ext(client, app):
+    import io
+    with app.app_context():
+        token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    res = client.post(
+        "/doctor/upload_prescription_image/v101",
+        headers={"Authorization": f"Bearer {token}"},
+        data={"image": (io.BytesIO(b"not-an-img"), "rx.txt")},
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 400
+
+
+def test_delete_prescription_image(client, mocker, app, tmp_path):
+    upload_dir = tmp_path / "prescriptions"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    img_path = upload_dir / "v101_abc.png"
+    img_path.write_bytes(b"img")
+
+    mocker.patch("app.routes.patient_routes.PRESCRIPTION_UPLOAD_DIR", str(upload_dir))
+    mocker.patch("database.remove_prescription_image", return_value=[{"filename": "v101_abc.png"}])
+
+    with app.app_context():
+        token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    res = client.delete(
+        "/doctor/prescription_image/v101?filename=v101_abc.png",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert res.status_code == 200
+    assert not img_path.exists()

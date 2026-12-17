@@ -133,31 +133,33 @@ export default function PatientHistory() {
                   <Box mb={4}>
                     <EMRHistoryDisplay emrData={app.emr_data} legacyApp={app} hideCancelledAlert={true} />
                   </Box>
-                  <Accordion allowToggle mt={4}>
-                    <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md">
-                      {({ isExpanded }) => (
-                        <>
-                          <h2>
-                            <AccordionButton _expanded={{ bg: "gray.50" }} borderRadius="md">
-                              <Flex flex="1" justify="space-between" align="center">
-                                <Text fontWeight="bold" fontSize="sm" color="blue.700">
-                                  OPD Card / Prescription Slip Preview
-                                </Text>
-                                <Flex align="center" gap={2}>
-                                  <AccordionIcon />
+                  {!(app.prescription_image || (app.prescription_images && app.prescription_images.length > 0)) && (
+                    <Accordion allowToggle mt={4}>
+                      <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md">
+                        {({ isExpanded }) => (
+                          <>
+                            <h2>
+                              <AccordionButton _expanded={{ bg: "gray.50" }} borderRadius="md">
+                                <Flex flex="1" justify="space-between" align="center">
+                                  <Text fontWeight="bold" fontSize="sm" color="blue.700">
+                                    OPD Card / Prescription Slip Preview
+                                  </Text>
+                                  <Flex align="center" gap={2}>
+                                    <AccordionIcon />
+                                  </Flex>
                                 </Flex>
-                              </Flex>
-                            </AccordionButton>
-                          </h2>
-                          <AccordionPanel pb={4}>
-                            {isExpanded && (
-                              <PrescriptionSlip prescriptionData={{ ...patient, ...app, emr_data: app.emr_data }} />
-                            )}
-                          </AccordionPanel>
-                        </>
-                      )}
-                    </AccordionItem>
-                  </Accordion>
+                              </AccordionButton>
+                            </h2>
+                            <AccordionPanel pb={4}>
+                              {isExpanded && (
+                                <PrescriptionSlip prescriptionData={{ ...patient, ...app, emr_data: app.emr_data }} />
+                              )}
+                            </AccordionPanel>
+                          </>
+                        )}
+                      </AccordionItem>
+                    </Accordion>
+                  )}
                 </AccordionPanel>
               </AccordionItem>
             ))}

@@ -312,3 +312,29 @@ def test_public_book_appointment_receptionist_warning(client, mock_db, mocker):
     response = client.post("/api/public/book-appointment", json={"institute_id": "123", "doctor_username": "doc", "time": "2026-06-21T10:00", "booked_by": "receptionist"})
     assert response.status_code == 409
     assert "proceed?" in json.loads(response.data)["warning"]
+
+
+def test_public_verify_otp_returns_prescription_images_without_billing(client, mock_db):
+    mock_db["verify_patient_otp"].return_value = (True, "")
+    imgs = [{"filename": "v1_rx1.png", "original_name": "rx1.png", "url": "/prescription_image/v1_rx1.png"}]
+    mock_db["get_patient_by_id"].return_value = {
+        "institute_id": "123",
+        "name": "Patient",
+        "bill_status": "none",
+        "appointments": [
+            {
+                "visit_id": "v1",
+                "status": "consultation",
+                "v_bill_status": "none",
+                "prescription_image": imgs[0],
+                "prescription_images": imgs,
+            }
+        ],
+    }
+
+    response = client.post("/api/public/verify-otp", json={"institute_id": "123", "otp": "1234"})
+    assert response.status_code == 200
+    data = json.loads(response.data)
+    assert data["bill_status"] == "none"
+    assert len(data["appointments"]) == 1
+    assert data["appointments"][0]["prescription_images"] == imgs

@@ -373,3 +373,33 @@ def test_bulk_register_patients_already_in_db(mocker):
     assert res["failed"] == 1
     assert "Already registered in database" in res["errors"][0]["reason"]
 
+
+def test_update_and_remove_prescription_image(mocker):
+    mock_visits = mocker.patch.object(patients_db, 'visits')
+    meta1 = {"filename": "v1_img1.png", "url": "/prescription_image/v1_img1.png"}
+    meta2 = {"filename": "v1_img2.png", "url": "/prescription_image/v1_img2.png"}
+
+    mock_visits.find_one.return_value = {"visit_id": "v1", "prescription_images": [meta1]}
+    updated = patients_db.add_prescription_images("v1", "doc1", [meta2])
+    assert updated == [meta1, meta2]
+    mock_visits.update_one.assert_called_with(
+        {"visit_id": "v1"},
+        {"$set": {"prescription_images": [meta1, meta2], "prescription_image": meta1}}
+    )
+
+    mock_visits.find_one.return_value = {"visit_id": "v1", "prescription_images": [meta1, meta2]}
+    removed = patients_db.remove_prescription_image("v1", filename="v1_img1.png")
+    assert removed == [meta1]
+    mock_visits.update_one.assert_called_with(
+        {"visit_id": "v1"},
+        {"$set": {"prescription_images": [meta2], "prescription_image": meta2}}
+    )
+
+    mock_visits.find_one.return_value = {"visit_id": "v1", "prescription_images": [meta2]}
+    removed_all = patients_db.remove_prescription_image("v1")
+    assert removed_all == [meta2]
+    mock_visits.update_one.assert_called_with(
+        {"visit_id": "v1"},
+        {"$unset": {"prescription_images": "", "prescription_image": ""}}
+    )
+

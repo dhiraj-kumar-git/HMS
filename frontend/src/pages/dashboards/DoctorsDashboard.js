@@ -34,6 +34,16 @@ import {
   InputGroup,
   InputLeftElement,
   Badge,
+  Tabs,
+  TabList,
+  TabPanels,
+  Tab,
+  TabPanel,
+  VStack,
+  Image,
+  Alert,
+  AlertIcon,
+  SimpleGrid,
 } from "@chakra-ui/react";
 import {
   FiBell,
@@ -45,6 +55,10 @@ import {
   FiSearch,
   FiCheckCircle,
   FiBookOpen,
+  FiUpload,
+  FiTrash2,
+  FiImage,
+  FiEdit3,
 } from "react-icons/fi";
 import axios from "axios";
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
@@ -90,6 +104,11 @@ export default function DoctorsDashboard() {
     assessment: { provisional_diagnosis: '' },
     plan: { medications: [], investigations: [], advice: '', follow_up_date: '' }
   });
+  const [prescriptionImages, setPrescriptionImages] = useState([]);
+  const [selectedImageFiles, setSelectedImageFiles] = useState([]); // [{ id, file, previewUrl }]
+  const [removedFilenames, setRemovedFilenames] = useState([]);
+  const [prescriptionTabIndex, setPrescriptionTabIndex] = useState(0);
+  const [isSavingDetails, setIsSavingDetails] = useState(false);
 
   // SEARCH PATIENT BOX
   const [searchInstituteId, setSearchInstituteId] = useState("");
@@ -220,9 +239,13 @@ export default function DoctorsDashboard() {
         const diagnosis = eData.assessment?.provisional_diagnosis?.trim() || "";
         const complaints = eData.subjective?.chief_complaints?.trim() || "";
         const hasMandatoryFields = diagnosis.length > 0 && complaints.length > 0;
+        const hasPrescriptionImage = Boolean(
+          (activeAppt.prescription_images && activeAppt.prescription_images.length > 0) ||
+          activeAppt.prescription_image
+        );
 
-        // Patients in 'checked_in', 'consultation' or 'lab test pending' are ready for the doctor to finalize ONLY IF mandatory fields are filled
-        if ((p.workflow_status === "checked_in" || p.workflow_status === "consultation" || p.workflow_status === "lab test pending") && hasMandatoryFields) {
+        // Patients in 'checked_in', 'consultation' or 'lab test pending' are ready for the doctor to finalize ONLY IF mandatory fields are filled or prescription image is uploaded
+        if ((p.workflow_status === "checked_in" || p.workflow_status === "consultation" || p.workflow_status === "lab test pending") && (hasMandatoryFields || hasPrescriptionImage)) {
           readyMap[p.visit_id] = true;
         }
       });
@@ -310,14 +333,81 @@ export default function DoctorsDashboard() {
 
 
 
+  const handleImageFileSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const newEntries = files.map((file) => ({
+      id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setSelectedImageFiles((prev) => [...prev, ...newEntries]);
+    e.target.value = "";
+  };
+
+  const handleRemoveSelectedImage = (id) => {
+    setSelectedImageFiles((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.previewUrl) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const handleRemoveSavedImage = (filename) => {
+    setRemovedFilenames((prev) => (prev.includes(filename) ? prev : [...prev, filename]));
+  };
+
+  const syncConsultationDetails = async (visitId) => {
+    const token = localStorage.getItem("token");
+    const headers = { Authorization: `Bearer ${token}` };
+
+    for (const filename of removedFilenames) {
+      await axios.delete(
+        `${BASE_URL}/doctor/prescription_image/${visitId}?filename=${encodeURIComponent(filename)}`,
+        { headers }
+      );
+    }
+    if (removedFilenames.length > 0) {
+      setPrescriptionImages((prev) => prev.filter((img) => !removedFilenames.includes(img.filename)));
+      setRemovedFilenames([]);
+    }
+
+    if (selectedImageFiles.length > 0) {
+      const formData = new FormData();
+      selectedImageFiles.forEach(({ file }) => {
+        formData.append("images", file);
+      });
+      const uploadRes = await axios.post(
+        `${BASE_URL}/doctor/upload_prescription_image/${visitId}`,
+        formData,
+        { headers }
+      );
+      const updated = uploadRes.data.prescription_images || (uploadRes.data.prescription_image ? [uploadRes.data.prescription_image] : []);
+      setPrescriptionImages(updated);
+      selectedImageFiles.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+      setSelectedImageFiles([]);
+    }
+
+    await axios.put(
+      `${BASE_URL}/doctor/save_consultation_details/${visitId}`,
+      { prescription_data: emrData },
+      { headers }
+    );
+  };
+
   const handleSaveDetails = () => {
     const diagnosis = emrData.assessment?.provisional_diagnosis?.trim() || "";
     const complaints = emrData.subjective?.chief_complaints?.trim() || "";
+    const hasTypedMandatory = Boolean(diagnosis && complaints);
+    const remainingSavedCount = prescriptionImages.filter((img) => !removedFilenames.includes(img.filename)).length;
+    const hasImage = remainingSavedCount + selectedImageFiles.length > 0;
 
-    if (!diagnosis || !complaints) {
+    if (!hasTypedMandatory && !hasImage) {
       toast({
         title: "Mandatory Fields Missing",
-        description: "Please provide both Chief Complaints and Provisional Diagnosis before saving.",
+        description: "Please provide both Chief Complaints and Provisional Diagnosis, or upload at least one prescription image before saving.",
         status: "warning",
         duration: 4000,
         isClosable: true
@@ -330,19 +420,13 @@ export default function DoctorsDashboard() {
 
   const executeSaveDetails = async () => {
     onSaveConfirmClose();
+    setIsSavingDetails(true);
     try {
-      const token = localStorage.getItem("token");
-
-      // Save all details in a single efficient PUT request
-      await axios.put(
-        `${BASE_URL}/doctor/save_consultation_details/${selectedPatient.visit_id}`,
-        { prescription_data: emrData },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await syncConsultationDetails(selectedPatient.visit_id);
 
       toast({
         title: "Details Saved",
-        description: "Precription details saved successfully. Use the Complete Consultation action to finalize.",
+        description: "Prescription details saved successfully. Use the Complete Consultation action to finalize.",
         status: "success",
         duration: 3000,
         isClosable: true
@@ -350,7 +434,13 @@ export default function DoctorsDashboard() {
       onClose();
       await fetchPatients();
     } catch (e) {
-      toast({ title: "Error saving details", description: e.message, status: "error" });
+      toast({
+        title: "Error saving details",
+        description: e.response?.data?.error || e.message,
+        status: "error"
+      });
+    } finally {
+      setIsSavingDetails(false);
     }
   };
 
@@ -390,11 +480,16 @@ export default function DoctorsDashboard() {
 
     const diagnosis = eData.assessment?.provisional_diagnosis?.trim() || "";
     const complaints = eData.subjective?.chief_complaints?.trim() || "";
+    const hasTypedMandatory = Boolean(diagnosis && complaints);
+    const hasPrescriptionImage = Boolean(
+      (activeAppt.prescription_images && activeAppt.prescription_images.length > 0) ||
+      activeAppt.prescription_image
+    );
 
-    if (!diagnosis || !complaints) {
+    if (!hasTypedMandatory && !hasPrescriptionImage) {
       toast({
         title: "Missing Information",
-        description: "Please provide the patient's symptoms (Chief Complaints) and a Diagnosis before completing the consultation.",
+        description: "Please provide the patient's symptoms (Chief Complaints) and a Diagnosis, or upload a prescription image before completing the consultation.",
         status: "warning",
         duration: 4000,
         isClosable: true,
@@ -405,7 +500,7 @@ export default function DoctorsDashboard() {
     const hasLabs = investigations.length > 0;
     const hasMeds = medications.length > 0;
 
-    setCompletionState({ hasLabs, hasMeds, emrData: eData });
+    setCompletionState({ hasLabs, hasMeds, hasPrescriptionImage, emrData: eData, activeAppt });
     onConfirmOpen();
   };
 
@@ -413,22 +508,20 @@ export default function DoctorsDashboard() {
     // Perform a final immediate save on close
     if (selectedPatient) {
       try {
-        const token = localStorage.getItem("token");
-        await axios.put(
-          `${BASE_URL}/doctor/save_consultation_details/${selectedPatient.visit_id}`,
-          { prescription_data: emrData },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        await syncConsultationDetails(selectedPatient.visit_id);
       } catch (e) {
         console.error("Final auto-save failed:", e);
       }
     }
+    selectedImageFiles.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+    setSelectedImageFiles([]);
+    setRemovedFilenames([]);
     onClose();
     await fetchPatients();
   };
 
   // Open modal
-  const openPatientModal = (patient) => {
+  const openPatientModal = (patient, initialTabIndex = null) => {
     setSelectedPatient(patient);
 
     // Find the active appointment to pull drafts from
@@ -492,6 +585,23 @@ export default function DoctorsDashboard() {
     } else {
       setEmrData(defaultEmrData);
     }
+
+    const existingImages = Array.isArray(activeAppt.prescription_images) && activeAppt.prescription_images.length > 0
+      ? activeAppt.prescription_images
+      : (activeAppt.prescription_image ? [activeAppt.prescription_image] : []);
+    selectedImageFiles.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+    setPrescriptionImages(existingImages);
+    setSelectedImageFiles([]);
+    setRemovedFilenames([]);
+
+    const hasTypedContent = Boolean(
+      activeAppt.emr_data?.subjective?.chief_complaints?.trim() ||
+      activeAppt.emr_data?.assessment?.provisional_diagnosis?.trim()
+    );
+    setPrescriptionTabIndex(
+      initialTabIndex !== null ? initialTabIndex : (existingImages.length > 0 && !hasTypedContent ? 1 : 0)
+    );
+
     onOpen();
   };
 
@@ -665,17 +775,32 @@ export default function DoctorsDashboard() {
                         }}>
                           No Show
                         </Button>
-                      ) : readyToComplete[p.visit_id] ? (
-                        <IconButton
-                          aria-label="Complete Consultation"
-                          icon={<FiCheckCircle />}
-                          colorScheme="yellow"
-                          size="sm"
-                          onClick={() => handleActionCompleteClick(p)}
-                          title="Complete Consultation"
-                        />
                       ) : (
-                        <Text color="gray.500">-</Text>
+                        <HStack justify="center" spacing={2}>
+                          <Button
+                            size="xs"
+                            colorScheme="teal"
+                            variant="outline"
+                            leftIcon={<FiUpload />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openPatientModal(p, 1);
+                            }}
+                            title="Upload Prescription Image"
+                          >
+                            Upload Rx
+                          </Button>
+                          {readyToComplete[p.visit_id] && (
+                            <IconButton
+                              aria-label="Complete Consultation"
+                              icon={<FiCheckCircle />}
+                              colorScheme="yellow"
+                              size="sm"
+                              onClick={() => handleActionCompleteClick(p)}
+                              title="Complete Consultation"
+                            />
+                          )}
+                        </HStack>
                       )}
                     </Td>
                   </Tr>
@@ -930,13 +1055,146 @@ export default function DoctorsDashboard() {
 
             {/* Main Pane - Inputs */}
             <Box flex="1" bg="white" overflowY="auto" p={4}>
-              <EMRForm
-                initialEmrData={emrData}
-                onChange={setEmrData}
-                medicineOptions={medicineOptions}
-                labTestOptions={labTestOptions}
-                toast={toast}
-              />
+              <Tabs index={prescriptionTabIndex} onChange={setPrescriptionTabIndex} colorScheme="teal" variant="enclosed">
+                <TabList mb={4}>
+                  <Tab fontWeight="semibold" fontSize="sm">
+                    <FiEdit3 style={{ marginRight: '8px' }} />
+                    Type Prescription (EMR)
+                  </Tab>
+                  <Tab fontWeight="semibold" fontSize="sm">
+                    <FiImage style={{ marginRight: '8px' }} />
+                    Upload Prescription Images
+                    {(prescriptionImages.filter((img) => !removedFilenames.includes(img.filename)).length + selectedImageFiles.length) > 0 && (
+                      <Badge ml={2} colorScheme="green" fontSize="2xs">
+                        {prescriptionImages.filter((img) => !removedFilenames.includes(img.filename)).length + selectedImageFiles.length}
+                      </Badge>
+                    )}
+                  </Tab>
+                </TabList>
+                <TabPanels>
+                  <TabPanel p={0}>
+                    <EMRForm
+                      initialEmrData={emrData}
+                      onChange={setEmrData}
+                      medicineOptions={medicineOptions}
+                      labTestOptions={labTestOptions}
+                      toast={toast}
+                    />
+                  </TabPanel>
+                  <TabPanel p={0}>
+                    <VStack align="stretch" spacing={4}>
+                      <Alert status="info" borderRadius="lg" fontSize="sm">
+                        <AlertIcon />
+                        Upload one or more photos or scans of the handwritten/printed prescription as an alternative to typing the prescription details. They will be saved on the server and made visible to the patient.
+                      </Alert>
+
+                      <Box
+                        border="2px dashed"
+                        borderColor="teal.300"
+                        borderRadius="xl"
+                        p={6}
+                        bg="teal.50"
+                        textAlign="center"
+                      >
+                        <VStack spacing={3}>
+                          <FiUpload size={28} color="#319795" />
+                          <Text fontWeight="semibold" color="teal.800" fontSize="sm">
+                            Select prescription images (.png, .jpg, .jpeg, .webp)
+                          </Text>
+                          <Input
+                            id="prescription-image-upload"
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handleImageFileSelect}
+                            display="none"
+                          />
+                          <Button
+                            as="label"
+                            htmlFor="prescription-image-upload"
+                            colorScheme="teal"
+                            size="sm"
+                            leftIcon={<FiUpload />}
+                            cursor="pointer"
+                          >
+                            {(prescriptionImages.filter((img) => !removedFilenames.includes(img.filename)).length + selectedImageFiles.length) > 0
+                              ? "Add More Images"
+                              : "Choose Images"}
+                          </Button>
+                        </VStack>
+                      </Box>
+
+                      {(prescriptionImages.filter((img) => !removedFilenames.includes(img.filename)).length > 0 || selectedImageFiles.length > 0) && (
+                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                          {prescriptionImages
+                            .filter((img) => !removedFilenames.includes(img.filename))
+                            .map((img, idx) => (
+                              <Box key={`saved-${img.filename || idx}`} borderWidth="1px" borderRadius="xl" p={3} bg="gray.50">
+                                <Flex justify="space-between" align="center" mb={2} wrap="wrap" gap={2}>
+                                  <HStack maxW="70%">
+                                    <Badge colorScheme="green">Saved on Server</Badge>
+                                    <Text fontSize="xs" color="gray.600" fontWeight="medium" noOfLines={1}>
+                                      {img.original_name || img.filename}
+                                    </Text>
+                                  </HStack>
+                                  <Button
+                                    size="xs"
+                                    colorScheme="red"
+                                    variant="outline"
+                                    leftIcon={<FiTrash2 />}
+                                    onClick={() => handleRemoveSavedImage(img.filename)}
+                                  >
+                                    Remove
+                                  </Button>
+                                </Flex>
+                                <Flex justify="center" bg="white" p={2} borderRadius="lg" border="1px solid" borderColor="gray.200">
+                                  <Image
+                                    src={img.url?.startsWith('http') ? img.url : `${BASE_URL}${img.url}`}
+                                    alt={img.original_name || `Prescription ${idx + 1}`}
+                                    maxH="280px"
+                                    objectFit="contain"
+                                    borderRadius="md"
+                                  />
+                                </Flex>
+                              </Box>
+                            ))}
+
+                          {selectedImageFiles.map((item, idx) => (
+                            <Box key={item.id} borderWidth="1px" borderRadius="xl" p={3} bg="orange.50">
+                              <Flex justify="space-between" align="center" mb={2} wrap="wrap" gap={2}>
+                                <HStack maxW="70%">
+                                  <Badge colorScheme="orange">Ready to upload</Badge>
+                                  <Text fontSize="xs" color="gray.700" fontWeight="medium" noOfLines={1}>
+                                    {item.file.name}
+                                  </Text>
+                                </HStack>
+                                <Button
+                                  size="xs"
+                                  colorScheme="red"
+                                  variant="outline"
+                                  leftIcon={<FiTrash2 />}
+                                  onClick={() => handleRemoveSelectedImage(item.id)}
+                                >
+                                  Remove
+                                </Button>
+                              </Flex>
+                              <Flex justify="center" bg="white" p={2} borderRadius="lg" border="1px solid" borderColor="gray.200">
+                                <Image
+                                  src={item.previewUrl}
+                                  alt={`New Prescription ${idx + 1}`}
+                                  maxH="280px"
+                                  objectFit="contain"
+                                  borderRadius="md"
+                                />
+                              </Flex>
+                            </Box>
+                          ))}
+                        </SimpleGrid>
+                      )}
+                    </VStack>
+                  </TabPanel>
+                </TabPanels>
+              </Tabs>
             </Box>
 
           </ModalBody>
@@ -944,7 +1202,7 @@ export default function DoctorsDashboard() {
             <Button variant="ghost" mr={3} onClick={handleAttemptClose}>
               Close
             </Button>
-            <Button colorScheme="green" size="lg" onClick={handleSaveDetails}>
+            <Button colorScheme="green" size="lg" onClick={handleSaveDetails} isLoading={isSavingDetails}>
               Save all Details
             </Button>
           </ModalFooter>
@@ -954,14 +1212,14 @@ export default function DoctorsDashboard() {
       {/* CONFIRMATION MODAL */}
       <Modal isOpen={isConfirmOpen} onClose={onConfirmClose} scrollBehavior="inside" isCentered>
         <ModalOverlay />
-        <ModalContent maxW="92vw" width="1400px">
+        <ModalContent maxW="92vw" width={completionState.hasPrescriptionImage ? "800px" : "1400px"}>
           <ModalHeader fontSize="lg">Patient Prescription Summary</ModalHeader>
           <ModalCloseButton />
           <ModalBody pb={6}>
             <Text fontWeight="bold" color="blue.600" mb={2} fontSize="sm">
               Please Review the Prescription Summary
             </Text>
-            {(!completionState.hasLabs && !completionState.hasMeds) && (
+            {(!completionState.hasLabs && !completionState.hasMeds && !completionState.hasPrescriptionImage) && (
               <Text fontSize="xs" mb={2} color="orange.600" fontWeight="medium">
                 Note: You are completing this consultation without prescribing any medicines or lab tests.
               </Text>
@@ -976,16 +1234,18 @@ export default function DoctorsDashboard() {
                 <Text fontWeight="bold" fontSize="xs" color="blue.700" mb={2}>
                   Doctor's EMR Notes
                 </Text>
-                <EMRHistoryDisplay emrData={completionState.emrData} />
+                <EMRHistoryDisplay emrData={completionState.emrData} legacyApp={completionState.activeAppt} />
               </Box>
 
-              {/* Right Column: Visual OPD Card / Prescription Slip Preview */}
-              <Box flex="1.3" p={4} borderWidth="1px" borderRadius="md" bg="white" maxH="60vh" overflowY="auto" boxShadow="sm">
-                <Text fontWeight="bold" fontSize="xs" color="blue.700" mb={2}>
-                  OPD Card Visual Preview
-                </Text>
-                <PrescriptionSlip prescriptionData={{ ...selectedPatient, emr_data: completionState.emrData }} />
-              </Box>
+              {/* Right Column: Visual OPD Card / Prescription Slip Preview (hidden when prescription image is uploaded) */}
+              {!completionState.hasPrescriptionImage && (
+                <Box flex="1.3" p={4} borderWidth="1px" borderRadius="md" bg="white" maxH="60vh" overflowY="auto" boxShadow="sm">
+                  <Text fontWeight="bold" fontSize="xs" color="blue.700" mb={2}>
+                    OPD Card Visual Preview
+                  </Text>
+                  <PrescriptionSlip prescriptionData={{ ...selectedPatient, ...(completionState.activeAppt || {}), emr_data: completionState.emrData }} />
+                </Box>
+              )}
             </Flex>
           </ModalBody>
           <ModalFooter>

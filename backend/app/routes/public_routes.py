@@ -24,14 +24,14 @@ def strip_public_patient_emr(patient):
     for k in ["prescriptions", "prescription_details", "remarks", "prescription_summary", 
               "prescription_remarks_summary", "lab_test_summary", "diagnosis_note", 
               "prescriptions_draft", "prescription_details_draft", "lab_tests_draft", 
-              "remarks_draft", "emr_data"]:
+              "remarks_draft", "emr_data", "prescription_image", "prescription_images"]:
         patient.pop(k, None)
     if "appointments" in patient:
         for appt in patient["appointments"]:
             for k in ["emr_data", "prescriptions", "prescription_details", "remarks", 
                       "prescription_summary", "prescription_remarks_summary", "lab_test_summary", 
                       "diagnosis_note", "prescriptions_draft", "prescription_details_draft", 
-                      "lab_tests_draft", "remarks_draft"]:
+                      "lab_tests_draft", "remarks_draft", "prescription_image", "prescription_images"]:
                 appt.pop(k, None)
 import os
 import smtplib
