@@ -67,7 +67,13 @@ const openAnalytics = async (payload = DATA) => {
   });
   const view = render(<ChakraProvider><AdminAppointments /></ChakraProvider>);
   fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
-  if (!(payload instanceof Error)) await screen.findByText('Appointments', { selector: 'p, div, dt' }).catch(() => null);
+  if (!(payload instanceof Error)) {
+    try {
+      await screen.findByText('Appointments', { selector: 'p, div, dt' });
+    } catch (_) {
+      // Ignore missing text on empty/partial renders
+    }
+  }
   return view;
 };
 

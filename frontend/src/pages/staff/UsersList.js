@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Heading,
@@ -43,11 +43,7 @@ export default function UsersList() {
   const [currentPage, setCurrentPage] = useState(1);
   const usersPerPage = 10;
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
       const { data } = await axios.get(`${BASE_URL}/users`, {
@@ -58,7 +54,11 @@ export default function UsersList() {
       console.error(err);
       toast({ title: 'Could not load users', status: 'error', duration: 3000, isClosable: true });
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const handleDelete = async (username) => {
     if (!window.confirm(`Delete user "${username}"?`)) return;

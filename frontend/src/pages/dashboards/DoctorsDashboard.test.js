@@ -56,7 +56,7 @@ describe('DoctorsDashboard Component', () => {
               name: 'John Doe',
               age: 30,
               gender: 'Male',
-              workflow_status: 'consultation', appointments: [],
+              workflow_status: 'consultation',
               doctor_assigned: 'doctor1',
               registration_time: '2023-01-01T10:00:00Z',
               visit_id: 'v101',
@@ -98,7 +98,7 @@ describe('DoctorsDashboard Component', () => {
               name: 'John Doe',
               age: 30,
               gender: 'Male',
-              workflow_status: 'consultation', appointments: [],
+              workflow_status: 'consultation',
               doctor_assigned: 'doctor1',
               registration_time: '2023-01-01T10:00:00Z',
               appointments: []

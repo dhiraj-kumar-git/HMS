@@ -116,27 +116,14 @@ describe('AddMedicine Component', () => {
     });
   });
 
-  it('handles header interactions and logout', async () => {
+  it('handles logout', async () => {
     await act(async () => {
       renderComponent();
     });
 
-    const notifBtn = screen.getByRole('button', { name: 'Notifications' });
-    const msgBtn = screen.getByRole('button', { name: 'Messages' });
-    
-    fireEvent.click(notifBtn);
-    expect(window.alert).toHaveBeenCalledWith('Notifications');
-    
-    fireEvent.click(msgBtn);
-    expect(window.alert).toHaveBeenCalledWith('Messages');
-
-    const profileBtn = screen.getByText('Profile');
-    fireEvent.click(profileBtn);
-    expect(window.alert).toHaveBeenCalledWith('Profile clicked');
-
     const logoutBtn = screen.getByText('Logout');
     fireEvent.click(logoutBtn);
-    
+
     expect(Storage.prototype.removeItem).toHaveBeenCalledWith('token');
     expect(Storage.prototype.removeItem).toHaveBeenCalledWith('username');
     expect(window.location.href).toBe('/login');

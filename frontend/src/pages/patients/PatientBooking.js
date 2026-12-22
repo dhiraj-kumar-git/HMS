@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Flex,
@@ -144,56 +144,16 @@ const PatientBooking = () => {
 
 
 
-  // Check if we came directly from registration or receptionist
-  useEffect(() => {
-    if (location.state) {
-      if (location.state.skipOtp && location.state.verifiedPatientData) {
-        setInstituteId(location.state.verifiedPatientData.institute_id);
-        setVerifiedAndCheckFamily(location.state.verifiedPatientData);
-      } else if (location.state.autoFillInstituteId) {
-        setInstituteId(location.state.autoFillInstituteId);
-        handleVerify(location.state.autoFillInstituteId);
-      }
-    }
-  }, [location]);
-
-  const [leaves, setLeaves] = useState([]);
-
-  useEffect(() => {
-    if (verifiedPatient) {
-      fetchDoctors();
-      fetchLeaves();
-    }
-  }, [verifiedPatient]);
-
-  const fetchDoctors = async () => {
-    try {
-      const response = await axios.get(`${BASE_URL}/api/public/doctors`);
-      setDoctors(response.data);
-    } catch (err) {
-      console.error("Failed to fetch doctors", err);
-    }
-  };
-
-  const fetchLeaves = async () => {
-    try {
-      const response = await axios.get(`${BASE_URL}/api/public/leaves`);
-      setLeaves(response.data || []);
-    } catch (e) {
-      console.error("Failed to fetch leaves", e);
-    }
-  };
-
-  const fetchFamily = async (psrn_id) => {
+  const fetchFamily = useCallback(async (psrn_id) => {
     try {
       const response = await axios.get(`${BASE_URL}/api/family/${psrn_id}`);
       setFamilyMembers(response.data);
     } catch (err) {
       setFamilyMembers([]);
     }
-  };
+  }, []);
 
-  const setVerifiedAndCheckFamily = (patientData) => {
+  const setVerifiedAndCheckFamily = useCallback((patientData) => {
     setVerifiedPatient(patientData);
     if (patientData.patient_type === 'Faculty' || patientData.patient_type === 'Staff') {
       fetchFamily(patientData.institute_id);
@@ -202,10 +162,9 @@ const PatientBooking = () => {
     } else {
       setFamilyMembers([]);
     }
-  };
+  }, [fetchFamily]);
 
-  const handleVerify = async (idToVerify) => {
-    const id = idToVerify || instituteId;
+  const verifyById = useCallback(async (id) => {
     if (!id) return;
     setVerifying(true);
     try {
@@ -232,6 +191,48 @@ const PatientBooking = () => {
       });
     } finally {
       setVerifying(false);
+    }
+  }, [location.state?.skipOtp, setVerifiedAndCheckFamily, toast]);
+
+  const handleVerify = (idToVerify) => verifyById(idToVerify || instituteId);
+
+  // Check if we came directly from registration or receptionist
+  useEffect(() => {
+    if (location.state) {
+      if (location.state.skipOtp && location.state.verifiedPatientData) {
+        setInstituteId(location.state.verifiedPatientData.institute_id);
+        setVerifiedAndCheckFamily(location.state.verifiedPatientData);
+      } else if (location.state.autoFillInstituteId) {
+        setInstituteId(location.state.autoFillInstituteId);
+        verifyById(location.state.autoFillInstituteId);
+      }
+    }
+  }, [location, verifyById, setVerifiedAndCheckFamily]);
+
+  const [leaves, setLeaves] = useState([]);
+
+  useEffect(() => {
+    if (verifiedPatient) {
+      fetchDoctors();
+      fetchLeaves();
+    }
+  }, [verifiedPatient]);
+
+  const fetchDoctors = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+      setDoctors(response.data);
+    } catch (err) {
+      console.error("Failed to fetch doctors", err);
+    }
+  };
+
+  const fetchLeaves = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/public/leaves`);
+      setLeaves(response.data || []);
+    } catch (e) {
+      console.error("Failed to fetch leaves", e);
     }
   };
 

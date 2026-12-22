@@ -19,6 +19,511 @@
     }
   ],
   "paths": {
+    "/api/admin/appointments/today": {
+      "get": {
+        "tags": [
+          "Admin_Appointment"
+        ],
+        "summary": "Admin_Appointment - /api/admin/appointments/today",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/appointments/search": {
+      "get": {
+        "tags": [
+          "Admin_Appointment"
+        ],
+        "summary": "Admin_Appointment - /api/admin/appointments/search",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/appointments/export": {
+      "get": {
+        "tags": [
+          "Admin_Appointment"
+        ],
+        "summary": "Admin_Appointment - /api/admin/appointments/export",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/appointments/doctors": {
+      "get": {
+        "tags": [
+          "Admin_Appointment"
+        ],
+        "summary": "Admin_Appointment - /api/admin/appointments/doctors",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/appointments/analytics": {
+      "get": {
+        "tags": [
+          "Admin_Appointment"
+        ],
+        "summary": "Admin_Appointment - /api/admin/appointments/analytics",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/billing/search": {
+      "get": {
+        "tags": [
+          "Admin_Billing"
+        ],
+        "summary": "Admin_Billing - /api/admin/billing/search",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/billing/export": {
+      "get": {
+        "tags": [
+          "Admin_Billing"
+        ],
+        "summary": "Admin_Billing - /api/admin/billing/export",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/billing/filters": {
+      "get": {
+        "tags": [
+          "Admin_Billing"
+        ],
+        "summary": "Admin_Billing - /api/admin/billing/filters",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/billing/{kind}/{key}/details": {
+      "get": {
+        "tags": [
+          "Admin_Billing"
+        ],
+        "summary": "Admin_Billing - /api/admin/billing/{kind}/{key}/details",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/billing/analytics": {
+      "get": {
+        "tags": [
+          "Admin_Billing"
+        ],
+        "summary": "Admin_Billing - /api/admin/billing/analytics",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/dashboard": {
+      "get": {
+        "tags": [
+          "Admin_Dashboard"
+        ],
+        "summary": "Admin_Dashboard - /api/admin/dashboard",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab-reports/search": {
+      "get": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/search",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab-reports/export": {
+      "get": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/export",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab-reports/doctors": {
+      "get": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/doctors",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lab-reports/unlock": {
+      "post": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/unlock",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "password": "password123",
+                "session_id": 123,
+                "POST": "string_value"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lab-reports/lock": {
+      "post": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/lock",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "session_id": 123,
+                "POST": "string_value"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lab-reports/{visit_id}/details": {
+      "get": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/{visit_id}/details",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/lab-reports/{visit_id}/file/{index}": {
+      "get": {
+        "tags": [
+          "Admin_Lab_Report"
+        ],
+        "summary": "Admin_Lab_Report - /api/admin/lab-reports/{visit_id}/file/{index}",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/login": {
       "post": {
         "tags": [
@@ -383,30 +888,6 @@
         ]
       }
     },
-    "/hr_report": {
-      "get": {
-        "tags": [
-          "Inventory"
-        ],
-        "summary": "Inventory - /hr_report",
-        "responses": {
-          "200": {
-            "description": "Successful Operation"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/lab/save_report": {
       "post": {
         "tags": [
@@ -441,7 +922,85 @@
                 "visit_id": 123,
                 "test_name": "string_value",
                 "results": "string_value",
-                "remarks": "string_value",
+                "POST": "string_value"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lab/complete_patient_report": {
+      "post": {
+        "tags": [
+          "Lab"
+        ],
+        "summary": "Lab - /lab/complete_patient_report",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "string_value",
+                "institute_id": 123,
+                "visit_id": 123,
+                "POST": "string_value"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lab/save_draft": {
+      "post": {
+        "tags": [
+          "Lab"
+        ],
+        "summary": "Lab - /lab/save_draft",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "string_value",
+                "institute_id": 123,
+                "visit_id": 123,
+                "results_draft": "string_value",
                 "POST": "string_value"
               }
             }
@@ -537,12 +1096,82 @@
         ]
       }
     },
-    "/lab/submit_results": {
-      "post": {
+    "/lab/delete_report": {
+      "delete": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/submit_results",
+        "summary": "Lab - /lab/delete_report",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/dropdown/labtests": {
+      "get": {
+        "tags": [
+          "Lab"
+        ],
+        "summary": "Lab - /dropdown/labtests",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/receptionist/leaves": {
+      "get": {
+        "tags": [
+          "Leaves"
+        ],
+        "summary": "Leaves - /api/receptionist/leaves",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Leaves"
+        ],
+        "summary": "Leaves - /api/receptionist/leaves",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -567,21 +1196,24 @@
               },
               "example": {
                 "role": "string_value",
-                "institute_id": 123,
-                "results": "string_value",
-                "POST": "string_value"
+                "doctor_username": "admin",
+                "start_date": "string_value",
+                "end_date": "string_value",
+                "display_name": "string_value",
+                "POST": "string_value",
+                "_id": 123
               }
             }
           }
         }
       }
     },
-    "/dropdown/labtests": {
-      "get": {
+    "/api/receptionist/leaves/{leave_id}": {
+      "delete": {
         "tags": [
-          "Lab"
+          "Leaves"
         ],
-        "summary": "Lab - /dropdown/labtests",
+        "summary": "Leaves - /api/receptionist/leaves/{leave_id}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -596,6 +1228,16 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "leave_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -920,30 +1562,6 @@
         }
       }
     },
-    "/doctor/patients_inactive": {
-      "get": {
-        "tags": [
-          "Patient"
-        ],
-        "summary": "Patient - /doctor/patients_inactive",
-        "responses": {
-          "200": {
-            "description": "Successful Operation"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/api/public/add_dependant": {
       "post": {
         "tags": [
@@ -1255,25 +1873,6 @@
         }
       }
     },
-    "/debug/s3": {
-      "get": {
-        "tags": [
-          "Patient"
-        ],
-        "summary": "Patient - /debug/s3",
-        "responses": {
-          "200": {
-            "description": "Successful Operation"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
     "/s3/upload-url": {
       "post": {
         "tags": [
@@ -1303,10 +1902,48 @@
                 "type": "object"
               },
               "example": {
-                "instituteId": "string_value",
+                "role": "string_value",
                 "filename": "string_value",
                 "content_type": "string_value",
                 "POST": "string_value"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s3/proxy-upload": {
+      "put": {
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Patient - /s3/proxy-upload",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "string_value",
+                "key": "string_value",
+                "PUT": "string_value"
               }
             }
           }
@@ -1342,9 +1979,11 @@
                 "type": "object"
               },
               "example": {
+                "role": "string_value",
                 "instituteId": "string_value",
                 "key": "string_value",
                 "filename": "string_value",
+                "testName": "string_value",
                 "POST": "string_value"
               }
             }
@@ -1387,6 +2026,30 @@
             }
           }
         }
+      }
+    },
+    "/s3/proxy-download": {
+      "get": {
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Patient - /s3/proxy-download",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/receptionist/queue": {
@@ -1454,6 +2117,11 @@
               "example": {
                 "role": "string_value",
                 "status": "string_value",
+                "institute_id": 123,
+                "email": "string_value",
+                "doctor_name": "string_value",
+                "doctor_username": "admin",
+                "time": "string_value",
                 "POST": "string_value"
               }
             }
@@ -1692,6 +2360,7 @@
               "example": {
                 "institute_id": 123,
                 "account_status": "string_value",
+                "role": "string_value",
                 "email": "string_value",
                 "name": "string_value",
                 "POST": "string_value"
@@ -1727,6 +2396,7 @@
               "example": {
                 "institute_id": 123,
                 "otp": "string_value",
+                "role": "string_value",
                 "name": "string_value",
                 "psrn_id": 123,
                 "doctor_assigned": "string_value",
@@ -1829,6 +2499,25 @@
             }
           }
         ]
+      }
+    },
+    "/api/public/leaves": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Public - /api/public/leaves",
+        "responses": {
+          "200": {
+            "description": "Successful Operation"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
       }
     },
     "/users": {

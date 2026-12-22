@@ -119,7 +119,7 @@ const ReceptionistStaffRegistration = () => {
 
   // New Registration Confirm State
   const [showRegisterConfirmModal, setShowRegisterConfirmModal] = useState(false);
-  const [registerVerifying, setRegisterVerifying] = useState(false);
+  const [registerVerifying] = useState(false);
 
   // Post-Registration Booking Modal State
   const [showBookingModal, setShowBookingModal] = useState(false);

@@ -165,27 +165,6 @@ export default function AllPatients({ onLogout }) {
   const containerBg = useColorModeValue('gray.50', 'gray.700');
   const cardBg = useColorModeValue('white', 'gray.800');
 
-  // Helper function to return style props based on status
-  function getStatusStyles(status) {
-    const s = status?.toLowerCase() || '';
-    if (s === 'active') {
-      // Active: light green background, green text
-      return { bg: 'green.50', color: 'green.600' };
-    } else if (s === 'completed' || s === 'completem') {
-      // Completed (or completem): light red background, red text
-      return { bg: 'red.50', color: 'red.600' };
-    } else {
-      // Default fallback styles
-      return { bg: 'gray.50', color: 'gray.800' };
-    }
-  }
-
-  // Helper function to format status text: capitalizes the first letter
-  function formatStatus(status) {
-    if (!status) return 'N/A';
-    return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-  }
-
   // Fetch patients on mount
   useEffect(() => {
     const fetchAllPatients = async () => {
@@ -264,7 +243,7 @@ export default function AllPatients({ onLogout }) {
 
     setFilteredPatients(tempList);
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, dateFilter, sortBy, patients]);
+  }, [searchQuery, statusFilter, dateFilter, sortBy, patients, displayName, loginUsername]);
 
   if (loading) {
     return (

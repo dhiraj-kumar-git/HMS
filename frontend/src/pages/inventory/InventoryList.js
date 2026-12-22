@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { 
   Box, 
   Heading, 
@@ -41,7 +41,7 @@ function InventoryList() {
     window.location.href = '/login';
   };
 
-  const fetchInventory = async () => {
+  const fetchInventory = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(`${BASE_URL}/inventory`, {
@@ -60,11 +60,11 @@ function InventoryList() {
       });
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchInventory();
-  }, []);
+  }, [fetchInventory]);
 
   // Only filter using the search query (by Medicine ID, Item Name, or Manufacturer)
   useEffect(() => {

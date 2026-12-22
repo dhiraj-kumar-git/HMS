@@ -52,7 +52,7 @@ function UploadLabReports() {
     };
 
     fetchDoctors();
-  }, []);
+  }, [toast]);
 
   // Load reports from localStorage
   useEffect(() => {

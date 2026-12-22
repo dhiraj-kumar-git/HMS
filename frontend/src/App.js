@@ -319,7 +319,6 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
   const [role, setRole] = useState('');
-  const [sessionId, setSessionId] = useState('');
   const [loading, setLoading] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -334,7 +333,6 @@ function App() {
           setIsLoggedIn(false);
           setUsername('');
           setRole('');
-          setSessionId('');
         }
         return Promise.reject(error);
       }
@@ -349,7 +347,6 @@ function App() {
       setIsLoggedIn(true);
       setUsername(user);
       setRole(userRole);
-      setSessionId(session);
     }
     setLoading(false);
 
@@ -360,11 +357,10 @@ function App() {
   }, []);
 
   // Called from Login.js when login is successful.
-  const handleLogin = (user, userRole, session) => {
+  const handleLogin = (user, userRole, _session) => {
     setIsLoggedIn(true);
     setUsername(user);
     setRole(userRole);
-    setSessionId(session);
   };
 
   const handleLogout = async () => {
@@ -384,7 +380,6 @@ function App() {
       setIsLoggedIn(false);
       setUsername('');
       setRole('');
-      setSessionId('');
     } catch (err) {
       console.error('Logout failed:', err);
     } finally {

@@ -1,6 +1,6 @@
 // Sidebar.js
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { Box, Flex, Text, Image } from "@chakra-ui/react";
 import {
   FiChevronLeft,
@@ -41,9 +41,8 @@ const SidebarItem = ({ icon, label, to, collapsed }) => (
   </NavLink>
 );
 
-function SidebarComponent({ isLoggedIn, username, role, onLogout }) {
+function SidebarComponent({ isLoggedIn, _username, role, _onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
-  const navigate = useNavigate();
 
   const toggleCollapse = () => {
     setCollapsed(!collapsed);

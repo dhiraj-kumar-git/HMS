@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Flex,
@@ -51,7 +51,6 @@ function MedicalCounterDashboard() {
   const [filteredRegistrations, setFilteredRegistrations] = useState([]);
   const [activePatientsPage, setActivePatientsPage] = useState(1);
   const [selectedPatient, setSelectedPatient] = useState(null);
-  const [billGenerated, setBillGenerated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [labTestsConfig, setLabTestsConfig] = useState([]);
@@ -62,12 +61,9 @@ function MedicalCounterDashboard() {
   const [editedMedicines, setEditedMedicines] = useState([]);
   const [emailLoadingId, setEmailLoadingId] = useState(null);
 
-  // History state removed
-
   const toast = useToast();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const { isOpen: isGuideOpen, onOpen: onGuideOpen, onClose: onGuideClose } = useDisclosure();
-  const printRef = useRef(null);
 
   // Colors for styling
   const cardBg = useColorModeValue('white', 'gray.800');
@@ -86,9 +82,31 @@ function MedicalCounterDashboard() {
 
   const loginUsername = localStorage.getItem('username') || 'User';
 
+  const fetchRegistrations = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${BASE_URL}/active_registrations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRegistrations(response.data);
+      setFilteredRegistrations(response.data);
+    } catch (error) {
+      console.error('Error fetching registrations:', error);
+      toast({
+        title: 'Error fetching registrations',
+        description: error.response?.data?.error || 'Something went wrong',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
   useEffect(() => {
     fetchRegistrations();
-  }, []);
+  }, [fetchRegistrations]);
 
   useEffect(() => {
     // Filter registrations based on search query (matching name, PSRN, or age)
@@ -120,28 +138,6 @@ function MedicalCounterDashboard() {
     setActivePatientsPage(1);
   }, [searchQuery]);
 
-  const fetchRegistrations = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`${BASE_URL}/active_registrations`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setRegistrations(response.data);
-      setFilteredRegistrations(response.data);
-    } catch (error) {
-      console.error('Error fetching registrations:', error);
-      toast({
-        title: 'Error fetching registrations',
-        description: error.response?.data?.error || 'Something went wrong',
-        status: 'error',
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Fetch lab tests configuration from the backend
   useEffect(() => {
     const fetchLabTestsConfig = async () => {
@@ -165,8 +161,6 @@ function MedicalCounterDashboard() {
 
     const isFacultyStaffOrDependent = ['Faculty', 'Staff', 'Dependant'].includes(patient?.patient_type || '');
     setPaymentMode(isFacultyStaffOrDependent ? 'Salary' : 'UPI');
-
-    setBillGenerated(false);
 
     // Initialize all items as selected by default
     setSelectedLabs((patient.lab_tests || []).map((_, i) => i));
@@ -287,11 +281,6 @@ function MedicalCounterDashboard() {
       };
     }
     return getCalculatedBillDetails();
-  };
-
-  const calculateTotal = () => {
-    const details = getBillDetails();
-    return details ? details.total_amount : 0;
   };
 
   const handleConfirmPayment = async () => {
@@ -1095,10 +1084,7 @@ function MedicalCounterDashboard() {
         {/* Redesigned Modal */}
         <Modal
           isOpen={isOpen}
-          onClose={() => {
-            onClose();
-            setBillGenerated(false);
-          }}
+          onClose={onClose}
           isCentered
           size="5xl"
         >

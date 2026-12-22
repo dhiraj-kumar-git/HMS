@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box, Flex, Heading, Text, Button, Spinner, Grid, useToast, useColorModeValue,
     Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton,
@@ -37,12 +37,7 @@ function BillHistory() {
         window.location.href = '/login';
     };
 
-    useEffect(() => {
-        fetchBillHistory();
-        fetchBillStats();
-    }, [billPage, billSearchQuery, startDate, endDate]);
-
-    const fetchBillHistory = async () => {
+    const fetchBillHistory = useCallback(async () => {
         setBillLoading(true);
         try {
             const token = localStorage.getItem('token');
@@ -64,9 +59,9 @@ function BillHistory() {
         } finally {
             setBillLoading(false);
         }
-    };
+    }, [billPage, billSearchQuery, startDate, endDate]);
 
-    const fetchBillStats = async () => {
+    const fetchBillStats = useCallback(async () => {
         try {
             const token = localStorage.getItem('token');
             const params = {
@@ -81,7 +76,12 @@ function BillHistory() {
         } catch (error) {
             console.error('Error fetching bill stats:', error);
         }
-    };
+    }, [startDate, endDate]);
+
+    useEffect(() => {
+        fetchBillHistory();
+        fetchBillStats();
+    }, [fetchBillHistory, fetchBillStats]);
 
     const handleSelectPatient = (patient) => {
         setSelectedPatient(patient);

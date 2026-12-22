@@ -53,8 +53,8 @@ import {
   FiCheckCircle,
   FiSearch,
   FiBookOpen,
+  FiMail,
 } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -94,7 +94,6 @@ const formatDateTimeSplit = (timestamp) => {
 
 export default function LabTestDashboard() {
   const username = localStorage.getItem("username");
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [patients, setPatients] = useState({ confirmed: [], upcoming: [] });
@@ -145,11 +144,7 @@ export default function LabTestDashboard() {
   const [tests, setTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(false);
 
-  const currentTime = formatDateTimeIST(new Date());
-
   const [uploadPatient, setUploadPatient] = useState(null);
-  const [uploadFile, setUploadFile] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadErrors, setUploadErrors] = useState({});
   const [uploadFiles, setUploadFiles] = useState({}); // { [testName]: File }
   const [uploadingTests, setUploadingTests] = useState({}); // { [testName]: boolean }
@@ -157,7 +152,6 @@ export default function LabTestDashboard() {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
     isOpen: isSuccessOpen,
-    onOpen: onSuccessOpen,
     onClose: onSuccessClose,
   } = useDisclosure();
   const {
@@ -236,7 +230,7 @@ export default function LabTestDashboard() {
       }
     };
     loadAll();
-  }, []);
+  }, [toast]);
 
   // FETCH PATIENT DETAILS & PROCESS TESTS
   const handlePatientSelect = async (patient) => {
@@ -663,80 +657,6 @@ export default function LabTestDashboard() {
       arr[i] = { ...arr[i], multiResults: newMultiResults };
       return arr;
     });
-  };
-
-  // SUBMIT & PRINT
-  const submitResults = async () => {
-    if (!selectedPatient || !tests.length) {
-      toast({
-        title: "No test data",
-        description: "Please select a patient and enter results first.",
-        status: "warning",
-      });
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        `${BASE_URL}/lab/save_report`,
-        {
-          institute_id: selectedPatient.institute_id,
-          visit_id: selectedPatient.visit_id,
-          test_name: tests[0].lab_test,
-          results: tests.reduce((acc, t) => {
-            if (t.type === "individual") {
-              acc[t.lab_test] = {
-                value: t.result || "",
-                reference_range: t.reference_range || "N/A",
-                units: t.units || "N/A"
-              };
-            } else if (t.type === "group") {
-              t.subTestNames.forEach((n, idx) => {
-                const det = t.subTestDetails[idx] || {};
-                if (!det.isHeader) {
-                  acc[n] = {
-                    value: t.subResults[idx] || "",
-                    reference_range: det.reference_range || "N/A",
-                    units: det.units || "N/A"
-                  };
-                }
-              });
-            } else if (t.type === "multi") {
-              t.reference_ranges.forEach((r, idx) => {
-                const label = r.split(":")[0];
-                acc[label] = {
-                  value: t.multiResults[idx] || "",
-                  reference_range: r,
-                  units: t.unitsArray[idx] || "N/A"
-                };
-              });
-            }
-            return acc;
-          }, {}),
-          remarks: "",
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      toast({
-        title: "Draft saved successfully",
-        description: `${toTitleCase(selectedPatient.name)}'s lab report draft has been saved.`,
-        status: "success",
-      });
-
-      localStorage.setItem("refreshReports", "true");
-
-      onClose();
-      fetchPatients();
-    } catch (e) {
-      console.error("Error saving report:", e);
-      toast({
-        title: "Error saving report",
-        description: e.message,
-        status: "error",
-      });
-    }
   };
 
   const handleSaveDraft = async () => {
@@ -1485,7 +1405,6 @@ export default function LabTestDashboard() {
                     let badgeColor = "orange.700";
                     let badgeBorder = "orange.300";
                     let badgeDot = "#ED8936";
-                    let badgeIcon = "⏳";
                     let cardBorderLeft = "4px solid #ED8936";
 
                     if (isCompleted) {
@@ -1494,7 +1413,6 @@ export default function LabTestDashboard() {
                       badgeColor = "green.700";
                       badgeBorder = "green.300";
                       badgeDot = "#38A169";
-                      badgeIcon = "✅";
                       cardBorderLeft = "4px solid #38A169";
                     } else if (draftStatus === "completed") {
                       badgeText = "Manually Filled";
@@ -1502,7 +1420,6 @@ export default function LabTestDashboard() {
                       badgeColor = "blue.700";
                       badgeBorder = "blue.300";
                       badgeDot = "#3182CE";
-                      badgeIcon = "✍️";
                       cardBorderLeft = "4px solid #3182CE";
                     } else if (draftStatus === "partial") {
                       badgeText = "Partially Filled";
@@ -1510,7 +1427,6 @@ export default function LabTestDashboard() {
                       badgeColor = "yellow.800";
                       badgeBorder = "yellow.400";
                       badgeDot = "#D69E2E";
-                      badgeIcon = "⚠️";
                       cardBorderLeft = "4px solid #D69E2E";
                     }
 

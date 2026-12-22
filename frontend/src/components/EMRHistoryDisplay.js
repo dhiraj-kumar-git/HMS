@@ -58,38 +58,6 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
     return name.trim();
   };
 
-  const isOutOfRange = (valueStr, refRangeStr) => {
-    if (!refRangeStr || refRangeStr === "N/A" || refRangeStr === "Normal") return false;
-    const val = parseFloat(valueStr);
-    if (isNaN(val)) return false;
-
-    if (refRangeStr.startsWith("<")) {
-      const limit = parseFloat(refRangeStr.substring(1));
-      return !isNaN(limit) && val >= limit;
-    }
-    if (refRangeStr.startsWith(">")) {
-      const limit = parseFloat(refRangeStr.substring(1));
-      return !isNaN(limit) && val <= limit;
-    }
-    if (refRangeStr.includes("-")) {
-      const parts = refRangeStr.split("-").map(p => parseFloat(p.trim()));
-      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        return val < parts[0] || val > parts[1];
-      }
-    }
-    return false;
-  };
-
-  const formatDateTimeIST = (timestamp) => {
-    if (!timestamp) return "—";
-    try {
-      const date = new Date(timestamp);
-      return date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-    } catch {
-      return timestamp;
-    }
-  };
-
   const fetchBlobAsBase64 = async (s3Key) => {
     const token = localStorage.getItem('token');
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -237,11 +205,6 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
     } finally {
       setIsManualPdfLoading(false);
     }
-  };
-
-  const toTitleCase = (str) => {
-    if (!str) return '';
-    return str.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
   };
 
   const renderLabReportsSection = () => {

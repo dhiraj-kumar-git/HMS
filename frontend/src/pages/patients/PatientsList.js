@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -53,9 +53,7 @@ export default function PatientsList() {
     setExpandedRows(newSet);
   };
 
-  useEffect(() => { fetchPatients(); }, []);
-
-  const fetchPatients = async () => {
+  const fetchPatients = useCallback(async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
@@ -77,7 +75,9 @@ export default function PatientsList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => { fetchPatients(); }, [fetchPatients]);
 
   const uniqueDoctors = Array.from(new Set(patients.map(p => p.doctor_name).filter(Boolean))).sort();
 

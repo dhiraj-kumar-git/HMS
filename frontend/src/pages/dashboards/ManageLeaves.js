@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Box,
   Flex,
@@ -40,7 +40,7 @@ export default function ManageLeaves() {
 
   const toast = useToast();
 
-  const fetchDoctorsAndLeaves = async () => {
+  const fetchDoctorsAndLeaves = useCallback(async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
@@ -64,11 +64,11 @@ export default function ManageLeaves() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchDoctorsAndLeaves();
-  }, []);
+  }, [fetchDoctorsAndLeaves]);
 
   const handleCreateLeave = async (e) => {
     e.preventDefault();
