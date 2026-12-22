@@ -242,6 +242,7 @@ const computeSubBillDetails = (items, isFaculty) => {
 };
 
 const computeLabReceiptSummary = (items, isFaculty) => {
+  let totalGross = 0;
   let totalDisc = 0;
   let totalRemb = 0;
   let totalFinal = 0;
@@ -254,13 +255,14 @@ const computeLabReceiptSummary = (items, isFaculty) => {
     const rembAmt = isFaculty ? (gross - discAmt) * 0.90 : 0.00;
     const finalAmt = gross - discAmt - rembAmt;
 
+    totalGross += gross;
     totalDisc += discAmt;
     totalRemb += rembAmt;
     totalFinal += finalAmt;
     return { index: i + 1, name: item.name, gross, discPerc, discAmt, rembPerc, rembAmt, finalAmt };
   });
 
-  return { rows, totalDisc, totalRemb, totalFinal };
+  return { rows, totalGross, totalDisc, totalRemb, totalFinal };
 };
 
 const buildSplitBoxHtml = (subBill, isFaculty, { isPrint = false } = {}) => {
@@ -277,7 +279,7 @@ const buildSplitBoxHtml = (subBill, isFaculty, { isPrint = false } = {}) => {
 };
 
 const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty, { logoUrl, paymentMode, createdBy, isEmail = false }) => {
-  const { rows, totalDisc, totalRemb, totalFinal } = computeLabReceiptSummary(subBill.items, isFaculty);
+  const { rows, totalGross, totalDisc, totalRemb, totalFinal } = computeLabReceiptSummary(subBill.items, isFaculty);
   const pDate = patient.payment_date ? new Date(patient.payment_date) : new Date();
   const formattedDateShort = formatDateIST_Short(pDate);
   const formattedDateTime12HStr = formatDateTime12H(pDate);
@@ -376,7 +378,7 @@ const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty
             ${itemsHtml}
             <tr style="border-top: 1px solid black; border-bottom: 1px solid black; font-weight: bold; font-size: 9px;">
               <td colspan="2" style="padding: 4px 2px;">Total :</td>
-              <td style="padding: 4px 2px; text-align: right;">0</td>
+              <td style="padding: 4px 2px; text-align: right;">${totalGross.toFixed(2)}</td>
               <td></td>
               <td style="padding: 4px 2px; text-align: right;">${totalDisc.toFixed(2)}</td>
               <td></td>
@@ -394,16 +396,20 @@ const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty
             <td style="width: 40%; vertical-align: top; text-align: right;">
               <table style="width: 100%; border-collapse: collapse; float: right;">
                 <tr style="font-weight: bold;">
-                  <td style="text-align: right; padding: 2px 0;">Amount: Rs</td>
-                  <td style="text-align: right; width: 45%; padding: 2px 0;">${totalFinal.toFixed(1)}</td>
+                  <td style="text-align: right; padding: 2px 0;">Gross Amount: Rs</td>
+                  <td style="text-align: right; width: 45%; padding: 2px 0;">${totalGross.toFixed(2)}</td>
                 </tr>
                 <tr>
-                  <td style="text-align: right; padding: 2px 0;">Discount:</td>
-                  <td style="text-align: right; padding: 2px 0;">0.00</td>
+                  <td style="text-align: right; padding: 2px 0;">Discount (50%):</td>
+                  <td style="text-align: right; padding: 2px 0;">${totalDisc.toFixed(2)}</td>
                 </tr>
+                ${totalRemb > 0 ? `<tr>
+                  <td style="text-align: right; padding: 2px 0;">Reimbursed (90%):</td>
+                  <td style="text-align: right; padding: 2px 0;">${totalRemb.toFixed(2)}</td>
+                </tr>` : ''}
                 <tr style="font-weight: bold; border-top: 1px solid #000; border-bottom: 2px double #000;">
                   <td style="text-align: right; padding: 2px 0;">Net Amount: Rs</td>
-                  <td style="text-align: right; padding: 2px 0;">${totalFinal.toFixed(1)}</td>
+                  <td style="text-align: right; padding: 2px 0;">${totalFinal.toFixed(2)}</td>
                 </tr>
               </table>
             </td>
@@ -437,7 +443,7 @@ const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty
         </div>
       </div>
       <div style="display: flex; justify-content: space-between; font-size: 10px; font-family: monospace, Arial, sans-serif; margin-top: 5px; border-top: 1px dashed #000; padding-top: 4px;">
-        <div>Contact No.: 01596-515525 &nbsp; &nbsp;/</div>
+        <div>Contact No.: 01596-515525</div>
         <div>Fax: 01596-244183</div>
       </div>
       <div style="display: flex; justify-content: space-between; font-size: 10px; font-family: monospace, Arial, sans-serif; margin-bottom: 2px;">
@@ -496,7 +502,7 @@ const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty
           <tr style="border-top: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold;">
             <td></td>
             <td style="text-align: left;">Total :</td>
-            <td style="text-align: right;">0</td>
+            <td style="text-align: right;">${totalGross.toFixed(2)}</td>
             <td></td>
             <td style="text-align: right;">${totalDisc.toFixed(2)}</td>
             <td></td>
@@ -514,16 +520,20 @@ const buildLabReceiptSection = (patient, subBill, invoiceNoForSubBill, isFaculty
           <td style="width: 40%; vertical-align: top; text-align: right;">
             <table style="width: 100%; border-collapse: collapse; float: right;">
               <tr style="font-weight: bold;">
-                <td style="text-align: right; padding: 2px 0;">Amount: Rs</td>
-                <td style="text-align: right; width: 45%; padding: 2px 0;">${totalFinal.toFixed(1)}</td>
+                <td style="text-align: right; padding: 2px 0;">Gross Amount: Rs</td>
+                <td style="text-align: right; width: 45%; padding: 2px 0;">${totalGross.toFixed(2)}</td>
               </tr>
               <tr>
-                <td style="text-align: right; padding: 2px 0;">Discount:</td>
-                <td style="text-align: right; padding: 2px 0;">0.00</td>
+                <td style="text-align: right; padding: 2px 0;">Discount (50%):</td>
+                <td style="text-align: right; padding: 2px 0;">${totalDisc.toFixed(2)}</td>
               </tr>
+              ${totalRemb > 0 ? `<tr>
+                <td style="text-align: right; padding: 2px 0;">Reimbursed (90%):</td>
+                <td style="text-align: right; padding: 2px 0;">${totalRemb.toFixed(2)}</td>
+              </tr>` : ''}
               <tr style="font-weight: bold; border-top: 1px solid #000; border-bottom: 2px double #000;">
                 <td style="text-align: right; padding: 2px 0;">Net Amount: Rs</td>
-                <td style="text-align: right; padding: 2px 0;">${totalFinal.toFixed(1)}</td>
+                <td style="text-align: right; padding: 2px 0;">${totalFinal.toFixed(2)}</td>
               </tr>
             </table>
           </td>

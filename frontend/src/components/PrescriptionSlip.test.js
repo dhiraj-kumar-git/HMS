@@ -57,6 +57,7 @@ describe('PrescriptionSlip Component', () => {
     expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
     expect(screen.getByText(/MALE \/ 30Yr/i)).toBeInTheDocument();
     expect(screen.getByText(/: 123 Test St/i)).toBeInTheDocument();
+    expect(screen.getByText('01596-515525')).toBeInTheDocument();
   });
 
   it('renders EMR subjective and objective details correctly', () => {

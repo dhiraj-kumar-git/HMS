@@ -256,7 +256,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
             <Box width="60%" textAlign="left">
               <Flex mb={0.5}>
                 <Text width="90px" fontWeight="bold">Contact No.:</Text>
-                <Text>01596-515525 &nbsp; &nbsp; &nbsp; &nbsp;/</Text>
+                <Text>01596-515525</Text>
               </Flex>
               <Flex mb={0.5}>
                 <Text width="90px" fontWeight="bold">E-Mail :</Text>

@@ -206,11 +206,11 @@ def test_pay_bill_faculty_pricing(mocker):
     assert res["success"] is True
     # Calculations:
     # Lab CBC: 100.0 -> 50% discount = 50.00
-    # Med SYRINGE: 12.67 * 2 = 25.34 gross. GST 5% = 1.267 (CGST 0.63, SGST 0.63, total 26.61 rounded/exact)
-    # Gross sum: 50.00 + 26.607 = 76.607
+    # Med SYRINGE: 12.67 * 2 = 25.34 gross. GST 5% = 1.267 (CGST 0.63, SGST 0.63, item_total = 25.34 + 0.63 + 0.63 = 26.60)
+    # Gross sum: 50.00 + 26.60 = 76.60
     # Total rounded: 77.00
-    # Reimbursed (90% of unrounded 76.61) = 68.95
-    # Self Paid (77 - 68.95) = 8.05
+    # Reimbursed (90% of 26.60 + 45.00) = 23.94 + 45.00 = 68.94
+    # Self Paid (77 - 68.94) = 8.06
     assert res["total_amount"] == 77
     bills_list = res["bill"]
     assert isinstance(bills_list, list)
@@ -223,14 +223,14 @@ def test_pay_bill_faculty_pricing(mocker):
     assert bill_med["sponsor_psrn"] == "PSRN1"
     assert bill_med["relation"] == "Daughter"
     assert bill_med["total_amount"] == 27
-    assert bill_med["reimbursed_amount"] == 23.95
-    assert bill_med["self_paid_amount"] == 3.05
+    assert bill_med["reimbursed_amount"] == 23.94
+    assert bill_med["self_paid_amount"] == 3.06
     assert len(bill_med["items"]) == 1
     assert bill_med["items"][0]["type"] == "medicine"
     assert bill_med["items"][0]["rate"] == 12.67
     assert bill_med["items"][0]["cgst"] == 0.63
     assert bill_med["items"][0]["sgst"] == 0.63
-    assert bill_med["items"][0]["item_total"] == 26.61
+    assert bill_med["items"][0]["item_total"] == 26.60
     
     assert bill_lab["sponsor_name"] == "Sponsor Employee"
     assert bill_lab["sponsor_psrn"] == "PSRN1"
@@ -242,5 +242,24 @@ def test_pay_bill_faculty_pricing(mocker):
     assert bill_lab["items"][0]["type"] == "lab_test"
     assert bill_lab["items"][0]["discount"] == 50
     assert bill_lab["items"][0]["item_total"] == 50.0
+
+
+def test_medicine_bill_item_gst_rounding_matches_tax_components():
+    med = {
+        "drug": "TAB SAMPLE",
+        "quantity": "5",
+        "sale_rate": 12.67,
+        "gst_rate": 5.0,
+        "batch_number": "B-101",
+        "expiry_date": "12/28",
+    }
+    billed_items, _ = inv._build_medicine_bill_items([med], [med], "VIS-ROUND")
+    assert len(billed_items) == 1
+    item = billed_items[0]
+    assert item["amount"] == 63.35
+    assert item["cgst"] == 1.58
+    assert item["sgst"] == 1.58
+    assert item["item_total"] == 66.51
+    assert round(item["amount"] + item["cgst"] + item["sgst"], 2) == item["item_total"]
 
 

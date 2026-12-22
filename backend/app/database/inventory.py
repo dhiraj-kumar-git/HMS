@@ -138,24 +138,25 @@ def _build_medicine_bill_items(medicines, selected_medicines, fallback_visit_id)
         if rate is None or gst_rate is None or batch is None or expiry is None:
             rate, gst_rate, batch, expiry = get_stable_medicine_details(fallback_visit_id, med_name)
 
-        gross = rate * quantity
+        # Round gross and tax halves first so item_total matches amount + cgst + sgst on printed receipts.
+        gross = round(rate * quantity, 2)
         gst_amount = gross * (gst_rate / 100.0)
-        cgst = gst_amount / 2.0
-        sgst = gst_amount / 2.0
-        item_total = gross + gst_amount
+        cgst = round(gst_amount / 2.0, 2)
+        sgst = round(gst_amount / 2.0, 2)
+        item_total = round(gross + cgst + sgst, 2)
 
         billed_items.append({
             "type": "medicine",
             "name": med_name,
             "rate": rate,
             "quantity": int(quantity) if quantity.is_integer() else quantity,
-            "gross": round(gross, 2),
+            "gross": gross,
             "discount": 0,
             "discount_amount": 0.00,
-            "cgst": round(cgst, 2),
-            "sgst": round(sgst, 2),
-            "amount": round(gross, 2),
-            "item_total": round(item_total, 2),
+            "cgst": cgst,
+            "sgst": sgst,
+            "amount": gross,
+            "item_total": item_total,
             "batch": batch,
             "expiry": expiry,
         })

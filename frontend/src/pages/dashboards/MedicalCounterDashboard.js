@@ -526,6 +526,7 @@ function MedicalCounterDashboard() {
 
     const renderSingleReceipt = (subBill, categoryTitle, invoiceNoForSubBill) => {
       if (categoryTitle === "LAB TESTS") {
+        let totalGross = 0;
         let totalDisc = 0;
         let totalRemb = 0;
         let totalFinal = 0;
@@ -536,6 +537,7 @@ function MedicalCounterDashboard() {
           const rembAmt = isFaculty ? (gross - discAmt) * 0.90 : 0.00;
           const finalAmt = gross - discAmt - rembAmt;
 
+          totalGross += gross;
           totalDisc += discAmt;
           totalRemb += rembAmt;
           totalFinal += finalAmt;
@@ -574,7 +576,7 @@ function MedicalCounterDashboard() {
             </Flex>
 
             <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mt={1} borderTop="1px dashed gray" pt={1}>
-              <Text>Contact No.: 01596-515525 &nbsp; &nbsp;/</Text>
+              <Text>Contact No.: 01596-515525</Text>
               <Text>Fax: 01596-244183</Text>
             </Flex>
             <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mb={1}>
@@ -653,7 +655,7 @@ function MedicalCounterDashboard() {
                 <Tr fontWeight="bold" borderTop="1px solid black" borderBottom="1px solid black">
                   <Td p={1}></Td>
                   <Td p={1} textAlign="left" fontSize="8.5px">Total :</Td>
-                  <Td p={1} textAlign="right" fontSize="8.5px">0</Td>
+                  <Td p={1} textAlign="right" fontSize="8.5px">{totalGross.toFixed(2)}</Td>
                   <Td p={1}></Td>
                   <Td p={1} textAlign="right" fontSize="8.5px">{totalDisc.toFixed(2)}</Td>
                   <Td p={1}></Td>
@@ -671,16 +673,22 @@ function MedicalCounterDashboard() {
               </Box>
               <Box fontSize="9px" textAlign="right">
                 <Flex justify="space-between" fontWeight="bold">
-                  <Text ml="auto">Amount: Rs</Text>
-                  <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                  <Text ml="auto">Gross Amount: Rs</Text>
+                  <Text w="80px">{totalGross.toFixed(2)}</Text>
                 </Flex>
                 <Flex justify="space-between">
-                  <Text ml="auto">Discount:</Text>
-                  <Text w="80px">0.00</Text>
+                  <Text ml="auto">Discount (50%):</Text>
+                  <Text w="80px">{totalDisc.toFixed(2)}</Text>
                 </Flex>
+                {totalRemb > 0 && (
+                  <Flex justify="space-between">
+                    <Text ml="auto">Reimbursed (90%):</Text>
+                    <Text w="80px">{totalRemb.toFixed(2)}</Text>
+                  </Flex>
+                )}
                 <Flex justify="space-between" fontWeight="bold" borderTop="1px solid black" borderBottom="2px double black" py={1}>
                   <Text ml="auto">Net Amount: Rs</Text>
-                  <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                  <Text w="80px">{totalFinal.toFixed(2)}</Text>
                 </Flex>
               </Box>
             </Grid>
@@ -1057,10 +1065,11 @@ function MedicalCounterDashboard() {
           isOpen={isOpen}
           onClose={onClose}
           isCentered
+          scrollBehavior="inside"
           size="5xl"
         >
           <ModalOverlay />
-          <ModalContent bg={modalBg} maxW="1450px" borderRadius="2xl" overflow="hidden">
+          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden">
             {/* Modal Header with patient basic info */}
             <Box bg="blue.800" color="white" p={4}>
               {selectedPatient && (
@@ -1077,7 +1086,7 @@ function MedicalCounterDashboard() {
             </Box>
             <ModalCloseButton color="white" />
             {/* Panelled Modal Body */}
-            <ModalBody p={6}>
+            <ModalBody p={6} overflowY="auto">
               <Grid templateColumns={{ base: "1fr", lg: "0.7fr 1.3fr" }} gap={6} alignItems="start">
                 {/* Left Column: Input and selection controls */}
                 <Box>
@@ -1201,7 +1210,7 @@ function MedicalCounterDashboard() {
               </Grid>
             </ModalBody>
             {/* Footer with actions */}
-            <ModalFooter p={4} borderTopWidth="1px" bg={modalFooterBg}>
+            <ModalFooter position="sticky" bottom={0} zIndex={1} p={4} borderTopWidth="1px" bg={modalFooterBg}>
               {paymentStatus !== 'completed' && (
                 <>
                   <Button

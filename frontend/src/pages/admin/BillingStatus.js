@@ -232,8 +232,9 @@ export default function BillingStatus() {
 
   const statusCard = (key, label, color, value) => (
     <Box key={key} as="button" type="button" onClick={() => pickStatus(key)} aria-pressed={activeStatus === key}
-      textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow="sm" borderTop="3px solid" borderColor={`${color}.400`}
-      outline={activeStatus === key ? '2px solid' : 'none'} outlineColor="blue.400">
+      textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow={activeStatus === key ? 'md' : 'sm'}
+      border="1px solid" borderColor={activeStatus === key ? 'blue.400' : 'gray.100'}
+      borderTopWidth="3px" borderTopColor={`${color}.400`}>
       <Text fontSize="xs" color="gray.600">{label}</Text>
       <Text fontSize="2xl" fontWeight="bold">{value}</Text>
     </Box>
@@ -304,11 +305,15 @@ export default function BillingStatus() {
             {Object.entries(BILL_STATUS).map(([key, info]) => statusCard(key, info.label, info.color, counts[key] ?? 0))}
           </SimpleGrid>
           <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} mb={2}>
-            {[['Collected', money.total, 'All paid bills'], ['Reimbursed by the institute', money.reimbursed, 'Faculty, staff and dependants'], ['Paid by patients', money.self_paid, 'After reimbursement']].map(([label, value, note]) => (
+            {[
+              ['Collected', money.total, 'All paid bills', `${counts.paid} paid bill${counts.paid === 1 ? '' : 's'}`],
+              ['Reimbursed by the institute', money.reimbursed, 'Faculty, staff and dependants', `${summary.reimbursed_count ?? counts.paid} reimbursed bill${(summary.reimbursed_count ?? counts.paid) === 1 ? '' : 's'}`],
+              ['Paid by patients', money.self_paid, 'After reimbursement', `${counts.paid} paid bill${counts.paid === 1 ? '' : 's'}`],
+            ].map(([label, value, note, countLabel]) => (
               <Box key={label} bg="white" p={3} borderRadius="lg" boxShadow="sm">
                 <Text fontSize="xs" color="gray.600">{label}</Text>
                 <Text fontSize="xl" fontWeight="bold">{rupees(value)}</Text>
-                <Text fontSize="xs" color="gray.500">{note} · {counts.paid} paid bill{counts.paid === 1 ? '' : 's'}</Text>
+                <Text fontSize="xs" color="gray.500">{note} · {countLabel}</Text>
               </Box>
             ))}
           </SimpleGrid>
@@ -363,12 +368,12 @@ export default function BillingStatus() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box overflowX="auto" opacity={loading ? 0.5 : 1}>
-            <Table size="sm">
-              <Thead>
+          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="md" bg="white" opacity={loading ? 0.5 : 1}>
+            <Table size="sm" variant="simple">
+              <Thead bg="gray.50">
                 <Tr>
-                  <Th>Date & Time</Th><Th>Status</Th><Th>Invoice</Th><Th>Patient</Th><Th>Institute ID</Th><Th>Doctor</Th>
-                  <Th>Category</Th><Th>Payment</Th><Th isNumeric>Items</Th><Th isNumeric>Total</Th><Th isNumeric>Reimbursed</Th><Th isNumeric>Paid by patient</Th><Th>Details</Th>
+                  <Th px={2}>Date & Time</Th><Th px={2}>Status</Th><Th px={2}>Invoice</Th><Th px={2}>Patient</Th><Th px={2}>Institute ID</Th><Th px={2}>Doctor</Th>
+                  <Th px={2}>Category</Th><Th px={2}>Payment</Th><Th px={2} isNumeric>Items</Th><Th px={2} isNumeric>Total</Th><Th px={2} isNumeric>Reimbursed</Th><Th px={2} isNumeric>Paid by patient</Th><Th px={2}>Details</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -379,22 +384,22 @@ export default function BillingStatus() {
                   const info = billStatusInfo(r.status);
                   return (
                     <Tr key={`${r.kind}-${r.key}`}>
-                      <Td fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
-                      <Td><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
-                      <Td whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
-                      <Td>
+                      <Td px={2} fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
+                      <Td px={2}><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
+                      <Td px={2} whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
+                      <Td px={2}>
                         <Text fontWeight="bold">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
                         {r.patient_type && <Text fontSize="xs" color="gray.500">{r.patient_type}</Text>}
                       </Td>
-                      <Td>{r.institute_id}</Td>
-                      <Td>{r.doctor_name || '—'}</Td>
-                      <Td whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
-                      <Td>{r.payment_mode || '—'}</Td>
-                      <Td isNumeric>{r.item_count}</Td>
-                      <Td isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
-                      <Td isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
-                      <Td isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
-                      <Td>
+                      <Td px={2} whiteSpace="nowrap">{r.institute_id}</Td>
+                      <Td px={2}>{r.doctor_name || '—'}</Td>
+                      <Td px={2} whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
+                      <Td px={2}>{r.payment_mode || '—'}</Td>
+                      <Td px={2} isNumeric>{r.item_count}</Td>
+                      <Td px={2} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
+                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
+                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
+                      <Td px={2} whiteSpace="nowrap">
                         <Button size="xs" colorScheme="teal" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
                           aria-label={`View details of ${r.invoice_no || r.patient_name || r.institute_id}`} onClick={() => viewDetails(r)}>
                           View details

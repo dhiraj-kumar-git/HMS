@@ -207,6 +207,7 @@ function BillHistory() {
         const isLabBill = selectedPatient.bill_category === 'lab_test' || (selectedPatient.items && selectedPatient.items.some(item => item.type === 'lab_test'));
 
         if (isLabBill) {
+            let totalGross = 0;
             let totalDisc = 0;
             let totalRemb = 0;
             let totalFinal = 0;
@@ -217,6 +218,7 @@ function BillHistory() {
                 const rembAmt = isFaculty ? (gross - discAmt) * 0.90 : 0.00;
                 const finalAmt = gross - discAmt - rembAmt;
 
+                totalGross += gross;
                 totalDisc += discAmt;
                 totalRemb += rembAmt;
                 totalFinal += finalAmt;
@@ -257,7 +259,7 @@ function BillHistory() {
                     </Flex>
  
                     <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mt={1} borderTop="1px dashed gray" pt={1}>
-                        <Text>Contact No.: 01596-515525 &nbsp; &nbsp;/</Text>
+                        <Text>Contact No.: 01596-515525</Text>
                         <Text>Fax: 01596-244183</Text>
                     </Flex>
                     <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mb={1}>
@@ -336,7 +338,7 @@ function BillHistory() {
                             <Tr fontWeight="bold" borderTop="1px solid black" borderBottom="1px solid black">
                                 <Td p={1}></Td>
                                 <Td p={1} textAlign="left" fontSize="8.5px">Total :</Td>
-                                <Td p={1} textAlign="right" fontSize="8.5px">0</Td>
+                                <Td p={1} textAlign="right" fontSize="8.5px">{totalGross.toFixed(2)}</Td>
                                 <Td p={1}></Td>
                                 <Td p={1} textAlign="right" fontSize="8.5px">{totalDisc.toFixed(2)}</Td>
                                 <Td p={1}></Td>
@@ -354,16 +356,22 @@ function BillHistory() {
                         </Box>
                         <Box fontSize="9px" textAlign="right">
                             <Flex justify="space-between" fontWeight="bold">
-                                <Text ml="auto">Amount: Rs</Text>
-                                <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                                <Text ml="auto">Gross Amount: Rs</Text>
+                                <Text w="80px">{totalGross.toFixed(2)}</Text>
                             </Flex>
                             <Flex justify="space-between">
-                                <Text ml="auto">Discount:</Text>
-                                <Text w="80px">0.00</Text>
+                                <Text ml="auto">Discount (50%):</Text>
+                                <Text w="80px">{totalDisc.toFixed(2)}</Text>
                             </Flex>
+                            {totalRemb > 0 && (
+                                <Flex justify="space-between">
+                                    <Text ml="auto">Reimbursed (90%):</Text>
+                                    <Text w="80px">{totalRemb.toFixed(2)}</Text>
+                                </Flex>
+                            )}
                             <Flex justify="space-between" fontWeight="bold" borderTop="1px solid black" borderBottom="2px double black" py={1}>
                                 <Text ml="auto">Net Amount: Rs</Text>
-                                <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                                <Text w="80px">{totalFinal.toFixed(2)}</Text>
                             </Flex>
                         </Box>
                     </Grid>

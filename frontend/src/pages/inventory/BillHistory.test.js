@@ -167,4 +167,38 @@ describe('BillHistory Component', () => {
     const nextBtn = await screen.findByRole('button', { name: /Next/i });
     expect(nextBtn).toBeInTheDocument();
   });
+
+  it('renders lab receipt preview with computed gross total, discount, reimbursement, and clean contact line', async () => {
+    const labBills = [
+      {
+        _id: 'lab-1',
+        payment_date: '2026-06-22T10:00:00Z',
+        invoice_no: 'INV-L100',
+        patient_name: 'Prof Rao',
+        institute_id: 'FAC100',
+        patient_type: 'Faculty',
+        bill_category: 'lab_test',
+        items: [{ name: 'CBC', type: 'lab_test', gross: 100 }],
+        total_amount: 5,
+      },
+    ];
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/stats')) {
+        return Promise.resolve({ data: mockStats });
+      }
+      return Promise.resolve({ data: { bills: labBills, total: 1 } });
+    });
+
+    renderComponent();
+    const viewBtn = await screen.findByRole('button', { name: /View\/Print/i });
+    fireEvent.click(viewBtn);
+
+    await screen.findByText('Bill Details');
+    expect(screen.getByText('Contact No.: 01596-515525')).toBeInTheDocument();
+    expect(screen.getByText('Gross Amount: Rs')).toBeInTheDocument();
+    expect(screen.getByText('Discount (50%):')).toBeInTheDocument();
+    expect(screen.getByText('Reimbursed (90%):')).toBeInTheDocument();
+    expect(screen.getAllByText('5.00').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('5.0')).not.toBeInTheDocument();
+  });
 });

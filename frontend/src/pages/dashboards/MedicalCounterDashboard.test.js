@@ -296,4 +296,20 @@ describe('MedicalCounterDashboard Component', () => {
     expect(screen.getByText(/SALE BILL \(MEDICINES\)/i)).toBeInTheDocument();
     expect(screen.getByText(/SALE BILL \(LAB TESTS\)/i)).toBeInTheDocument();
   });
+
+  it('displays lab gross total, discount breakdown, two-decimal amounts, and clean contact number in preview', async () => {
+    renderDashboard();
+    await screen.findByText('John Doe');
+    fireEvent.click(screen.getByText('John Doe'));
+
+    await screen.findByText(/SALE BILL \(LAB TESTS\)/i);
+
+    expect(screen.getByText('Contact No.: 01596-515525')).toBeInTheDocument();
+    expect(screen.queryByText(/01596-515525\s*\//)).not.toBeInTheDocument();
+    expect(screen.getByText('Gross Amount: Rs')).toBeInTheDocument();
+    expect(screen.getByText('Discount (50%):')).toBeInTheDocument();
+    expect(screen.getAllByText('50.00').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('50.0')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm Payment & Mark as Paid' })).toBeInTheDocument();
+  });
 });
