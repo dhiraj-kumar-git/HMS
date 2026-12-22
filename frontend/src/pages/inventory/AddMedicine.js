@@ -204,10 +204,7 @@ function AddMedicine() {
         username={loginUsername}
         onLogout={handleLogout}
         showWelcome={false}
-        sticky
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/medical-store.html"
       />
 
       {/* Main Content Container */}

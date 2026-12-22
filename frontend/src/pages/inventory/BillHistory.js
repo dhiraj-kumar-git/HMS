@@ -553,9 +553,7 @@ function BillHistory() {
                 username={loginUsername}
                 onLogout={defaultLogout}
                 showWelcome={false}
-                buttonSize="sm"
-                px={4}
-                borderBottom
+                guideUrl="/guides/medical-store.html"
             />
 
             <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>

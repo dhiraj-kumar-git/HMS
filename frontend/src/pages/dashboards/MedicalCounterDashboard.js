@@ -903,8 +903,6 @@ function MedicalCounterDashboard() {
         onLogout={defaultLogout}
         showWelcome={false}
         guideUrl="/guides/medical-store.html"
-        buttonSize="sm"
-        px={{ base: 4, md: 6 }}
       />
 
       {/* Main Content */}

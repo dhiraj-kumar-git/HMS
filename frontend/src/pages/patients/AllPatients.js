@@ -255,9 +255,7 @@ export default function AllPatients({ onLogout }) {
         displayName={displayName}
         onLogout={handleLogout}
         showWelcome={false}
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/doctor.html"
       />
 
       {/* Main Content */}

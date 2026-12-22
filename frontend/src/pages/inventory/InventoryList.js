@@ -132,9 +132,7 @@ function InventoryList() {
         username={loginUsername}
         onLogout={defaultLogout}
         showWelcome={false}
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/medical-store.html"
       />
 
       {/* Main Content */}

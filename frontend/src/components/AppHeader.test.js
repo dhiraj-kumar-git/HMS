@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import axios from 'axios';
 import AppHeader, { formatAvatarName, formatStaffName } from './AppHeader';
+import { MobileNavProvider } from './MobileNavContext';
 
 jest.mock('axios');
 
@@ -92,5 +93,17 @@ describe('AppHeader & Formatting Helpers', () => {
 
     expect(errorSpy).toHaveBeenCalledWith('Logout failed:', expect.any(Error));
     errorSpy.mockRestore();
+  });
+
+  it('renders mobile navigation drawer trigger when wrapped in MobileNavProvider', () => {
+    render(
+      <ChakraProvider>
+        <MobileNavProvider>
+          <AppHeader title="Admin Dashboard" username="admin1" />
+        </MobileNavProvider>
+      </ChakraProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeInTheDocument();
   });
 });

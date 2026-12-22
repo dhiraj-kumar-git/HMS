@@ -12,6 +12,7 @@ import BASE_URL from './utils/Config';
 import theme from './theme';
 
 import SidebarComponent from './components/Sidebar';
+import { MobileNavProvider } from './components/MobileNavContext';
 import Login from './pages/auth/Login';
 import Dashboard from './pages/dashboards/Dashboard';
 import ReceptionistDashboard from './pages/dashboards/ReceptionistDashboard';
@@ -63,18 +64,19 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
   const hideSidebar = !isLoggedIn || location.pathname === '/login' || isPortalRoute;
 
   return (
-    <Flex minH="100vh" w="100%" bg="bg.canvas">
-      {/* Render the sidebar only if the user is logged in, not on /login, and not when role is 'admin' (admin dashboard includes its own sidebar) */}
-      {!hideSidebar && role !== 'admin' && (
-        <SidebarComponent
-          isLoggedIn={isLoggedIn}
-          username={username}
-          role={role}
-          onLogout={handleLogout}
-        />
-      )}
+    <MobileNavProvider>
+      <Flex minH="100vh" w="100%" bg="bg.canvas">
+        {/* Render the sidebar only for non-admin authenticated roles (AdminDashboard mounts the unified sidebar within /admin/*) */}
+        {!hideSidebar && role !== 'admin' && (
+          <SidebarComponent
+            isLoggedIn={isLoggedIn}
+            username={username}
+            role={role}
+            onLogout={handleLogout}
+          />
+        )}
 
-      <Box flex="1" overflow="auto">
+        <Box flex="1" minW={0} overflow="auto">
         <Routes>
           <Route
             path="/login"
@@ -308,6 +310,7 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
         </Routes>
       </Box>
     </Flex>
+    </MobileNavProvider>
   );
 }
 

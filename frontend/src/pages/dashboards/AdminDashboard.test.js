@@ -49,7 +49,9 @@ describe('AdminDashboard Component', () => {
     renderDashboard();
 
     expect(screen.getByText('BITS MED-C')).toBeInTheDocument();
+    expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Welcome, Test Admin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toBeInTheDocument();
   });
 
   it('shows the real overview by default instead of the old demo numbers', async () => {
