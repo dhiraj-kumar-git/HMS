@@ -168,15 +168,16 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
   const labs = plan.investigations || (prescriptionData.lab_tests || []).map(l => l.lab_test || l);
 
   // Setup Date and OPD/UHID identifiers
-  const todayObj = new Date();
-  const yyyy = todayObj.getFullYear();
-  const mm = String(todayObj.getMonth() + 1).padStart(2, '0');
-  const dd = String(todayObj.getDate()).padStart(2, '0');
+  const parsedVisitDate = prescriptionData.time || prescriptionData.booked_at ? new Date(prescriptionData.time || prescriptionData.booked_at) : null;
+  const slipDateObj = parsedVisitDate && !isNaN(parsedVisitDate.getTime()) ? parsedVisitDate : new Date();
+  const yyyy = slipDateObj.getFullYear();
+  const mm = String(slipDateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(slipDateObj.getDate()).padStart(2, '0');
   const dateYYYYMMDD = `${yyyy}${mm}${dd}`;
 
   const opdNo = prescriptionData.opd_no || prescriptionData.opdNumber || getOPDNumber(prescriptionData.visit_id, dateYYYYMMDD);
   const uhidNo = prescriptionData.uhid_no || prescriptionData.institute_id || '';
-  const formattedToday = formatDateTimeDMY(prescriptionData.time || todayObj);
+  const formattedToday = formatDateTimeDMY(prescriptionData.time || slipDateObj);
 
   // Determine split for Page 1 & Page 2 (Continuation Page)
   const maxPage1Meds = 4;
@@ -256,7 +257,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
             <Box width="60%" textAlign="left">
               <Flex mb={0.5}>
                 <Text width="90px" fontWeight="bold">Contact No.:</Text>
-                <Text>01596-515525 &nbsp; &nbsp; &nbsp; &nbsp;/</Text>
+                <Text>01596-515525</Text>
               </Flex>
               <Flex mb={0.5}>
                 <Text width="90px" fontWeight="bold">E-Mail :</Text>
@@ -308,7 +309,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
               </Flex>
               <Flex mb={1.5} align="center">
                 <Text width="100px" fontWeight="bold">Ph/Mob No</Text>
-                <Text flex="1">: {prescriptionData.contact_no || ''} &nbsp; &nbsp; &nbsp; &nbsp;/</Text>
+                <Text flex="1">: {[prescriptionData.contact_no, prescriptionData.alternate_contact_no].filter(Boolean).join(' / ')}</Text>
               </Flex>
             </Box>
 
@@ -468,7 +469,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
         <Flex px={6} py={2} justify="space-between" align="center" borderBottom="1px solid black">
           <Box width="30%" textAlign="center">
             <Code39Barcode value={uhidNo} />
-            <Text fontSize="10px" fontWeight="bold" mt={0.5}>UHIDNo.</Text>
+            <Text fontSize="10px" fontWeight="bold" mt={0.5}>UHID No.</Text>
           </Box>
           <Box width="30%" textAlign="center">
             <Code39Barcode value={prescriptionData.institute_id} />

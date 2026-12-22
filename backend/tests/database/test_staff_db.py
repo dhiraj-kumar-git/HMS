@@ -41,13 +41,15 @@ def test_get_all_users(mocker):
 
 def test_get_all_doctors(mocker):
     mock_users = mocker.patch.object(staff_db, 'users')
-    # One legacy doctor without schedule/dept, one with
+    # One legacy doctor without schedule/dept, one with, plus demo account excluded by default
     mock_users.find.return_value = [
         {"username": "doc1"},
-        {"username": "doc2", "schedule": ["Mon"], "department": "Neuro"}
+        {"username": "doc2", "schedule": ["Mon"], "department": "Neuro"},
+        {"username": "demo_doctor1", "display_name": "Demo Doctor", "schedule": [], "department": "General"},
     ]
     res = get_all_doctors()
     assert len(res) == 2
+    assert [d["username"] for d in res] == ["doc1", "doc2"]
     assert res[0]["schedule"] == []
     assert res[0]["department"] == ""
     assert res[1]["schedule"] == ["Mon"]
@@ -68,8 +70,10 @@ def test_get_doctors_name(mocker):
     mock_db = mocker.patch.object(staff_db, 'db')
     mock_db.users.find.return_value = [
         {"username": "doc1", "display_name": "Dr. First"},
-        {"username": "doc2"}  # No display name
+        {"username": "doc2"},  # No display name
+        {"username": "demo_doctor1", "display_name": "Demo Doctor"},
     ]
     res = get_doctors_name()
     assert res["doc1"] == "Dr. First"
     assert res["doc2"] == "doc2"
+    assert "demo_doctor1" not in res

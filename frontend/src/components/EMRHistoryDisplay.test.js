@@ -219,4 +219,14 @@ describe('EMRHistoryDisplay', () => {
     expect(screen.getByText("Lab Reports Pending")).toBeInTheDocument();
     expect(screen.getByText(/Your prescribed lab tests are currently being processed/i)).toBeInTheDocument();
   });
+
+  it('hides pending lab reports banner when hidePendingLabAlert is true', () => {
+    renderWithChakra(
+      <EMRHistoryDisplay
+        emrData={{ plan: { investigations: ["CBC"] } }}
+        hidePendingLabAlert
+      />
+    );
+    expect(screen.queryByText("Lab Reports Pending")).not.toBeInTheDocument();
+  });
 });

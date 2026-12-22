@@ -125,7 +125,7 @@ const StaffRegistration = () => {
     }
     setVerifying(true);
     try {
-      const response = await axios.post(`${BASE_URL}/api/public/verify`, { institute_id: existingPsrn });
+      const response = await axios.post(`${BASE_URL}/public/verify`, { institute_id: existingPsrn });
       if (response.data.requires_otp) {
         setMaskedEmail(response.data.email);
         setShowOtpModal(true);
@@ -156,7 +156,7 @@ const StaffRegistration = () => {
     }
     setVerifyingOtp(true);
     try {
-      await axios.post(`${BASE_URL}/api/public/verify-otp`, {
+      await axios.post(`${BASE_URL}/public/verify-otp`, {
         institute_id: existingPsrn,
         otp: otpInput
       });
@@ -177,7 +177,7 @@ const StaffRegistration = () => {
     setFetchingDependants(true);
     setHasFetched(false);
     try {
-      const response = await axios.get(`${BASE_URL}/api/family/${existingPsrn}`);
+      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`);
       const dependantsOnly = response.data.filter(f => f.patient_type === 'Dependant');
       setExistingDependants(dependantsOnly);
       setHasFetched(true);
@@ -199,7 +199,7 @@ const StaffRegistration = () => {
     if (!dependantToDelete) return;
     setDeleteLoading(true);
     try {
-      await axios.delete(`${BASE_URL}/api/family/dependant/${dependantToDelete.institute_id}`);
+      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`);
       toast({ title: "Dependant Deleted", status: "success", duration: 2000, isClosable: true });
       checkExistingDependants();
       setDeleteConfirmModalOpen(false);
@@ -231,7 +231,7 @@ const StaffRegistration = () => {
     e.preventDefault();
     setEditingLoading(true);
     try {
-      await axios.put(`${BASE_URL}/api/family/dependant/${editingDependant.institute_id}`, editingDependant);
+      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant);
       toast({ title: "Dependant Updated", status: "success", duration: 2000, isClosable: true });
       setIsEditModalOpen(false);
       checkExistingDependants();
@@ -250,7 +250,7 @@ const StaffRegistration = () => {
   const handleRegisterConfirm = async () => {
     setRegisterVerifying(true);
     try {
-      await axios.post(`${BASE_URL}/api/public/send_registration_otp`, { email: primary.email });
+      await axios.post(`${BASE_URL}/public/send_registration_otp`, { email: primary.email });
       toast({ title: "OTP Sent", description: `Sent to ${primary.email}`, status: "info", duration: 3000, position: 'top' });
       setShowRegisterConfirmModal(false);
       setShowRegisterOtpModal(true);
@@ -264,7 +264,7 @@ const StaffRegistration = () => {
   const handleRegisterOtpValidate = async () => {
     setRegisterOtpLoading(true);
     try {
-      await axios.post(`${BASE_URL}/api/public/verify_registration_otp`, {
+      await axios.post(`${BASE_URL}/public/verify_registration_otp`, {
         email: primary.email,
         otp: registerOtpInput
       });
@@ -285,7 +285,7 @@ const StaffRegistration = () => {
     }));
 
     try {
-      await axios.post(`${BASE_URL}/api/public/register_staff`, {
+      await axios.post(`${BASE_URL}/public/register_staff`, {
         primary,
         dependants: processedDependants
       });
@@ -326,7 +326,7 @@ const StaffRegistration = () => {
     };
 
     try {
-      const response = await axios.post(`${BASE_URL}/api/public/add_dependant`, {
+      const response = await axios.post(`${BASE_URL}/public/add_dependant`, {
         psrn_id: existingPsrn,
         dependant: processedDep
       });

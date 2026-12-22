@@ -98,7 +98,7 @@ export default function DashboardOverview() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/dashboard`, {
+      const res = await axios.get(`${BASE_URL}/admin/dashboard`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
       setData(res.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : {});

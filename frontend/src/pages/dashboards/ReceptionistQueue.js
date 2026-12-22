@@ -60,7 +60,7 @@ export default function ReceptionistQueue() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${BASE_URL}/api/receptionist/queue`, {
+      const res = await axios.get(`${BASE_URL}/receptionist/queue`, {
         headers: { Authorization: `Bearer ${token}` },
         params: {
           start_date: startDate,
@@ -95,7 +95,7 @@ export default function ReceptionistQueue() {
     setUpdatingVisitId(visitId);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.post(`${BASE_URL}/api/receptionist/appointment/${visitId}/status`,
+      const res = await axios.post(`${BASE_URL}/receptionist/appointment/${visitId}/status`,
         { status },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -202,8 +202,8 @@ export default function ReceptionistQueue() {
                       <Td>{appointment.institute_id}</Td>
                       <Td>{appointment.doctor_name || appointment.doctor_username}</Td>
                       <Td textAlign="center">
-                        <Badge colorScheme={getStatusBadgeColor(appointment.status)}>
-                          {appointment.status.replace('_', ' ').toUpperCase()}
+                        <Badge colorScheme={getStatusBadgeColor(appointment.status)} textTransform="none">
+                          {toTitleCase((appointment.status || '').replace(/_/g, ' '))}
                         </Badge>
                       </Td>
                       <Td textAlign="center">

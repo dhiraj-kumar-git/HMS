@@ -57,6 +57,7 @@ describe('PrescriptionSlip Component', () => {
     expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
     expect(screen.getByText(/MALE \/ 30Yr/i)).toBeInTheDocument();
     expect(screen.getByText(/: 123 Test St/i)).toBeInTheDocument();
+    expect(screen.getByText('01596-515525')).toBeInTheDocument();
   });
 
   it('renders EMR subjective and objective details correctly', () => {
@@ -109,5 +110,25 @@ describe('PrescriptionSlip Component', () => {
     expect(screen.getByText(/1. M1/i)).toBeInTheDocument();
     expect(screen.getByText(/5. M5/i)).toBeInTheDocument();
     expect(screen.getByText(/6. M6/i)).toBeInTheDocument();
+  });
+
+  it('prefers persisted backend opd_no and uhid_no when supplied', () => {
+    renderComponent({
+      prescriptionData: {
+        ...mockPrescriptionData,
+        opd_no: '202612220007',
+        uhid_no: '202601010099',
+      },
+    });
+    expect(screen.getByText(/: 202612220007/i)).toBeInTheDocument();
+    expect(screen.getByText(/: 202601010099/i)).toBeInTheDocument();
+  });
+
+  it('renders Ph/Mob No without trailing slash and properly spaced UHID No. footer label', () => {
+    renderComponent({ prescriptionData: mockPrescriptionData });
+    expect(screen.getByText(': 1234567890')).toBeInTheDocument();
+    expect(screen.queryByText(/1234567890\s*\//)).not.toBeInTheDocument();
+    expect(screen.getByText('UHID No.')).toBeInTheDocument();
+    expect(screen.queryByText('UHIDNo.')).not.toBeInTheDocument();
   });
 });

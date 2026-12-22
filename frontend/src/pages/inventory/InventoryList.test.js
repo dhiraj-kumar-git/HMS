@@ -134,4 +134,25 @@ describe('InventoryList Component', () => {
       expect(screen.getByText('No inventory items found.')).toBeInTheDocument();
     });
   });
+
+  it('formats readable expiry dates and renders expired, out-of-stock, low-stock, and rate details', async () => {
+    axios.get.mockResolvedValueOnce({
+      data: [
+        { medicine_id: 'M010', item_name: 'OldMed', manufacturer: 'ABC', sale_rate: 12.5, unit_detail: '10 Tabs / Strip', qty: 0, expiry_date: '02/20' },
+        { medicine_id: 'M011', item_name: 'LowMed', manufacturer: 'XYZ', sale_rate: 30, unit: 'Bottle', qty: 5, expiry_date: '02/31' },
+      ],
+    });
+
+    renderComponent();
+
+    await screen.findByText('OldMed');
+    expect(screen.getByText('Feb 2020')).toBeInTheDocument();
+    expect(screen.getByText('Expired')).toBeInTheDocument();
+    expect(screen.getByText('Out of Stock')).toBeInTheDocument();
+    expect(screen.getByText('₹12.50')).toBeInTheDocument();
+    expect(screen.getByText('10 Tabs / Strip')).toBeInTheDocument();
+    expect(screen.getByText('Feb 2031')).toBeInTheDocument();
+    expect(screen.getByText('Low Stock')).toBeInTheDocument();
+    expect(screen.getByText('Bottle')).toBeInTheDocument();
+  });
 });

@@ -9,7 +9,7 @@ auth_bp = Blueprint('auth', __name__)
 # -------------------- User and Patient Routes --------------------
 
 # User login route
-@auth_bp.route('/login', methods=['POST'])
+@auth_bp.route('/api/login', methods=['POST'])
 def login():
     data = request.json
     username = data.get("username")
@@ -32,7 +32,7 @@ def login():
     return jsonify({"access_token": access_token, "role": authenticated_user["role"], "session_id": session_id}), 200
 
 # User logout route
-@auth_bp.route('/logout', methods=['POST'])
+@auth_bp.route('/api/logout', methods=['POST'])
 @jwt_required()
 def logout():
     username = get_jwt_identity()
@@ -48,7 +48,7 @@ def logout():
     return jsonify({"message": f"User '{username}' has logged out successfully."}), 200
 
 # Endpoint to update a user's password (Admin only)
-@auth_bp.route('/update_password/<username>', methods=['PUT'])
+@auth_bp.route('/api/update_password/<username>', methods=['PUT'])
 @jwt_required()
 def update_password(username):
     claims = get_jwt()

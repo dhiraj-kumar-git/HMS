@@ -200,14 +200,21 @@ def _all_rows(filters):
 def _summary(rows):
     counts = {s: 0 for s in BILL_STATUS_KEYS}
     paid = {"total": 0.0, "reimbursed": 0.0, "self_paid": 0.0}
+    reimbursed_count = 0
     for r in rows:
         counts[r["status"]] += 1
         if r["status"] == "paid":                 # only real bills have amounts; pending/cancelled never enter a total
             paid["total"] += r["total_amount"]
             paid["reimbursed"] += r["reimbursed_amount"]
             paid["self_paid"] += r["self_paid_amount"]
+            if (r.get("reimbursed_amount") or 0) > 0:
+                reimbursed_count += 1
     counts["total"] = len(rows)
-    return {"counts": counts, "paid_amount": {k: round(v, 2) for k, v in paid.items()}}
+    return {
+        "counts": counts,
+        "paid_amount": {k: round(v, 2) for k, v in paid.items()},
+        "reimbursed_count": reimbursed_count,
+    }
 
 
 def search_billing(filters, page=1, limit=25):

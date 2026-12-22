@@ -22,7 +22,7 @@ const unpaid = (i, status, over = {}) => ({
   patient_type: 'Student', doctor_name: 'Dr. Y', category: 'both', payment_mode: null, item_count: 4,
   total_amount: null, reimbursed_amount: null, self_paid_amount: null, ...over,
 });
-const SUMMARY = { counts: { paid: 3, pending: 2, cancelled: 1, total: 6 }, paid_amount: { total: 1234567.5, reimbursed: 1000000, self_paid: 234567.5 } };
+const SUMMARY = { counts: { paid: 3, pending: 2, cancelled: 1, total: 6 }, paid_amount: { total: 1234567.5, reimbursed: 1000000, self_paid: 234567.5 }, reimbursed_count: 2 };
 const page = (rows, over = {}) => ({ page: 1, limit: 25, total: rows.length, total_pages: 1, export_limit: 10000, summary: SUMMARY, rows, filters: {}, ...over });
 const OPTIONS = { doctors: ['Dr. X', 'Dr. Y'], payment_modes: ['Cash', 'UPI'], patient_types: ['Faculty', 'Student'] };
 
@@ -84,7 +84,8 @@ describe('Admin Billing', () => {
     expect(screen.getByText('₹12,34,567.50')).toBeInTheDocument();
     expect(screen.getByText('₹10,00,000.00')).toBeInTheDocument();
     expect(screen.getByText('₹2,34,567.50')).toBeInTheDocument();
-    expect(screen.getAllByText(/3 paid bills/)).toHaveLength(3);
+    expect(screen.getAllByText(/3 paid bills/)).toHaveLength(2);
+    expect(screen.getByText(/2 reimbursed bills/)).toBeInTheDocument();
   });
 
   it('says plainly that pending and cancelled are not part of the totals', async () => {

@@ -5,7 +5,9 @@ import {
   getWeekdayIST,
   getDateISTString,
   toTitleCase,
-  numberToWords
+  numberToWords,
+  generateHtmlReceipt,
+  buildPrintableReceiptHtml
 } from './utils';
 
 describe('utils', () => {
@@ -123,6 +125,36 @@ describe('utils', () => {
       expect(numberToWords(1005)).toBe('One Thousand Five');
       expect(numberToWords(1500)).toBe('One Thousand Five Hundred');
       expect(numberToWords(9999)).toBe('Nine Thousand Nine Hundred Ninety Nine');
+    });
+  });
+
+  describe('lab receipt builders', () => {
+    it('shows computed gross total, discount, and 2-decimal amounts in generateHtmlReceipt for non-reimbursed lab bills', () => {
+      const html = generateHtmlReceipt(
+        { name: 'Student One', patient_type: 'Student', institute_id: '2024A7PS001P', invoice_no: 'INV-L1' },
+        { items: [{ name: 'CBC', type: 'lab_test', gross: 100 }, { name: 'LFT', type: 'lab_test', gross: 200 }] }
+      );
+      expect(html).toContain('300.00');
+      expect(html).toContain('Gross Amount: Rs');
+      expect(html).toContain('Discount (50%):');
+      expect(html).toContain('150.00');
+      expect(html).not.toContain('Reimbursed (90%):');
+      expect(html).not.toMatch(/Net Amount: Rs<\/td>\s*<td[^>]*>150\.0<\/td>/);
+    });
+
+    it('includes reimbursed row and clean contact number without trailing slash in buildPrintableReceiptHtml', () => {
+      const html = buildPrintableReceiptHtml(
+        { name: 'Prof Rao', patient_type: 'Faculty', institute_id: 'FAC101', invoice_no: 'INV-L2' },
+        { items: [{ name: 'CBC', type: 'lab_test', gross: 100 }] }
+      );
+      expect(html).toContain('Contact No.: 01596-515525</div>');
+      expect(html).not.toContain('01596-515525 &nbsp; &nbsp;/');
+      expect(html).toContain('Gross Amount: Rs');
+      expect(html).toContain('Discount (50%):');
+      expect(html).toContain('Reimbursed (90%):');
+      expect(html).toContain('45.00');
+      expect(html).toContain('5.00');
+      expect(html).not.toContain('>5.0<');
     });
   });
 });

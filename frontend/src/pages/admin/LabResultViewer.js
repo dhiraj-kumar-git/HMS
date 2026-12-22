@@ -57,9 +57,9 @@ export function PasswordPrompt({ isOpen, onClose, onUnlocked, notice, message })
           </Text>
           {notice && <Alert status="info" borderRadius="md" fontSize="sm" mb={3}><AlertIcon />{notice}</Alert>}
           {error && <Alert status="error" borderRadius="md" fontSize="sm" mb={3}><AlertIcon />{error}</Alert>}
-          <FormControl>
+          <FormControl id="admin-lab-unlock-password">
             <FormLabel fontSize="sm">Password</FormLabel>
-            <Input type="password" autoComplete="current-password" autoFocus value={password}
+            <Input id="admin-lab-unlock-password" name="password" type="password" autoComplete="current-password" autoFocus value={password}
               onChange={(e) => setPassword(e.target.value)} placeholder="Your admin password" />
           </FormControl>
         </ModalBody>

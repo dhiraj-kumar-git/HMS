@@ -46,11 +46,11 @@ describe('PrescriptionModal Component', () => {
     expect(screen.getAllByText(/: ID-456/i)[0]).toBeInTheDocument();
   });
 
-  it('triggers print function when Print Prescription is clicked', () => {
+  it('triggers print function when Print OPD Slip is clicked', () => {
     const onClose = jest.fn();
     renderModal({ isOpen: true, onClose, prescriptionData: mockPrescriptionData });
 
-    const printBtn = screen.getByRole('button', { name: /Print Prescription/i });
+    const printBtn = screen.getByRole('button', { name: /Print OPD Slip/i });
     fireEvent.click(printBtn);
     expect(window.print).toHaveBeenCalledTimes(1);
   });
@@ -85,7 +85,7 @@ describe('PrescriptionModal Component', () => {
 
     renderModal({ isOpen: true, onClose, prescriptionData: mockPrescriptionData });
 
-    const printBtn = screen.getByRole('button', { name: /Print Prescription/i });
+    const printBtn = screen.getByRole('button', { name: /Print OPD Slip/i });
     fireEvent.click(printBtn);
 
     expect(window.print).toHaveBeenCalledTimes(1);
@@ -132,7 +132,7 @@ describe('PrescriptionModal Component', () => {
 
     renderModal({ isOpen: true, onClose, prescriptionData: mockPrescriptionData });
 
-    const printBtn = screen.getByRole('button', { name: /Print Prescription/i });
+    const printBtn = screen.getByRole('button', { name: /Print OPD Slip/i });
     fireEvent.click(printBtn);
 
     if (afterPrintCb) afterPrintCb();   // simulates afterprint without beforeprint
@@ -154,7 +154,7 @@ describe('PrescriptionModal Component', () => {
     const onClose = jest.fn();
     renderModal({ isOpen: true, onClose, prescriptionData: mockPrescriptionData });
 
-    const printBtn = screen.getByRole('button', { name: /Print Prescription/i });
+    const printBtn = screen.getByRole('button', { name: /Print OPD Slip/i });
     fireEvent.click(printBtn);
 
     expect(await screen.findByText('Print Error')).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe('PrescriptionModal Component', () => {
     const onClose = jest.fn();
     const { unmount } = renderModal({ isOpen: true, onClose, prescriptionData: mockPrescriptionData });
 
-    const printBtn = screen.getByRole('button', { name: /Print Prescription/i });
+    const printBtn = screen.getByRole('button', { name: /Print OPD Slip/i });
     fireEvent.click(printBtn);
 
     // The title should be changed immediately when clicked

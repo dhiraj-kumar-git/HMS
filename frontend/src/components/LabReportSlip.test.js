@@ -85,4 +85,14 @@ describe('LabReportSlip Component', () => {
     expect(barcodes.length).toBe(2);
     barcodes.forEach((svg) => expect(svg.querySelectorAll('rect').length).toBeGreaterThan(0));
   });
+
+  it('prefers uhid_no over instituteId when rendering UHID', () => {
+    const infoWithUhidNo = {
+      ...patientInfo,
+      uhid: undefined,
+      uhid_no: '202605050042',
+    };
+    renderWithChakra(<LabReportSlip patientInfo={infoWithUhidNo} manualReports={manualReports} />);
+    expect(screen.getByText(/: 202605050042/i)).toBeInTheDocument();
+  });
 });

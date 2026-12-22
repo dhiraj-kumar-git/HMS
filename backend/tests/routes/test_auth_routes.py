@@ -6,7 +6,7 @@ def test_login_success(client, mock_db):
     """Test successful login with valid credentials."""
     mock_db["authenticate_user"].return_value = {"role": "admin", "username": "admin_user"}
     
-    response = client.post("/login", json={
+    response = client.post("/api/login", json={
         "username": "admin_user",
         "password": "correct_password"
     })
@@ -19,7 +19,7 @@ def test_login_success(client, mock_db):
 
 def test_login_missing_fields(client, mock_db):
     """Test login with missing fields."""
-    response = client.post("/login", json={
+    response = client.post("/api/login", json={
         "username": "admin_user"
     })
     
@@ -31,7 +31,7 @@ def test_login_invalid_credentials(client, mock_db):
     """Test login with invalid credentials."""
     mock_db["authenticate_user"].return_value = None
     
-    response = client.post("/login", json={
+    response = client.post("/api/login", json={
         "username": "admin_user",
         "password": "wrong_password"
     })
@@ -46,7 +46,7 @@ def test_logout_success(client, mock_db, app):
     with app.app_context():
         token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "12345"})
         
-    response = client.post("/logout", headers={
+    response = client.post("/api/logout", headers={
         "Authorization": f"Bearer {token}"
     })
     
@@ -62,7 +62,7 @@ def test_update_password_admin(client, mock_db, app):
     with app.app_context():
         token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "12345"})
         
-    response = client.put("/update_password/target_user", 
+    response = client.put("/api/update_password/target_user", 
         headers={"Authorization": f"Bearer {token}"},
         json={"new_password": "new_secure_password"}
     )
@@ -76,7 +76,7 @@ def test_update_password_non_admin(client, mock_db, app):
     with app.app_context():
         token = create_access_token(identity="staff_user", additional_claims={"role": "staff", "session_id": "12345"})
         
-    response = client.put("/update_password/target_user", 
+    response = client.put("/api/update_password/target_user", 
         headers={"Authorization": f"Bearer {token}"},
         json={"new_password": "new_secure_password"}
     )

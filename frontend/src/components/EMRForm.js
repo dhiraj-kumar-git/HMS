@@ -10,6 +10,9 @@ import {
   Text,
   Flex,
   Badge,
+  Tag,
+  TagLabel,
+  TagCloseButton,
   IconButton,
   Button,
   InputGroup,
@@ -635,10 +638,13 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
               {(plan.investigations || []).length > 0 && (
                 <Flex wrap="wrap" gap={2} mb={4}>
                   {(plan.investigations || []).map((t, idx) => (
-                    <Badge key={idx} colorScheme="purple" variant="subtle" borderRadius="md" px={2} py={1} display="flex" alignItems="center">
-                      {t}
-                      <Box as={FiX} ml={2} cursor="pointer" onClick={() => handleRemoveInvestigation(idx)} />
-                    </Badge>
+                    <Tag key={idx} size="md" colorScheme="purple" variant="subtle" borderRadius="md">
+                      <TagLabel>{t}</TagLabel>
+                      <TagCloseButton
+                        aria-label={`Remove ${t}`}
+                        onClick={() => handleRemoveInvestigation(idx)}
+                      />
+                    </Tag>
                   ))}
                 </Flex>
               )}

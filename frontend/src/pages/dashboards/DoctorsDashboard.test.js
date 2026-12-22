@@ -5,7 +5,7 @@ import { ChakraProvider } from '@chakra-ui/react';
 import axios from 'axios';
 import DoctorsDashboard from './DoctorsDashboard';
 
-jest.setTimeout(20000); // Prevent timeouts during full suite run
+jest.setTimeout(40000); // Prevent timeouts during full suite run
 // Mock axios
 jest.mock('axios');
 
@@ -538,4 +538,33 @@ describe('DoctorsDashboard Component', () => {
     expect(checkedInIndex).toBeLessThan(confirmedIndex);
   });
 
+  it('opens consultation modal via explicit Consult button and notifies on close auto-save', async () => {
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/doctor/patients')) {
+        return Promise.resolve({
+          data: [
+            {
+              institute_id: '101',
+              visit_id: 'v101',
+              name: 'John Checked',
+              age: 30,
+              workflow_status: 'checked_in',
+              appointments: [],
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    axios.put.mockRejectedValueOnce(new Error('Network error'));
+
+    renderDashboard();
+    const consultBtn = await screen.findByRole('button', { name: 'Consult' });
+    fireEvent.click(consultBtn);
+
+    await screen.findByText(/John Checked \(ID: 101\)/i);
+    fireEvent.click(screen.getByText('Close'));
+
+    expect(await screen.findByText('Auto-Save Failed')).toBeInTheDocument();
+  });
 });

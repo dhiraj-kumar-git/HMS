@@ -17,15 +17,9 @@ import {
   Td,
   Input,
   Select,
-  HStack,
   InputGroup,
   InputLeftElement,
   useColorModeValue,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  Avatar,
   Tabs,
   TabList,
   TabPanels,
@@ -39,9 +33,9 @@ import {
 
 import {
   FiSearch,
-  FiLogOut,
   FiFileText,
 } from 'react-icons/fi';
+import AppHeader from '../../components/AppHeader';
 
 // Custom Spinner Component Using Provided CSS Animation
 function CustomSpinner() {
@@ -255,37 +249,16 @@ export default function AllPatients({ onLogout }) {
 
   return (
     <Flex direction="column" minH="100vh" bg={containerBg}>
-      {/* Header */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
+      <AppHeader
+        title="All Patients"
+        username={loginUsername}
+        displayName={displayName}
+        onLogout={handleLogout}
+        showWelcome={false}
+        avatarSize="xs"
+        buttonSize="sm"
         px={{ base: 2, md: 3 }}
-        align="center"
-        justify="flex-end"
-        bg="white"
-        boxShadow="sm"
-      >
-        <HStack spacing={{ base: 2, md: 3 }}>
-          <Menu>
-            <MenuButton
-              as={Button}
-              variant="ghost"
-              size="sm"
-              rightIcon={<Avatar size="xs" name={displayName || loginUsername} />}
-            >
-              <Text fontWeight="medium" display={{ base: 'none', md: 'block' }} fontSize="sm">
-                {displayName || loginUsername}
-              </Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem icon={<FiLogOut size={16} />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      />
 
       {/* Main Content */}
       <Box as="main" flex="1" display="flex" flexDirection="column" p={{ base: 4, md: 6 }}>

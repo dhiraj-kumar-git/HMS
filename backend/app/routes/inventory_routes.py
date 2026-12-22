@@ -1,7 +1,10 @@
+import calendar
 from datetime import datetime
 import json
 import logging
+import math
 import os
+import re
 import time
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
@@ -11,7 +14,7 @@ logger = logging.getLogger(__name__)
 inventory_bp = Blueprint('inventory', __name__)
 
 
-@inventory_bp.route('/pay_bill', methods=['POST'])
+@inventory_bp.route('/api/pay_bill', methods=['POST'])
 @jwt_required()
 def pay_bill_route():
     claims = get_jwt()
@@ -33,7 +36,7 @@ def pay_bill_route():
     else:
         return jsonify({"error": "Failed to pay bill"}), 400
 
-@inventory_bp.route('/cancel_bill', methods=['POST'])
+@inventory_bp.route('/api/cancel_bill', methods=['POST'])
 @jwt_required()
 def cancel_bill_route():
     claims = get_jwt()
@@ -52,7 +55,7 @@ def cancel_bill_route():
     else:
         return jsonify({"error": "Failed to cancel bill"}), 400
 
-@inventory_bp.route('/medical_store/bills', methods=['GET'])
+@inventory_bp.route('/api/medical_store/bills', methods=['GET'])
 @jwt_required()
 def get_bills_history():
     claims = get_jwt()
@@ -82,7 +85,7 @@ def get_bills_history():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
-@inventory_bp.route('/medical_store/bills/stats', methods=['GET'])
+@inventory_bp.route('/api/medical_store/bills/stats', methods=['GET'])
 @jwt_required()
 def get_bills_stats():
     claims = get_jwt()
@@ -107,17 +110,114 @@ def get_bills_stats():
 
 # -------------------- INVENTORY ENDPOINTS --------------------
 
+def _validate_expiry_date(raw):
+    s = str(raw or "").strip()
+    if not s:
+        return None, "Expiry date is required"
+    slash_match = re.match(r"^(\d{1,2})/(\d{2,4})$", s)
+    if slash_match:
+        month = int(slash_match.group(1))
+        year = int(slash_match.group(2))
+        if 1 <= month <= 12:
+            calendar.monthrange(year + 2000 if year < 100 else year, month)
+            return s, None
+        return None, "Expiry date must be in MM/YY or YYYY-MM-DD format"
+    if re.match(r"^\d{4}-\d{2}$", s):
+        year, month = map(int, s.split("-"))
+        if 1 <= month <= 12:
+            return s, None
+        return None, "Expiry date must be in MM/YY or YYYY-MM-DD format"
+    try:
+        datetime.fromisoformat(s)
+        return s, None
+    except ValueError:
+        return None, "Expiry date must be in MM/YY or YYYY-MM-DD format"
+
+
+def _validate_medicine_payload(data):
+    if not isinstance(data, dict):
+        return None, "Invalid JSON payload"
+
+    item_name = str(data.get("item_name") or "").strip()
+    if not item_name:
+        return None, "Item name is required"
+
+    batch_number = str(data.get("batch_number") or "").strip()
+    if not batch_number:
+        return None, "Batch number is required"
+
+    expiry_date, exp_err = _validate_expiry_date(data.get("expiry_date"))
+    if exp_err:
+        return None, exp_err
+
+    raw_qty = data.get("qty")
+    if raw_qty is None or str(raw_qty).strip() == "":
+        return None, "Quantity is required and must be 0 or greater"
+    try:
+        qty_float = float(raw_qty)
+        if not math.isfinite(qty_float) or qty_float < 0 or not qty_float.is_integer():
+            return None, "Quantity must be a non-negative integer"
+        qty = int(qty_float)
+    except (TypeError, ValueError):
+        return None, "Quantity must be a non-negative integer"
+
+    raw_rate = data.get("sale_rate")
+    if raw_rate is None or str(raw_rate).strip() == "":
+        return None, "Sale rate is required and must be greater than 0"
+    try:
+        sale_rate = float(raw_rate)
+        if not math.isfinite(sale_rate) or sale_rate <= 0:
+            return None, "Sale rate must be greater than 0"
+    except (TypeError, ValueError):
+        return None, "Sale rate must be greater than 0"
+
+    cleaned = dict(data)
+    cleaned["item_name"] = item_name
+    cleaned["batch_number"] = batch_number
+    cleaned["expiry_date"] = expiry_date
+    cleaned["qty"] = qty
+    cleaned["sale_rate"] = sale_rate
+
+    for opt_num in ("gst_rate", "cess"):
+        val = cleaned.get(opt_num)
+        if val is not None and str(val).strip() != "":
+            try:
+                parsed = float(val)
+                if not math.isfinite(parsed) or parsed < 0:
+                    return None, f"{opt_num} must be a non-negative number"
+                cleaned[opt_num] = parsed
+            except (TypeError, ValueError):
+                return None, f"{opt_num} must be a valid number"
+        else:
+            cleaned[opt_num] = None
+
+    mfg_raw = cleaned.get("manufacture_date")
+    if mfg_raw is not None and str(mfg_raw).strip() != "":
+        try:
+            datetime.fromisoformat(str(mfg_raw).strip())
+            cleaned["manufacture_date"] = str(mfg_raw).strip()
+        except ValueError:
+            return None, "Manufacture date must be a valid ISO date"
+    else:
+        cleaned["manufacture_date"] = None
+
+    return cleaned, None
+
+
 # Endpoint for a medical_store user to add a new medicine item
-@inventory_bp.route('/inventory/add', methods=['POST'])
+@inventory_bp.route('/api/inventory/add', methods=['POST'])
 @jwt_required()
 def add_medicine_route():
     claims = get_jwt()
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.json
+    raw_data = request.get_json(silent=True)
+    data, err = _validate_medicine_payload(raw_data)
+    if err:
+        return jsonify({"error": err}), 400
 
-    # Call the add_medicine function passing along all the received data.
+    # Call the add_medicine function passing along all the validated data.
     medicine_id = database.add_medicine(
         item_name=data.get("item_name"),
         unit=data.get("unit"),
@@ -143,7 +243,7 @@ def add_medicine_route():
         qty=data.get("qty"),
         medicine_type=data.get("medicine_type"),
         manufacture_date=data.get("manufacture_date"),  # Expecting ISO formatted string if provided
-        expiry_date=data.get("expiry_date"),            # Expecting ISO formatted string if provided
+        expiry_date=data.get("expiry_date"),            # Expecting MM/YY or YYYY-MM-DD if provided
         batch_number=data.get("batch_number"),
         storage_conditions=data.get("storage_conditions")
     )
@@ -152,7 +252,7 @@ def add_medicine_route():
     return jsonify({"error": "Failed to add medicine"}), 400
 
 # Endpoint to fetch all inventory items (accessible by medical_store and admin)
-@inventory_bp.route('/inventory', methods=['GET'])
+@inventory_bp.route('/api/inventory', methods=['GET'])
 @jwt_required()
 def get_inventory_route():
     claims = get_jwt()
@@ -177,7 +277,7 @@ def load_medicines_from_config():
 # -------------------- Dropdown Endpoints --------------------
 
 # Endpoint to return medicines from the inventory.
-@inventory_bp.route('/dropdown/medicines', methods=['GET'])
+@inventory_bp.route('/api/dropdown/medicines', methods=['GET'])
 @jwt_required()
 def dropdown_medicines():
     t0 = time.time()

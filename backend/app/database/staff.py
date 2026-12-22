@@ -30,9 +30,19 @@ def delete_user(username):
 def get_all_users():
     return list(users.find({}, {"_id": 0, "password": 0}))  # Exclude password for security
 
-# Get all doctors (for receptionist selection)
-def get_all_doctors():
+def is_demo_doctor(doc):
+    """Return True for placeholder/demo doctor accounts that should not appear on public rosters."""
+    if not isinstance(doc, dict):
+        return False
+    username = str(doc.get("username") or "").strip().lower()
+    return bool(doc.get("is_demo")) or username.startswith("demo_")
+
+
+# Get all doctors (for receptionist selection & public portal)
+def get_all_doctors(include_demo=False):
     docs = list(users.find({"role": "doctor"}, {"_id": 0, "password": 0}))
+    if not include_demo:
+        docs = [d for d in docs if not is_demo_doctor(d)]
     # Ensure legacy records always have schedule and department keys
     for d in docs:
         if "schedule" not in d:
@@ -53,5 +63,9 @@ def update_doctor_schedule(username, schedule_list):
 
 def get_doctors_name():
     doctors = db.users.find({"role": "doctor"})
-    return {d["username"]: d.get("display_name", d["username"]) for d in doctors}
+    return {
+        d["username"]: d.get("display_name", d["username"])
+        for d in doctors
+        if not is_demo_doctor(d)
+    }
 

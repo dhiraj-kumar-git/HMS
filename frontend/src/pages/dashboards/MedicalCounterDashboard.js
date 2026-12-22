@@ -27,11 +27,6 @@ import {
   Th,
   Td,
   HStack,
-  Avatar,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   IconButton,
   Badge,
   Icon,
@@ -39,10 +34,11 @@ import {
   Checkbox,
   Image,
 } from '@chakra-ui/react';
-import { FiSearch, FiLogOut, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiBookOpen } from 'react-icons/fi';
+import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
+import AppHeader from '../../components/AppHeader';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
 
@@ -68,7 +64,6 @@ function MedicalCounterDashboard() {
   // Colors for styling
   const cardBg = useColorModeValue('white', 'gray.800');
   const modalBg = useColorModeValue('white', 'gray.700');
-  const headerBg = useColorModeValue('white', 'gray.800');
   const bodyBg = useColorModeValue('gray.50', 'gray.900');
   const tableHeaderBg = useColorModeValue('gray.100', 'gray.700');
   const modalFooterBg = useColorModeValue('gray.50', 'gray.800');
@@ -217,11 +212,11 @@ function MedicalCounterDashboard() {
         const rate = med.sale_rate || 12.67;
         const qty = parseFloat(med.quantity) || 1.0;
         const gst_rate = med.gst_rate || 5.0;
-        const gross = rate * qty;
+        const gross = parseFloat((rate * qty).toFixed(2));
         const gst_amount = gross * (gst_rate / 100);
-        const cgst = gst_amount / 2;
-        const sgst = gst_amount / 2;
-        const item_total = gross + gst_amount;
+        const cgst = parseFloat((gst_amount / 2).toFixed(2));
+        const sgst = parseFloat((gst_amount / 2).toFixed(2));
+        const item_total = parseFloat((gross + cgst + sgst).toFixed(2));
 
         items.push({
           type: 'medicine',
@@ -241,9 +236,9 @@ function MedicalCounterDashboard() {
       }
     });
 
-    const total_unrounded = items.reduce((sum, item) => sum + item.item_total, 0);
+    const total_unrounded = parseFloat(items.reduce((sum, item) => sum + item.item_total, 0).toFixed(2));
     const total_rounded = Math.round(total_unrounded);
-    const round_off = total_rounded - total_unrounded;
+    const round_off = parseFloat((total_rounded - total_unrounded).toFixed(2));
 
     let reimbursed = 0;
     let self_paid = 0;
@@ -506,9 +501,9 @@ function MedicalCounterDashboard() {
     const labItems = bill.items.filter(item => item.type === 'lab_test');
 
     const getSubBillDetails = (items) => {
-      const total_unrounded = items.reduce((sum, item) => sum + item.item_total, 0);
+      const total_unrounded = parseFloat(items.reduce((sum, item) => sum + item.item_total, 0).toFixed(2));
       const total_rounded = Math.round(total_unrounded);
-      const round_off = total_rounded - total_unrounded;
+      const round_off = parseFloat((total_rounded - total_unrounded).toFixed(2));
 
       let reimbursed = 0;
       let self_paid = 0;
@@ -531,6 +526,7 @@ function MedicalCounterDashboard() {
 
     const renderSingleReceipt = (subBill, categoryTitle, invoiceNoForSubBill) => {
       if (categoryTitle === "LAB TESTS") {
+        let totalGross = 0;
         let totalDisc = 0;
         let totalRemb = 0;
         let totalFinal = 0;
@@ -541,6 +537,7 @@ function MedicalCounterDashboard() {
           const rembAmt = isFaculty ? (gross - discAmt) * 0.90 : 0.00;
           const finalAmt = gross - discAmt - rembAmt;
 
+          totalGross += gross;
           totalDisc += discAmt;
           totalRemb += rembAmt;
           totalFinal += finalAmt;
@@ -579,7 +576,7 @@ function MedicalCounterDashboard() {
             </Flex>
 
             <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mt={1} borderTop="1px dashed gray" pt={1}>
-              <Text>Contact No.: 01596-515525 &nbsp; &nbsp;/</Text>
+              <Text>Contact No.: 01596-515525</Text>
               <Text>Fax: 01596-244183</Text>
             </Flex>
             <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mb={1}>
@@ -658,7 +655,7 @@ function MedicalCounterDashboard() {
                 <Tr fontWeight="bold" borderTop="1px solid black" borderBottom="1px solid black">
                   <Td p={1}></Td>
                   <Td p={1} textAlign="left" fontSize="8.5px">Total :</Td>
-                  <Td p={1} textAlign="right" fontSize="8.5px">0</Td>
+                  <Td p={1} textAlign="right" fontSize="8.5px">{totalGross.toFixed(2)}</Td>
                   <Td p={1}></Td>
                   <Td p={1} textAlign="right" fontSize="8.5px">{totalDisc.toFixed(2)}</Td>
                   <Td p={1}></Td>
@@ -676,16 +673,22 @@ function MedicalCounterDashboard() {
               </Box>
               <Box fontSize="9px" textAlign="right">
                 <Flex justify="space-between" fontWeight="bold">
-                  <Text ml="auto">Amount: Rs</Text>
-                  <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                  <Text ml="auto">Gross Amount: Rs</Text>
+                  <Text w="80px">{totalGross.toFixed(2)}</Text>
                 </Flex>
                 <Flex justify="space-between">
-                  <Text ml="auto">Discount:</Text>
-                  <Text w="80px">0.00</Text>
+                  <Text ml="auto">Discount (50%):</Text>
+                  <Text w="80px">{totalDisc.toFixed(2)}</Text>
                 </Flex>
+                {totalRemb > 0 && (
+                  <Flex justify="space-between">
+                    <Text ml="auto">Reimbursed (90%):</Text>
+                    <Text w="80px">{totalRemb.toFixed(2)}</Text>
+                  </Flex>
+                )}
                 <Flex justify="space-between" fontWeight="bold" borderTop="1px solid black" borderBottom="2px double black" py={1}>
                   <Text ml="auto">Net Amount: Rs</Text>
-                  <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                  <Text w="80px">{totalFinal.toFixed(2)}</Text>
                 </Flex>
               </Box>
             </Grid>
@@ -894,39 +897,15 @@ function MedicalCounterDashboard() {
 
   return (
     <Flex direction="column" minH="100vh" bg={bodyBg}>
-      {/* Header */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
+      <AppHeader
+        title="Medical Counter"
+        username={loginUsername}
+        onLogout={defaultLogout}
+        showWelcome={false}
+        guideUrl="/guides/medical-store.html"
+        buttonSize="sm"
         px={{ base: 4, md: 6 }}
-        align="center"
-        justify="space-between"
-        bg={headerBg}
-        boxShadow="sm"
-      >
-        <Heading size="lg" color="blue.800">
-          Medical Counter
-        </Heading>
-        <HStack spacing={4}>
-          <Menu>
-            <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="sm" name={loginUsername} />}>
-              {loginUsername}
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen size={16} />}
-                onClick={() => window.open('/guides/medical-store.html', '_blank', 'noopener,noreferrer')}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      />
 
       {/* Main Content */}
       <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
@@ -1086,10 +1065,11 @@ function MedicalCounterDashboard() {
           isOpen={isOpen}
           onClose={onClose}
           isCentered
+          scrollBehavior="inside"
           size="5xl"
         >
           <ModalOverlay />
-          <ModalContent bg={modalBg} maxW="1450px" borderRadius="2xl" overflow="hidden">
+          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden">
             {/* Modal Header with patient basic info */}
             <Box bg="blue.800" color="white" p={4}>
               {selectedPatient && (
@@ -1106,7 +1086,7 @@ function MedicalCounterDashboard() {
             </Box>
             <ModalCloseButton color="white" />
             {/* Panelled Modal Body */}
-            <ModalBody p={6}>
+            <ModalBody p={6} overflowY="auto">
               <Grid templateColumns={{ base: "1fr", lg: "0.7fr 1.3fr" }} gap={6} alignItems="start">
                 {/* Left Column: Input and selection controls */}
                 <Box>
@@ -1230,7 +1210,7 @@ function MedicalCounterDashboard() {
               </Grid>
             </ModalBody>
             {/* Footer with actions */}
-            <ModalFooter p={4} borderTopWidth="1px" bg={modalFooterBg}>
+            <ModalFooter position="sticky" bottom={0} zIndex={1} p={4} borderTopWidth="1px" bg={modalFooterBg}>
               {paymentStatus !== 'completed' && (
                 <>
                   <Button

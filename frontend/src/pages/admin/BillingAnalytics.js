@@ -142,7 +142,7 @@ export default function BillingAnalytics() {
   const load = useCallback(async (r) => {
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/analytics`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/analytics`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         params: { start_date: r.start_date, end_date: r.end_date },
       });
@@ -216,14 +216,14 @@ export default function BillingAnalytics() {
               colorScheme={preset === p.days ? 'blue' : undefined} aria-pressed={preset === p.days}>{p.label}</Button>
           ))}
         </ButtonGroup>
-        <FormControl maxW="160px">
+        <FormControl id="billing-analytics-start-date" maxW="160px">
           <FormLabel fontSize="xs">FROM</FormLabel>
-          <Input size="sm" type="date" aria-label="From date" value={custom.start_date}
+          <Input id="billing-analytics-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={custom.start_date}
             onChange={(e) => setCustom((c) => ({ ...c, start_date: e.target.value }))} />
         </FormControl>
-        <FormControl maxW="160px">
+        <FormControl id="billing-analytics-end-date" maxW="160px">
           <FormLabel fontSize="xs">TO</FormLabel>
-          <Input size="sm" type="date" aria-label="To date" value={custom.end_date}
+          <Input id="billing-analytics-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={custom.end_date}
             onChange={(e) => setCustom((c) => ({ ...c, end_date: e.target.value }))} />
         </FormControl>
         <Button size="sm" colorScheme={preset === 'custom' ? 'blue' : undefined} variant={preset === 'custom' ? 'solid' : 'outline'} onClick={applyCustom}>

@@ -13,6 +13,7 @@ import "jspdf-autotable";
 import { formatDateTimeIST, toTitleCase } from "../../utils/utils";
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
+import AppHeader, { formatStaffName } from "../../components/AppHeader";
 
 const PAGE_SIZE = 10;
 
@@ -162,11 +163,14 @@ export default function PatientLabReports() {
           return {
             patientName: patient.name,
             instituteId: patient.institute_id,
+            uhid_no: patient.uhid_no || patient.institute_id || '',
             age: patient.age,
             gender: patient.gender,
             email: patient.email,
+            address: patient.address || 'Pilani',
             patientType: patient.patient_type,
             visitId: appt.visit_id,
+            opd_no: appt.opd_no || '',
             doctorName: appt.doctor_name,
             visitDate: appt.booked_at,
             labReports,
@@ -338,6 +342,9 @@ export default function PatientLabReports() {
     }
   };
 
+  const username = localStorage.getItem("username") || "Lab Staff";
+  const displayName = toTitleCase(formatStaffName(username));
+
   if (loading) {
     return (
       <Flex justify="center" align="center" h="100vh">
@@ -347,7 +354,14 @@ export default function PatientLabReports() {
   }
 
   return (
-    <Box p={6} maxW="1600px" mx="auto" w="100%">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      <AppHeader
+        title="Lab Reports"
+        username={formatStaffName(username)}
+        displayName={displayName}
+        guideUrl="/guides/lab-staff.html"
+      />
+      <Box p={6} maxW="1600px" mx="auto" w="100%" flex="1">
       <Flex justify="space-between" align="center" mb={6}>
         <Box>
           <Heading size="lg" color="blue.900" fontWeight="bold">Patient Lab Reports History</Heading>
@@ -681,6 +695,7 @@ export default function PatientLabReports() {
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Box>
+      </Box>
+    </Flex>
   );
 }

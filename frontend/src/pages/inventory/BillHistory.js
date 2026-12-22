@@ -3,12 +3,13 @@ import {
     Box, Flex, Heading, Text, Button, Spinner, Grid, useToast, useColorModeValue,
     Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton,
     useDisclosure, Divider, Input, InputGroup, InputLeftElement, Table, Thead, Tbody, Tr, Th, Td,
-    HStack, Avatar, Menu, MenuButton, MenuList, MenuItem, IconButton, Stat, StatLabel, StatNumber, StatHelpText, Image
+    HStack, IconButton, Stat, StatLabel, StatNumber, StatHelpText, Image
 } from '@chakra-ui/react';
-import { FiSearch, FiLogOut, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail } from 'react-icons/fi';
+import { FiSearch, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
+import AppHeader from '../../components/AppHeader';
 import { formatDateIST, toTitleCase, numberToWords, generateHtmlReceipt, buildPrintableReceiptHtml, calculateAge, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 
 function BillHistory() {
@@ -17,6 +18,7 @@ function BillHistory() {
     const [billHistoryTotalCount, setBillHistoryTotalCount] = useState(0);
     const [billPage, setBillPage] = useState(1);
     const [billSearchQuery, setBillSearchQuery] = useState('');
+    const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [billLoading, setBillLoading] = useState(false);
@@ -37,6 +39,13 @@ function BillHistory() {
         window.location.href = '/login';
     };
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchQuery(billSearchQuery);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [billSearchQuery]);
+
     const fetchBillHistory = useCallback(async () => {
         setBillLoading(true);
         try {
@@ -44,7 +53,7 @@ function BillHistory() {
             const params = {
                 page: billPage,
                 limit: 10,
-                search: billSearchQuery,
+                search: debouncedSearchQuery,
                 start_date: startDate ? new Date(startDate).toISOString() : '',
                 end_date: endDate ? new Date(endDate).toISOString() : ''
             };
@@ -59,7 +68,7 @@ function BillHistory() {
         } finally {
             setBillLoading(false);
         }
-    }, [billPage, billSearchQuery, startDate, endDate]);
+    }, [billPage, debouncedSearchQuery, startDate, endDate]);
 
     const fetchBillStats = useCallback(async () => {
         try {
@@ -80,8 +89,11 @@ function BillHistory() {
 
     useEffect(() => {
         fetchBillHistory();
+    }, [fetchBillHistory]);
+
+    useEffect(() => {
         fetchBillStats();
-    }, [fetchBillHistory, fetchBillStats]);
+    }, [fetchBillStats]);
 
     const handleSelectPatient = (patient) => {
         setSelectedPatient(patient);
@@ -206,6 +218,7 @@ function BillHistory() {
         const isLabBill = selectedPatient.bill_category === 'lab_test' || (selectedPatient.items && selectedPatient.items.some(item => item.type === 'lab_test'));
 
         if (isLabBill) {
+            let totalGross = 0;
             let totalDisc = 0;
             let totalRemb = 0;
             let totalFinal = 0;
@@ -216,6 +229,7 @@ function BillHistory() {
                 const rembAmt = isFaculty ? (gross - discAmt) * 0.90 : 0.00;
                 const finalAmt = gross - discAmt - rembAmt;
 
+                totalGross += gross;
                 totalDisc += discAmt;
                 totalRemb += rembAmt;
                 totalFinal += finalAmt;
@@ -256,7 +270,7 @@ function BillHistory() {
                     </Flex>
  
                     <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mt={1} borderTop="1px dashed gray" pt={1}>
-                        <Text>Contact No.: 01596-515525 &nbsp; &nbsp;/</Text>
+                        <Text>Contact No.: 01596-515525</Text>
                         <Text>Fax: 01596-244183</Text>
                     </Flex>
                     <Flex justify="space-between" fontSize="9px" fontFamily="monospace" mb={1}>
@@ -335,7 +349,7 @@ function BillHistory() {
                             <Tr fontWeight="bold" borderTop="1px solid black" borderBottom="1px solid black">
                                 <Td p={1}></Td>
                                 <Td p={1} textAlign="left" fontSize="8.5px">Total :</Td>
-                                <Td p={1} textAlign="right" fontSize="8.5px">0</Td>
+                                <Td p={1} textAlign="right" fontSize="8.5px">{totalGross.toFixed(2)}</Td>
                                 <Td p={1}></Td>
                                 <Td p={1} textAlign="right" fontSize="8.5px">{totalDisc.toFixed(2)}</Td>
                                 <Td p={1}></Td>
@@ -353,16 +367,22 @@ function BillHistory() {
                         </Box>
                         <Box fontSize="9px" textAlign="right">
                             <Flex justify="space-between" fontWeight="bold">
-                                <Text ml="auto">Amount: Rs</Text>
-                                <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                                <Text ml="auto">Gross Amount: Rs</Text>
+                                <Text w="80px">{totalGross.toFixed(2)}</Text>
                             </Flex>
                             <Flex justify="space-between">
-                                <Text ml="auto">Discount:</Text>
-                                <Text w="80px">0.00</Text>
+                                <Text ml="auto">Discount (50%):</Text>
+                                <Text w="80px">{totalDisc.toFixed(2)}</Text>
                             </Flex>
+                            {totalRemb > 0 && (
+                                <Flex justify="space-between">
+                                    <Text ml="auto">Reimbursed (90%):</Text>
+                                    <Text w="80px">{totalRemb.toFixed(2)}</Text>
+                                </Flex>
+                            )}
                             <Flex justify="space-between" fontWeight="bold" borderTop="1px solid black" borderBottom="2px double black" py={1}>
                                 <Text ml="auto">Net Amount: Rs</Text>
-                                <Text w="80px">{totalFinal.toFixed(1)}</Text>
+                                <Text w="80px">{totalFinal.toFixed(2)}</Text>
                             </Flex>
                         </Box>
                     </Grid>
@@ -421,6 +441,11 @@ function BillHistory() {
                 <Grid templateColumns="1fr 1fr" gap={1} mb={2}>
                     <Text><strong>Invoice No:</strong> {invoiceNo}</Text>
                     <Text textAlign="right"><strong>Date :</strong> {todayStr}</Text>
+                    {selectedPatient.uhid_no && (
+                        <Text colSpan={2} style={{ gridColumn: 'span 2' }}>
+                            <strong>UHID :</strong> {selectedPatient.uhid_no}
+                        </Text>
+                    )}
                     <Text colSpan={2} style={{ gridColumn: 'span 2' }}>
                         <strong>Name :</strong> {toTitleCase(selectedPatient.patient_name || selectedPatient.name || '')}{relationSuffix}, City : {city}
                     </Text>
@@ -523,20 +548,15 @@ function BillHistory() {
 
     return (
         <Flex h="100vh" direction="column">
-            {/* Header */}
-            <Flex as="header" align="center" justify="space-between" bg="white" p={4} borderBottom="1px solid" borderColor="gray.200" boxShadow="sm">
-                <Heading size="md" color="blue.700">Medical Store Dashboard - Bill History</Heading>
-                <HStack spacing={4}>
-                    <Menu>
-                        <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="sm" name={loginUsername} />}>
-                            {loginUsername}
-                        </MenuButton>
-                        <MenuList>
-                            <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>Logout</MenuItem>
-                        </MenuList>
-                    </Menu>
-                </HStack>
-            </Flex>
+            <AppHeader
+                title="Medical Store Dashboard - Bill History"
+                username={loginUsername}
+                onLogout={defaultLogout}
+                showWelcome={false}
+                buttonSize="sm"
+                px={4}
+                borderBottom
+            />
 
             <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
                 <Box w="full" maxW="1200px" mx="auto" bg={cardBg} boxShadow="md" borderRadius="lg" p={{ base: 4, md: 6 }}>
@@ -546,7 +566,14 @@ function BillHistory() {
                             <HStack spacing={2} mb={4}>
                                 <InputGroup maxW="200px" size="sm">
                                     <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
-                                    <Input placeholder="Search..." value={billSearchQuery} onChange={(e) => setBillSearchQuery(e.target.value)} />
+                                    <Input
+                                        placeholder="Search..."
+                                        value={billSearchQuery}
+                                        onChange={(e) => {
+                                            setBillSearchQuery(e.target.value);
+                                            setBillPage(1);
+                                        }}
+                                    />
                                 </InputGroup>
                                 <InputGroup maxW="150px" size="sm">
                                     <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>

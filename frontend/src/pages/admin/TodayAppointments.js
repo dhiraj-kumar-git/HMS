@@ -31,7 +31,7 @@ export default function TodayAppointments() {
   const load = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${BASE_URL}/api/admin/appointments/today`, {
+      const res = await axios.get(`${BASE_URL}/admin/appointments/today`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setData(res.data);

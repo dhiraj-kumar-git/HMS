@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import axios from 'axios';
 import ReceptionistHistory from './ReceptionistHistory';
@@ -43,6 +43,7 @@ describe('ReceptionistHistory Component', () => {
     renderComponent();
 
     // Loading state initially
+    expect(screen.getByText('Receptionist Portal')).toBeInTheDocument();
     expect(screen.getByText('Appointment History')).toBeInTheDocument();
 
     // Data rendered
@@ -51,7 +52,7 @@ describe('ReceptionistHistory Component', () => {
       expect(screen.getByText('30 yrs • Male')).toBeInTheDocument();
       expect(screen.getByText('H2023001')).toBeInTheDocument();
       expect(screen.getByText('Dr. Smith')).toBeInTheDocument();
-      expect(screen.getByText('COMPLETED')).toBeInTheDocument();
+      expect(screen.getByText('Completed', { selector: 'span' })).toBeInTheDocument();
     });
 
     expect(axios.get).toHaveBeenCalledWith(
@@ -137,6 +138,8 @@ describe('ReceptionistHistory Component', () => {
       expect(screen.getByText('Checked In Patient')).toBeInTheDocument();
       expect(screen.getByText('Completed Patient')).toBeInTheDocument();
     });
+    expect(within(screen.getByRole('table')).getByText('Checked In')).toBeInTheDocument();
+    expect(screen.queryByText('CHECKED IN')).not.toBeInTheDocument();
 
     // Mocking window.matchMedia for the PrescriptionModal component since Chakra UI Modal might render
     window.matchMedia = window.matchMedia || function() {

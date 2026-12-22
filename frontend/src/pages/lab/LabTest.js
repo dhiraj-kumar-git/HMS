@@ -4,7 +4,6 @@ import {
   Flex,
   Text,
   Button,
-  Avatar,
   Heading,
   useToast,
   Spinner,
@@ -21,10 +20,6 @@ import {
   VStack,
   InputGroup,
   InputLeftElement,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   Table,
   Thead,
   Tbody,
@@ -45,16 +40,15 @@ import {
   GridItem,
 } from "@chakra-ui/react";
 import {
-  FiLogOut,
   FiCopy,
   FiRefreshCw,
   FiChevronLeft,
   FiChevronRight,
   FiCheckCircle,
   FiSearch,
-  FiBookOpen,
   FiMail,
 } from "react-icons/fi";
+import AppHeader, { formatStaffName } from "../../components/AppHeader";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -364,6 +358,8 @@ export default function LabTestDashboard() {
     const row = {
       patientName: selectedPatient.name || "N/A",
       instituteId: selectedPatient.institute_id || "N/A",
+      uhid_no: selectedPatient.uhid_no || selectedPatient.uhid || selectedPatient.institute_id || "N/A",
+      opd_no: selectedPatient.opd_no || "",
       visitId: selectedPatient.visit_id || "N/A",
       age: selectedPatient.age || 0,
       gender: selectedPatient.gender || "N/A",
@@ -833,40 +829,13 @@ export default function LabTestDashboard() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        position="relative"
-      >
-        <HStack spacing="4" position="absolute" right="4">
-          <Menu>
-            <MenuButton
-              as={Button}
-              variant="ghost"
-              rightIcon={<Avatar size="sm" name={toTitleCase(username)} />}
-            >
-              <Text fontWeight="medium">Welcome, {toTitleCase(username)}</Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen />}
-                onClick={() => window.open("/guides/lab-staff.html", "_blank", "noopener,noreferrer")}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Lab Orders & Results"
+        username={formatStaffName(username)}
+        displayName={toTitleCase(formatStaffName(username))}
+        onLogout={handleLogout}
+        guideUrl="/guides/lab-staff.html"
+      />
 
       {/* MAIN */}
       <Box
@@ -1229,7 +1198,7 @@ export default function LabTestDashboard() {
               </Flex>
             ) : (
               <Box bg="white" borderRadius="lg" boxShadow="md" p={4}>
-                <Accordion allowMultiple defaultIndex={process.env.NODE_ENV === "test" ? tests.map((_, i) => i) : []}>
+                <Accordion allowMultiple defaultIndex={tests.length <= 3 || process.env.NODE_ENV === "test" ? tests.map((_, i) => i) : [0]}>
                   {tests.map((test, idx) => {
                     const reportFile = selectedPatient?.lab_reports?.find(
                       r => r.test_name && r.test_name.toLowerCase() === test.lab_test.toLowerCase()
@@ -1798,6 +1767,8 @@ export default function LabTestDashboard() {
                               patientInfo={{
                                 visitId: selectedPatient.visit_id || selectedPatient.visitId || "N/A",
                                 instituteId: selectedPatient.institute_id || selectedPatient.instituteId || "N/A",
+                                uhid_no: selectedPatient.uhid_no || selectedPatient.uhid || selectedPatient.institute_id || selectedPatient.instituteId || "N/A",
+                                opd_no: selectedPatient.opd_no || "",
                                 patientName: selectedPatient.name || selectedPatient.patientName || "N/A",
                                 age: selectedPatient.age || 0,
                                 gender: selectedPatient.gender || "N/A",

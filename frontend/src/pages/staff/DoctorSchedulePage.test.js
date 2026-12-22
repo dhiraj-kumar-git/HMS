@@ -60,6 +60,7 @@ describe('DoctorSchedulePage Component', () => {
     renderComponent();
 
     expect(screen.getByText('Visiting Doctor Schedule')).toBeInTheDocument();
+    expect(screen.queryByText('Doctor Schedule')).not.toBeInTheDocument();
 
     // Switch to calendar view since the component defaults to list view
     const calendarViewBtn = screen.getByRole('button', { name: /Calendar View/i });
@@ -184,5 +185,14 @@ describe('DoctorSchedulePage Component', () => {
     });
 
     expect(screen.queryByRole('button', { name: /Back to Register Patient/i })).not.toBeInTheDocument();
+  });
+
+  it('shows AppHeader with Doctor Schedule when authenticated', async () => {
+    localStorage.setItem('token', 'staff-tok');
+    axios.get.mockResolvedValueOnce({ data: mockDoctors });
+    renderComponent();
+
+    expect(await screen.findByText('Doctor Schedule')).toBeInTheDocument();
+    localStorage.removeItem('token');
   });
 });

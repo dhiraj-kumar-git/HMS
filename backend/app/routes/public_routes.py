@@ -26,6 +26,11 @@ public_bp = Blueprint('public', __name__)
 
 # -------------------- Public Patient Portal Endpoints --------------------
 
+def _is_demo_doctor_record(doc):
+    username = str((doc or {}).get("username") or "").strip().lower()
+    return bool((doc or {}).get("is_demo")) or username.startswith("demo_")
+
+
 @public_bp.route('/api/public/doctors', methods=['GET'])
 def public_get_doctors():
     t0 = time.time()
@@ -34,13 +39,27 @@ def public_get_doctors():
     if database.redis_client:
         cached_doctors = database.redis_client.get("public_doctors_list")
         if cached_doctors:
-            ms = (time.time() - t0) * 1000
-            logger.debug("[REDIS CACHE] /api/public/doctors served in %.3f ms", ms)
-            return cached_doctors, 200, {'Content-Type': 'application/json'}
+            try:
+                parsed = json.loads(cached_doctors)
+                if isinstance(parsed, list) and not any(_is_demo_doctor_record(d) for d in parsed):
+                    ms = (time.time() - t0) * 1000
+                    logger.debug("[REDIS CACHE] /api/public/doctors served in %.3f ms", ms)
+                    return cached_doctors, 200, {'Content-Type': 'application/json'}
+            except (TypeError, ValueError):
+                pass
 
     # 2. Fetch natively if not cached or if redis is offline
     doctors = database.get_all_doctors()
-    safe_docs = [{"username": d.get("username"), "display_name": d.get("display_name", d.get("username")), "department": d.get("department"), "schedule": d.get("schedule", [])} for d in doctors]
+    safe_docs = [
+        {
+            "username": d.get("username"),
+            "display_name": d.get("display_name", d.get("username")),
+            "department": d.get("department"),
+            "schedule": d.get("schedule", []),
+        }
+        for d in doctors
+        if not _is_demo_doctor_record(d)
+    ]
     
     # 3. Save into cache natively passing json string
     result_json = json.dumps(safe_docs)

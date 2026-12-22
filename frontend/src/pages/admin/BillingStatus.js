@@ -144,7 +144,7 @@ export default function BillingStatus() {
     setFormError('');
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/search`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/search`, {
         headers: authHeaders(),
         params: { ...toParams(f), page, limit: PAGE_SIZE },
       });
@@ -163,7 +163,7 @@ export default function BillingStatus() {
     runSearch(filters, 1);
     (async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/api/admin/billing/filters`, { headers: authHeaders() });
+        const res = await axios.get(`${BASE_URL}/admin/billing/filters`, { headers: authHeaders() });
         setOptions({ doctors: res.data?.doctors || [], payment_modes: res.data?.payment_modes || [], patient_types: res.data?.patient_types || [] });
       } catch {
         /* the drop-downs just keep their "All" choice */
@@ -194,7 +194,7 @@ export default function BillingStatus() {
     setExporting(true);
     setExportNote(null);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/export`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/export`, {
         headers: authHeaders(),
         params: toParams(applied.current),
         responseType: 'blob',
@@ -232,8 +232,9 @@ export default function BillingStatus() {
 
   const statusCard = (key, label, color, value) => (
     <Box key={key} as="button" type="button" onClick={() => pickStatus(key)} aria-pressed={activeStatus === key}
-      textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow="sm" borderTop="3px solid" borderColor={`${color}.400`}
-      outline={activeStatus === key ? '2px solid' : 'none'} outlineColor="blue.400">
+      textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow={activeStatus === key ? 'md' : 'sm'}
+      border="1px solid" borderColor={activeStatus === key ? 'blue.400' : 'gray.100'}
+      borderTopWidth="3px" borderTopColor={`${color}.400`}>
       <Text fontSize="xs" color="gray.600">{label}</Text>
       <Text fontSize="2xl" fontWeight="bold">{value}</Text>
     </Box>
@@ -243,53 +244,53 @@ export default function BillingStatus() {
     <Box>
       <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
-          <FormControl maxW="160px">
+          <FormControl id="billing-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
-            <Input size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
+            <Input id="billing-filter-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
           </FormControl>
-          <FormControl maxW="160px">
+          <FormControl id="billing-filter-end-date" maxW="160px">
             <FormLabel fontSize="xs">TO</FormLabel>
-            <Input size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
+            <Input id="billing-filter-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-status" maxW="150px">
             <FormLabel fontSize="xs">STATUS</FormLabel>
-            <Select size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
+            <Select id="billing-filter-status" name="status" size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
               <option value="all">All statuses</option>
               {Object.entries(BILL_STATUS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-category" maxW="150px">
             <FormLabel fontSize="xs">CATEGORY</FormLabel>
-            <Select size="sm" aria-label="Category" value={filters.category} onChange={setField('category')}>
+            <Select id="billing-filter-category" name="category" size="sm" aria-label="Category" value={filters.category} onChange={setField('category')}>
               <option value="all">All</option>
               <option value="medicine">Medicines</option>
               <option value="lab_test">Lab tests</option>
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-payment-mode" maxW="150px">
             <FormLabel fontSize="xs">PAYMENT MODE</FormLabel>
-            <Select size="sm" aria-label="Payment mode" value={filters.payment_mode} onChange={setField('payment_mode')}>
+            <Select id="billing-filter-payment-mode" name="payment_mode" size="sm" aria-label="Payment mode" value={filters.payment_mode} onChange={setField('payment_mode')}>
               <option value="all">Any</option>
               {options.payment_modes.map((m) => <option key={m} value={m}>{m}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-patient-type" maxW="150px">
             <FormLabel fontSize="xs">PATIENT TYPE</FormLabel>
-            <Select size="sm" aria-label="Patient type" value={filters.patient_type} onChange={setField('patient_type')}>
+            <Select id="billing-filter-patient-type" name="patient_type" size="sm" aria-label="Patient type" value={filters.patient_type} onChange={setField('patient_type')}>
               <option value="all">Any</option>
               {options.patient_types.map((t) => <option key={t} value={t}>{t}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="190px">
+          <FormControl id="billing-filter-doctor" maxW="190px">
             <FormLabel fontSize="xs">DOCTOR</FormLabel>
-            <Select size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
+            <Select id="billing-filter-doctor" name="doctor" size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
               <option value="all">All doctors</option>
               {options.doctors.map((d) => <option key={d} value={d}>{d}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="250px">
+          <FormControl id="billing-filter-query" maxW="250px">
             <FormLabel fontSize="xs">PATIENT NAME, ID OR INVOICE</FormLabel>
-            <Input size="sm" aria-label="Patient name, ID or invoice" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann, 2025H1120147P or INV-20261024-0001" />
+            <Input id="billing-filter-query" name="q" size="sm" aria-label="Patient name, ID or invoice" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann, 2025H1120147P or INV-20261024-0001" />
           </FormControl>
           <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
           <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
@@ -304,11 +305,15 @@ export default function BillingStatus() {
             {Object.entries(BILL_STATUS).map(([key, info]) => statusCard(key, info.label, info.color, counts[key] ?? 0))}
           </SimpleGrid>
           <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} mb={2}>
-            {[['Collected', money.total, 'All paid bills'], ['Reimbursed by the institute', money.reimbursed, 'Faculty, staff and dependants'], ['Paid by patients', money.self_paid, 'After reimbursement']].map(([label, value, note]) => (
+            {[
+              ['Collected', money.total, 'All paid bills', `${counts.paid} paid bill${counts.paid === 1 ? '' : 's'}`],
+              ['Reimbursed by the institute', money.reimbursed, 'Faculty, staff and dependants', `${summary.reimbursed_count ?? counts.paid} reimbursed bill${(summary.reimbursed_count ?? counts.paid) === 1 ? '' : 's'}`],
+              ['Paid by patients', money.self_paid, 'After reimbursement', `${counts.paid} paid bill${counts.paid === 1 ? '' : 's'}`],
+            ].map(([label, value, note, countLabel]) => (
               <Box key={label} bg="white" p={3} borderRadius="lg" boxShadow="sm">
                 <Text fontSize="xs" color="gray.600">{label}</Text>
                 <Text fontSize="xl" fontWeight="bold">{rupees(value)}</Text>
-                <Text fontSize="xs" color="gray.500">{note} · {counts.paid} paid bill{counts.paid === 1 ? '' : 's'}</Text>
+                <Text fontSize="xs" color="gray.500">{note} · {countLabel}</Text>
               </Box>
             ))}
           </SimpleGrid>
@@ -363,12 +368,12 @@ export default function BillingStatus() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box overflowX="auto" opacity={loading ? 0.5 : 1}>
-            <Table size="sm">
-              <Thead>
+          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="md" bg="white" opacity={loading ? 0.5 : 1}>
+            <Table size="sm" variant="simple">
+              <Thead bg="gray.50">
                 <Tr>
-                  <Th>Date & Time</Th><Th>Status</Th><Th>Invoice</Th><Th>Patient</Th><Th>Institute ID</Th><Th>Doctor</Th>
-                  <Th>Category</Th><Th>Payment</Th><Th isNumeric>Items</Th><Th isNumeric>Total</Th><Th isNumeric>Reimbursed</Th><Th isNumeric>Paid by patient</Th><Th>Details</Th>
+                  <Th px={2}>Date & Time</Th><Th px={2}>Status</Th><Th px={2}>Invoice</Th><Th px={2}>Patient</Th><Th px={2}>Institute ID</Th><Th px={2}>Doctor</Th>
+                  <Th px={2}>Category</Th><Th px={2}>Payment</Th><Th px={2} isNumeric>Items</Th><Th px={2} isNumeric>Total</Th><Th px={2} isNumeric>Reimbursed</Th><Th px={2} isNumeric>Paid by patient</Th><Th px={2}>Details</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -379,22 +384,22 @@ export default function BillingStatus() {
                   const info = billStatusInfo(r.status);
                   return (
                     <Tr key={`${r.kind}-${r.key}`}>
-                      <Td fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
-                      <Td><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
-                      <Td whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
-                      <Td>
+                      <Td px={2} fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
+                      <Td px={2}><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
+                      <Td px={2} whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
+                      <Td px={2}>
                         <Text fontWeight="bold">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
                         {r.patient_type && <Text fontSize="xs" color="gray.500">{r.patient_type}</Text>}
                       </Td>
-                      <Td>{r.institute_id}</Td>
-                      <Td>{r.doctor_name || '—'}</Td>
-                      <Td whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
-                      <Td>{r.payment_mode || '—'}</Td>
-                      <Td isNumeric>{r.item_count}</Td>
-                      <Td isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
-                      <Td isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
-                      <Td isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
-                      <Td>
+                      <Td px={2} whiteSpace="nowrap">{r.institute_id}</Td>
+                      <Td px={2}>{r.doctor_name || '—'}</Td>
+                      <Td px={2} whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
+                      <Td px={2}>{r.payment_mode || '—'}</Td>
+                      <Td px={2} isNumeric>{r.item_count}</Td>
+                      <Td px={2} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
+                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
+                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
+                      <Td px={2} whiteSpace="nowrap">
                         <Button size="xs" colorScheme="teal" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
                           aria-label={`View details of ${r.invoice_no || r.patient_name || r.institute_id}`} onClick={() => viewDetails(r)}>
                           View details

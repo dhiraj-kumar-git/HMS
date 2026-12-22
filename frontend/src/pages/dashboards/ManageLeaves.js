@@ -25,6 +25,7 @@ import {
 import { FiCalendar, FiTrash2, FiUser, FiPlusCircle } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
+import AppHeader from "../../components/AppHeader";
 
 export default function ManageLeaves() {
   const [doctors, setDoctors] = useState([]);
@@ -51,7 +52,7 @@ export default function ManageLeaves() {
       setDoctors(docsRes.data);
 
       // Fetch leaves
-      const leavesRes = await axios.get(`${BASE_URL}/api/receptionist/leaves`, { headers });
+      const leavesRes = await axios.get(`${BASE_URL}/receptionist/leaves`, { headers });
       setLeaves(leavesRes.data);
     } catch (err) {
       toast({
@@ -87,7 +88,7 @@ export default function ManageLeaves() {
     try {
       const token = localStorage.getItem("token");
       await axios.post(
-        `${BASE_URL}/api/receptionist/leaves`,
+        `${BASE_URL}/receptionist/leaves`,
         {
           doctor_username: selectedDoctor,
           start_date: startDate,
@@ -133,7 +134,7 @@ export default function ManageLeaves() {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`${BASE_URL}/api/receptionist/leaves/${leaveId}`, {
+      await axios.delete(`${BASE_URL}/receptionist/leaves/${leaveId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -159,7 +160,9 @@ export default function ManageLeaves() {
   };
 
   return (
-    <Box p={{ base: 4, md: 6 }} w="100%">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
+      <Box p={{ base: 4, md: 6 }} w="100%">
       <Heading size="md" color="blue.800" mb={6} display="flex" alignItems="center">
         <Icon as={FiCalendar} mr={3} /> Manage Doctor Leaves
       </Heading>
@@ -306,6 +309,7 @@ export default function ManageLeaves() {
           )}
         </Box>
       </Flex>
-    </Box>
+      </Box>
+    </Flex>
   );
 }

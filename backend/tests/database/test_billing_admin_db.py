@@ -246,6 +246,8 @@ def test_summary_counts_every_status_and_totals_only_paid_bills(data):
     s = bd.search_billing(filters())["summary"]
     assert s["counts"] == {"paid": 3, "pending": 1, "cancelled": 1, "total": 5}
     assert s["paid_amount"] == {"total": 350.5, "reimbursed": 225.0, "self_paid": 125.5}
+    # INV-1 (180.0) and INV-3 (45.0) are reimbursed; INV-2 (0.0) is not.
+    assert s["reimbursed_count"] == 2
 
 
 def test_pending_and_cancelled_never_add_to_the_amounts(data):
@@ -281,7 +283,7 @@ def test_paging(db):
 def test_nothing_found(db):
     out = bd.search_billing(filters())
     assert out["rows"] == [] and out["total"] == 0 and out["total_pages"] == 1
-    assert out["summary"] == {"counts": {"paid": 0, "pending": 0, "cancelled": 0, "total": 0}, "paid_amount": {"total": 0.0, "reimbursed": 0.0, "self_paid": 0.0}}
+    assert out["summary"] == {"counts": {"paid": 0, "pending": 0, "cancelled": 0, "total": 0}, "paid_amount": {"total": 0.0, "reimbursed": 0.0, "self_paid": 0.0}, "reimbursed_count": 0}
 
 
 def test_amounts_are_added_without_float_dust(db):

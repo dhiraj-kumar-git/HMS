@@ -524,12 +524,12 @@
         ]
       }
     },
-    "/login": {
+    "/api/login": {
       "post": {
         "tags": [
           "Auth"
         ],
-        "summary": "Auth - /login",
+        "summary": "Auth - /api/login",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -558,12 +558,12 @@
         }
       }
     },
-    "/logout": {
+    "/api/logout": {
       "post": {
         "tags": [
           "Auth"
         ],
-        "summary": "Auth - /logout",
+        "summary": "Auth - /api/logout",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -597,12 +597,12 @@
         }
       }
     },
-    "/update_password/{username}": {
+    "/api/update_password/{username}": {
       "put": {
         "tags": [
           "Auth"
         ],
-        "summary": "Auth - /update_password/{username}",
+        "summary": "Auth - /api/update_password/{username}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -645,12 +645,12 @@
         }
       }
     },
-    "/pay_bill": {
+    "/api/pay_bill": {
       "post": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /pay_bill",
+        "summary": "Inventory - /api/pay_bill",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -688,12 +688,12 @@
         }
       }
     },
-    "/cancel_bill": {
+    "/api/cancel_bill": {
       "post": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /cancel_bill",
+        "summary": "Inventory - /api/cancel_bill",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -728,12 +728,12 @@
         }
       }
     },
-    "/medical_store/bills": {
+    "/api/medical_store/bills": {
       "get": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /medical_store/bills",
+        "summary": "Inventory - /api/medical_store/bills",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -752,12 +752,12 @@
         ]
       }
     },
-    "/medical_store/bills/stats": {
+    "/api/medical_store/bills/stats": {
       "get": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /medical_store/bills/stats",
+        "summary": "Inventory - /api/medical_store/bills/stats",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -776,12 +776,12 @@
         ]
       }
     },
-    "/inventory/add": {
+    "/api/inventory/add": {
       "post": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /inventory/add",
+        "summary": "Inventory - /api/inventory/add",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -840,12 +840,12 @@
         }
       }
     },
-    "/inventory": {
+    "/api/inventory": {
       "get": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /inventory",
+        "summary": "Inventory - /api/inventory",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -864,12 +864,12 @@
         ]
       }
     },
-    "/dropdown/medicines": {
+    "/api/dropdown/medicines": {
       "get": {
         "tags": [
           "Inventory"
         ],
-        "summary": "Inventory - /dropdown/medicines",
+        "summary": "Inventory - /api/dropdown/medicines",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -888,12 +888,12 @@
         ]
       }
     },
-    "/lab/save_report": {
+    "/api/lab/save_report": {
       "post": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/save_report",
+        "summary": "Lab - /api/lab/save_report",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -929,12 +929,12 @@
         }
       }
     },
-    "/lab/complete_patient_report": {
+    "/api/lab/complete_patient_report": {
       "post": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/complete_patient_report",
+        "summary": "Lab - /api/lab/complete_patient_report",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -968,12 +968,12 @@
         }
       }
     },
-    "/lab/save_draft": {
+    "/api/lab/save_draft": {
       "post": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/save_draft",
+        "summary": "Lab - /api/lab/save_draft",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1008,12 +1008,12 @@
         }
       }
     },
-    "/lab/reports": {
+    "/api/lab/reports": {
       "get": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/reports",
+        "summary": "Lab - /api/lab/reports",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1032,12 +1032,12 @@
         ]
       }
     },
-    "/lab/send_email": {
+    "/api/lab/send_email": {
       "post": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/send_email",
+        "summary": "Lab - /api/lab/send_email",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1072,12 +1072,12 @@
         }
       }
     },
-    "/lab/patients": {
+    "/api/lab/patients": {
       "get": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/patients",
+        "summary": "Lab - /api/lab/patients",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1096,12 +1096,12 @@
         ]
       }
     },
-    "/lab/delete_report": {
+    "/api/lab/delete_report": {
       "delete": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /lab/delete_report",
+        "summary": "Lab - /api/lab/delete_report",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1120,12 +1120,12 @@
         ]
       }
     },
-    "/dropdown/labtests": {
+    "/api/dropdown/labtests": {
       "get": {
         "tags": [
           "Lab"
         ],
-        "summary": "Lab - /dropdown/labtests",
+        "summary": "Lab - /api/dropdown/labtests",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1242,12 +1242,12 @@
         ]
       }
     },
-    "/register_patient": {
+    "/api/register_patient": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /register_patient",
+        "summary": "Patient - /api/register_patient",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1291,12 +1291,12 @@
         }
       }
     },
-    "/get_patient/{institute_id}": {
+    "/api/get_patient/{institute_id}": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /get_patient/{institute_id}",
+        "summary": "Patient - /api/get_patient/{institute_id}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1325,12 +1325,12 @@
         ]
       }
     },
-    "/patients": {
+    "/api/patients": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /patients",
+        "summary": "Patient - /api/patients",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1349,12 +1349,12 @@
         ]
       }
     },
-    "/doctor/all_patients": {
+    "/api/doctor/all_patients": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/all_patients",
+        "summary": "Patient - /api/doctor/all_patients",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1373,12 +1373,12 @@
         ]
       }
     },
-    "/doctor/search_past_patients": {
+    "/api/doctor/search_past_patients": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/search_past_patients",
+        "summary": "Patient - /api/doctor/search_past_patients",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1397,12 +1397,12 @@
         ]
       }
     },
-    "/doctor/patients": {
+    "/api/doctor/patients": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/patients",
+        "summary": "Patient - /api/doctor/patients",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1421,12 +1421,12 @@
         ]
       }
     },
-    "/doctor/save_consultation_details/{visit_id}": {
+    "/api/doctor/save_consultation_details/{visit_id}": {
       "put": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/save_consultation_details/{visit_id}",
+        "summary": "Patient - /api/doctor/save_consultation_details/{visit_id}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1468,12 +1468,12 @@
         }
       }
     },
-    "/doctor/save_consultation/{visit_id}": {
+    "/api/doctor/save_consultation/{visit_id}": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/save_consultation/{visit_id}",
+        "summary": "Patient - /api/doctor/save_consultation/{visit_id}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1515,12 +1515,12 @@
         }
       }
     },
-    "/doctor/complete_consultation/{visit_id}": {
+    "/api/doctor/complete_consultation/{visit_id}": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /doctor/complete_consultation/{visit_id}",
+        "summary": "Patient - /api/doctor/complete_consultation/{visit_id}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1747,12 +1747,12 @@
         }
       }
     },
-    "/admin/bulk_register/template": {
+    "/api/admin/bulk_register/template": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /admin/bulk_register/template",
+        "summary": "Patient - /api/admin/bulk_register/template",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1771,12 +1771,12 @@
         ]
       }
     },
-    "/admin/bulk_register": {
+    "/api/admin/bulk_register": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /admin/bulk_register",
+        "summary": "Patient - /api/admin/bulk_register",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1810,12 +1810,12 @@
         }
       }
     },
-    "/admin/bulk_register_staff/template": {
+    "/api/admin/bulk_register_staff/template": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /admin/bulk_register_staff/template",
+        "summary": "Patient - /api/admin/bulk_register_staff/template",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1834,12 +1834,12 @@
         ]
       }
     },
-    "/admin/bulk_register_staff": {
+    "/api/admin/bulk_register_staff": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /admin/bulk_register_staff",
+        "summary": "Patient - /api/admin/bulk_register_staff",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1873,12 +1873,12 @@
         }
       }
     },
-    "/s3/upload-url": {
+    "/api/s3/upload-url": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /s3/upload-url",
+        "summary": "Patient - /api/s3/upload-url",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1912,12 +1912,12 @@
         }
       }
     },
-    "/s3/proxy-upload": {
+    "/api/s3/proxy-upload": {
       "put": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /s3/proxy-upload",
+        "summary": "Patient - /api/s3/proxy-upload",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1950,12 +1950,12 @@
         }
       }
     },
-    "/s3/save-metadata": {
+    "/api/s3/save-metadata": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /s3/save-metadata",
+        "summary": "Patient - /api/s3/save-metadata",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -1991,12 +1991,12 @@
         }
       }
     },
-    "/s3/view-url": {
+    "/api/s3/view-url": {
       "post": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /s3/view-url",
+        "summary": "Patient - /api/s3/view-url",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2028,12 +2028,12 @@
         }
       }
     },
-    "/s3/proxy-download": {
+    "/api/s3/proxy-download": {
       "get": {
         "tags": [
           "Patient"
         ],
-        "summary": "Patient - /s3/proxy-download",
+        "summary": "Patient - /api/s3/proxy-download",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2520,12 +2520,12 @@
         }
       }
     },
-    "/users": {
+    "/api/users": {
       "get": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /users",
+        "summary": "Staff - /api/users",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2544,12 +2544,12 @@
         ]
       }
     },
-    "/users/{username}": {
+    "/api/users/{username}": {
       "get": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /users/{username}",
+        "summary": "Staff - /api/users/{username}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2578,12 +2578,12 @@
         ]
       }
     },
-    "/doctors": {
+    "/api/doctors": {
       "get": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /doctors",
+        "summary": "Staff - /api/doctors",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2602,12 +2602,12 @@
         ]
       }
     },
-    "/create_user": {
+    "/api/create_user": {
       "post": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /create_user",
+        "summary": "Staff - /api/create_user",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2691,12 +2691,12 @@
         }
       }
     },
-    "/delete_user/{username}": {
+    "/api/delete_user/{username}": {
       "delete": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /delete_user/{username}",
+        "summary": "Staff - /api/delete_user/{username}",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2725,12 +2725,12 @@
         ]
       }
     },
-    "/active_registrations": {
+    "/api/active_registrations": {
       "get": {
         "tags": [
           "Staff"
         ],
-        "summary": "Staff - /active_registrations",
+        "summary": "Staff - /api/active_registrations",
         "responses": {
           "200": {
             "description": "Successful Operation"
@@ -2749,12 +2749,12 @@
         ]
       }
     },
-    "/static/swagger.json": {
+    "/api/static/swagger.json": {
       "get": {
         "tags": [
           "Swagger"
         ],
-        "summary": "Swagger - /static/swagger.json",
+        "summary": "Swagger - /api/static/swagger.json",
         "responses": {
           "200": {
             "description": "Successful Operation"

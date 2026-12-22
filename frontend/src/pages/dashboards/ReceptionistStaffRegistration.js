@@ -27,18 +27,14 @@ import {
   ModalHeader,
   ModalBody,
   ModalCloseButton,
-  ModalFooter,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  Avatar
+  ModalFooter
 } from '@chakra-ui/react';
-import { FiArrowLeft, FiUserCheck, FiPlus, FiTrash2, FiEdit2, FiBell, FiMail, FiUser, FiLogOut } from 'react-icons/fi';
-import { useNavigate } from 'react-router-dom';
+import { FiArrowLeft, FiUserCheck, FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString } from '../../utils/utils';
+import AppHeader from '../../components/AppHeader';
 
 const getRelationOptions = (gender) => {
   if (gender === 'Male') return ["Spouse", "Father", "Son", "Father-in-law", "Other"];
@@ -51,28 +47,6 @@ const ReceptionistStaffRegistration = () => {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const username = localStorage.getItem("username");
-
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const session_id = localStorage.getItem("session_id");
-      if (token && session_id) {
-        await axios.post(
-          `${BASE_URL}/logout`,
-          { session_id },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      }
-    } catch (err) {
-      console.error("Logout failed:", err);
-    } finally {
-      localStorage.removeItem("token");
-      localStorage.removeItem("username");
-      localStorage.removeItem("role");
-      localStorage.removeItem("session_id");
-      window.location.href = "/login";
-    }
-  };
 
   // Tab 1 State
   const [primary, setPrimary] = useState({
@@ -168,7 +142,7 @@ const ReceptionistStaffRegistration = () => {
     }
     setVerifying(true);
     try {
-      await axios.post(`${BASE_URL}/api/public/verify`, { institute_id: existingPsrn });
+      await axios.post(`${BASE_URL}/public/verify`, { institute_id: existingPsrn });
       // Bypass OTP for receptionist
       setIsVerified(true);
       checkExistingDependants();
@@ -192,7 +166,7 @@ const ReceptionistStaffRegistration = () => {
     setFetchingDependants(true);
     setHasFetched(false);
     try {
-      const response = await axios.get(`${BASE_URL}/api/family/${existingPsrn}`);
+      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`);
       const dependantsOnly = response.data.filter(f => f.patient_type === 'Dependant');
       setExistingDependants(dependantsOnly);
       setHasFetched(true);
@@ -214,7 +188,7 @@ const ReceptionistStaffRegistration = () => {
     if (!dependantToDelete) return;
     setDeleteLoading(true);
     try {
-      await axios.delete(`${BASE_URL}/api/family/dependant/${dependantToDelete.institute_id}`);
+      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`);
       toast({ title: "Dependant Deleted", status: "success", duration: 2000, isClosable: true });
       checkExistingDependants();
       setDeleteConfirmModalOpen(false);
@@ -246,7 +220,7 @@ const ReceptionistStaffRegistration = () => {
     e.preventDefault();
     setEditingLoading(true);
     try {
-      await axios.put(`${BASE_URL}/api/family/dependant/${editingDependant.institute_id}`, editingDependant);
+      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant);
       toast({ title: "Dependant Updated", status: "success", duration: 2000, isClosable: true });
       setIsEditModalOpen(false);
       checkExistingDependants();
@@ -301,7 +275,7 @@ const ReceptionistStaffRegistration = () => {
     }));
 
     try {
-      await axios.post(`${BASE_URL}/api/public/register_staff`, {
+      await axios.post(`${BASE_URL}/public/register_staff`, {
         primary,
         dependants: processedDependants
       });
@@ -315,7 +289,7 @@ const ReceptionistStaffRegistration = () => {
       });
       
       try {
-        const familyRes = await axios.get(`${BASE_URL}/api/family/${primary.psrn_id}`);
+        const familyRes = await axios.get(`${BASE_URL}/family/${primary.psrn_id}`);
         setRegisteredPatients(familyRes.data);
         if (familyRes.data.length > 0) {
           setSelectedBookingPatientId(familyRes.data[0].institute_id);
@@ -356,7 +330,7 @@ const ReceptionistStaffRegistration = () => {
     };
 
     try {
-      const response = await axios.post(`${BASE_URL}/api/public/add_dependant`, {
+      const response = await axios.post(`${BASE_URL}/public/add_dependant`, {
         psrn_id: existingPsrn,
         dependant: processedDep
       });
@@ -386,34 +360,7 @@ const ReceptionistStaffRegistration = () => {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        justify="space-between"
-      >
-        <Heading size="md" color="blue.800">
-          Register Patient
-        </Heading>
-        <HStack spacing="4">
-          <IconButton icon={<FiBell />} variant="ghost" aria-label="Notifications" />
-          <IconButton icon={<FiMail />} variant="ghost" aria-label="Messages" />
-          <Menu>
-            <MenuButton as={Button} variant="ghost" rightIcon={<Avatar size="sm" name={username} />}>
-              <Text fontWeight="medium">Welcome, {username}</Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem icon={<FiUser />}>Profile</MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>Logout</MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader title="Register Patient" username={username} guideUrl="/guides/receptionist.html" />
 
       {/* Main Content Area */}
       <Box p={{ base: "4", md: "8" }} flex="1" overflowY="auto">

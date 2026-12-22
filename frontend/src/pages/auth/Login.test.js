@@ -108,4 +108,28 @@ describe('Login Component', () => {
       expect(mockOnLogin).toHaveBeenCalledWith('admin', 'admin', 'mock-session');
     });
   });
+
+  it('submits via form submit with accessible username and password attributes', async () => {
+    axios.post.mockResolvedValueOnce({
+      status: 200,
+      data: { access_token: 'tok', role: 'admin', session_id: 'sess' }
+    });
+
+    renderComponent();
+
+    const usernameInput = screen.getByPlaceholderText(/Username/i);
+    const passwordInput = screen.getByPlaceholderText(/Password/i);
+    expect(usernameInput).toHaveAttribute('name', 'username');
+    expect(usernameInput).toHaveAttribute('autocomplete', 'username');
+    expect(passwordInput).toHaveAttribute('name', 'password');
+    expect(passwordInput).toHaveAttribute('autocomplete', 'current-password');
+
+    fireEvent.change(usernameInput, { target: { value: 'admin1' } });
+    fireEvent.change(passwordInput, { target: { value: 'test123' } });
+    fireEvent.submit(screen.getByRole('button', { name: /Login/i }));
+
+    await waitFor(() => {
+      expect(mockOnLogin).toHaveBeenCalledWith('admin1', 'admin', 'sess');
+    });
+  });
 });

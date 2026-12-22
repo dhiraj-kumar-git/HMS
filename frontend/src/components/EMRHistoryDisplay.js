@@ -41,7 +41,7 @@ const Field = ({ label, value, isDiagnosis }) => (
   </Box>
 );
 
-const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) => {
+const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false, hidePendingLabAlert = false }) => {
   const toast = useToast();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [emailTarget, setEmailTarget] = useState('');
@@ -180,18 +180,21 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
     }
   };
 
+  const buildLabPatientInfo = () => ({
+    patientName: legacyApp?.patientName || legacyApp?.name || "Patient",
+    instituteId: legacyApp?.instituteId || legacyApp?.institute_id || "N/A",
+    uhid_no: legacyApp?.uhid_no || legacyApp?.uhid || legacyApp?.instituteId || legacyApp?.institute_id || "N/A",
+    age: legacyApp?.age || "N/A",
+    gender: legacyApp?.gender || "N/A",
+    doctorName: legacyApp?.doctorName || legacyApp?.doctor_name || "N/A",
+    address: legacyApp?.address || "Pilani",
+    regDate: legacyApp?.time || legacyApp?.registration_time,
+    visitId: legacyApp?.visitId || legacyApp?.visit_id,
+    opd_no: legacyApp?.opd_no || "",
+  });
+
   const generateManualPdfDocument = (reports) => {
-    const patientInfo = {
-      patientName: legacyApp?.patientName || legacyApp?.name || "Patient",
-      instituteId: legacyApp?.instituteId || legacyApp?.institute_id || "N/A",
-      age: legacyApp?.age || "N/A",
-      gender: legacyApp?.gender || "N/A",
-      doctorName: legacyApp?.doctorName || legacyApp?.doctor_name || "N/A",
-      address: legacyApp?.address || "Pilani",
-      regDate: legacyApp?.time || legacyApp?.registration_time,
-      visitId: legacyApp?.visitId || legacyApp?.visit_id
-    };
-    return generateLabReportPdf(patientInfo, reports);
+    return generateLabReportPdf(buildLabPatientInfo(), reports);
   };
 
   const handleViewManualPdf = async (reports) => {
@@ -215,7 +218,7 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
       (emrData?.plan?.investigations && emrData.plan.investigations.length > 0);
 
     if (labReports.length === 0) {
-      if (hasPrescribedTests) {
+      if (hasPrescribedTests && !hidePendingLabAlert) {
         return (
           <Box mt={3} p={4} bg="orange.50/50" borderRadius="2xl" border="1px solid" borderColor="orange.200" w="100%">
             <Alert status="info" variant="subtle" p={3} borderRadius="xl" colorScheme="orange">
@@ -314,16 +317,7 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
             </Flex>
             <Box mt={3} bg="white" p={1} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm" overflow="auto">
               <LabReportSlip
-                patientInfo={{
-                  patientName: legacyApp?.patientName || legacyApp?.name || "Patient",
-                  instituteId: legacyApp?.instituteId || legacyApp?.institute_id || "N/A",
-                  age: legacyApp?.age || "N/A",
-                  gender: legacyApp?.gender || "N/A",
-                  doctorName: legacyApp?.doctorName || legacyApp?.doctor_name || "N/A",
-                  address: legacyApp?.address || "Pilani",
-                  regDate: legacyApp?.time || legacyApp?.registration_time,
-                  visitId: legacyApp?.visitId || legacyApp?.visit_id
-                }}
+                patientInfo={buildLabPatientInfo()}
                 manualReports={manualReports}
               />
             </Box>

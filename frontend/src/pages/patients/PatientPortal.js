@@ -48,6 +48,53 @@ import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
 
+const FULL_TIME_DOCTORS = [
+  { name: 'Dr. Guru Prasad Burnwal', degrees: 'MBBS, PG Diploma, MBA', role: 'Chief Medical Officer' },
+  { name: 'Dr. Anupama Rao', degrees: 'MBBS, CCEBDM, PDF', role: 'Dy. Chief Medical Officer' },
+  { name: 'Dr. Sanjana R Bhat', degrees: 'MBBS, MD (Gynecologist)', role: 'Dy. Chief Medical Officer' },
+  { name: 'Dr. Pyla Venkatesh', degrees: 'MBBS', role: 'Sr. Medical Officer' },
+  { name: 'Dr. Sanjeet Kumar', degrees: 'MBBS', role: 'Medical Officer' },
+  { name: 'Dr. Dany R Jose', degrees: 'MBBS', role: 'Medical Officer' },
+  { name: 'Mr. Pankaj Sharma', degrees: 'MPT', role: 'Physiotherapist' },
+];
+
+const STATIC_VISITING_DOCTORS = [
+  { name: 'Dr. Kishore Singh', spec: 'Dermatologist, MD', timing: 'Tuesday (6:00 PM - 7:30 PM)' },
+  { name: 'Dr. Rinku Singh', spec: 'Gynecologist, MD', timing: 'Wednesday & Friday (7:00 PM - 8:00 PM)' },
+  { name: 'Dr. Prashant Singh', spec: 'Orthopedic, MS', timing: 'Wednesday & Friday (7:00 PM - 8:00 PM)' },
+  { name: 'Dr. Pooja Shah', spec: 'ENT, DLO', timing: 'Sunday & Thursday (5:30 PM - 6:30 PM)' },
+  { name: 'Dr. Karan Singh Beniwal', spec: 'Pediatrics, MD', timing: 'Wednesday & Friday (5:00 PM - 6:00 PM)' },
+  { name: 'Dr. Ramesh P Jajoo', spec: 'Ayurvedic', timing: 'Sunday & Wednesday (9:00 AM - 11:00 AM)' },
+  { name: 'Dr. Diwakar Pathak', spec: 'Homeopathic', timing: 'Monday (5:30 PM - 6:30 PM)' },
+  { name: 'Dr. Preety Maan', spec: 'Dentist', timing: 'Wednesday & Saturday (5:00 PM - 6:30 PM)' },
+];
+
+const normalizeDoctorKey = (name) =>
+  String(name || '')
+    .replace(/^(dr|mr|ms|mrs)\.?\s+/i, '')
+    .replace(/\./g, '')
+    .toLowerCase()
+    .trim();
+
+const isFullTimeDoctor = (doc) => {
+  if (!doc) return false;
+  if (doc.employment_type === 'full_time') return true;
+  const key = normalizeDoctorKey(doc.display_name || doc.name || doc.username);
+  if (!key) return false;
+  return FULL_TIME_DOCTORS.some((ft) => {
+    const ftKey = normalizeDoctorKey(ft.name);
+    return ftKey === key || ftKey.includes(key) || key.includes(ftKey);
+  });
+};
+
+const isDepartmentIncluded = (spec, department) => {
+  const deptLower = String(department || '').trim().toLowerCase();
+  if (!deptLower) return true;
+  const specLower = String(spec || '').toLowerCase();
+  if (specLower.includes(deptLower)) return true;
+  return deptLower.length >= 4 && specLower.includes(deptLower.slice(0, 4));
+};
+
 const PatientPortal = () => {
   const navigate = useNavigate();
   
@@ -71,35 +118,40 @@ const PatientPortal = () => {
   const [dynamicSchedule, setDynamicSchedule] = useState({
     Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
   });
+  const [liveDoctors, setLiveDoctors] = useState([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
 
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+        const response = await axios.get(`${BASE_URL}/public/doctors`);
         const newSchedule = {
           Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
         };
 
-        if (Array.isArray(response.data)) {
-          response.data.forEach((doc) => {
-            if (doc.schedule && doc.schedule.length > 0) {
-              doc.schedule.forEach((shift) => {
-                if (shift.duty_days && Array.isArray(shift.duty_days)) {
-                  shift.duty_days.forEach((day) => {
-                    if (newSchedule[day]) {
-                      newSchedule[day].push({
-                        name: doc.display_name,
-                        department: doc.department,
-                        time: `${shift.start_time} - ${shift.end_time}`,
-                      });
-                    }
-                  });
-                }
-              });
-            }
-          });
-        }
+        const filteredDocs = Array.isArray(response.data)
+          ? response.data.filter((doc) => doc && !/^demo_/i.test(doc.username || ''))
+          : [];
+        setLiveDoctors(filteredDocs);
+
+        filteredDocs.forEach((doc) => {
+          if (isFullTimeDoctor(doc)) return;
+          if (doc.schedule && doc.schedule.length > 0) {
+            doc.schedule.forEach((shift) => {
+              if (shift.duty_days && Array.isArray(shift.duty_days)) {
+                shift.duty_days.forEach((day) => {
+                  if (newSchedule[day]) {
+                    newSchedule[day].push({
+                      name: doc.display_name,
+                      department: doc.department,
+                      time: `${shift.start_time} - ${shift.end_time}`,
+                    });
+                  }
+                });
+              }
+            });
+          }
+        });
         setDynamicSchedule(newSchedule);
       } catch (err) {
         console.error('Error fetching doctor schedule', err);
@@ -147,26 +199,46 @@ const PatientPortal = () => {
   // Days list for schedule iteration
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-  // Static Fallback lists from the board
-  const fullTimeDoctors = [
-    { name: 'Dr. Guru Prasad Burnwal', degrees: 'MBBS, PG Diploma, MBA', role: 'Chief Medical Officer' },
-    { name: 'Dr. Anupama Rao', degrees: 'MBBS, CCEBDM, PDF', role: 'Dy. Chief Medical Officer' },
-    { name: 'Dr. Sanjana R Bhat', degrees: 'MBBS, MD (Gynecologist)', role: 'Dy. Chief Medical Officer' },
-    { name: 'Dr. Pyla Venkatesh', degrees: 'MBBS', role: 'Sr. Medical Officer' },
-    { name: 'Dr. Sanjeet Kumar', degrees: 'MBBS', role: 'Medical Officer' },
-    { name: 'Dr. Dany R Jose', degrees: 'MBBS', role: 'Medical Officer' },
-    { name: 'Mr. Pankaj Sharma', degrees: 'MPT', role: 'Physiotherapist' },
-  ];
+  const fullTimeDoctors = FULL_TIME_DOCTORS;
+  const staticVisitingDoctors = STATIC_VISITING_DOCTORS;
 
-  const staticVisitingDoctors = [
-    { name: 'Dr. Kishore Singh', spec: 'Dermatologist, MD', timing: 'Tuesday (6:00 PM - 7:30 PM)' },
-    { name: 'Dr. Rinku Singh', spec: 'Gynecologist, MD', timing: 'Wednesday & Friday (7:00 PM - 8:00 PM)' },
-    { name: 'Dr. Prashant Singh', spec: 'Orthopedic, MS', timing: 'Wednesday & Friday (7:00 PM - 8:00 PM)' },
-    { name: 'Dr. Pooja Shah', spec: 'ENT, DLO', timing: 'Sunday & Thursday (5:30 PM - 6:30 PM)' },
-    { name: 'Dr. Karan Singh Beniwal', spec: 'Pediatrics, MD', timing: 'Wednesday & Friday (5:00 PM - 6:00 PM)' },
-    { name: 'Dr. Ramesh P Jajoo', spec: 'Ayurvedic', timing: 'Sunday & Wednesday (9:00 AM - 11:00 AM)' },
-    { name: 'Dr. Diwakar Pathak', spec: 'Homeopathic', timing: 'Monday (5:30 PM - 6:30 PM)' },
-    { name: 'Dr. Preeti Maan', spec: 'Dentist', timing: 'Wednesday & Saturday (5:00 PM - 6:30 PM)' },
+  const formatDoctorShifts = (scheduleList) => {
+    if (!Array.isArray(scheduleList) || scheduleList.length === 0) return '';
+    return scheduleList
+      .filter((s) => Array.isArray(s.duty_days) && s.duty_days.length > 0)
+      .map((s) => `${s.duty_days.join(' & ')} (${s.start_time} - ${s.end_time})`)
+      .join(', ');
+  };
+
+  const reconciledVisitingDoctors = [
+    ...staticVisitingDoctors.map((doc) => {
+      const liveMatch = liveDoctors.find((ld) => {
+        const ldKey = normalizeDoctorKey(ld.display_name || ld.username);
+        const targetKey = normalizeDoctorKey(doc.name);
+        return ldKey && targetKey && (ldKey.includes(targetKey) || targetKey.includes(ldKey));
+      });
+      const dept = liveMatch?.department;
+      return {
+        ...doc,
+        spec: dept && !isDepartmentIncluded(doc.spec, dept) ? `${doc.spec} (${dept})` : doc.spec,
+        timing: getVisitingDoctorTiming(doc.name, doc.timing),
+      };
+    }),
+    ...liveDoctors
+      .filter((ld) => {
+        const key = normalizeDoctorKey(ld.display_name || ld.username);
+        const inFullTime = isFullTimeDoctor(ld);
+        const inStaticVisiting = staticVisitingDoctors.some((sv) => {
+          const svKey = normalizeDoctorKey(sv.name);
+          return svKey === key || svKey.includes(key) || key.includes(svKey);
+        });
+        return !inFullTime && !inStaticVisiting;
+      })
+      .map((ld) => ({
+        name: ld.display_name || ld.username,
+        spec: ld.department || 'Medical Officer / Visiting Consultant',
+        timing: formatDoctorShifts(ld.schedule) || 'By Appointment',
+      })),
   ];
 
   const labServicesLeft = [
@@ -351,13 +423,13 @@ const PatientPortal = () => {
                         <Box>
                           <Heading as="h3" size="xs" color={headingColor} mb={2.5}>Visiting Medical Specialists</Heading>
                           <SimpleGrid columns={{ base: 1, md: 2 }} gap={2}>
-                            {staticVisitingDoctors.map((doc, idx) => (
+                            {reconciledVisitingDoctors.map((doc, idx) => (
                               <Box key={idx} p={2} borderRadius="lg" border="1px solid" borderColor={borderColor}>
                                 <Text fontWeight="bold" fontSize="xs" color={textColor}>{doc.name}</Text>
                                 <Text fontSize="10px" color="blue.500" fontWeight="semibold" mt={0.5}>{doc.spec}</Text>
                                 <HStack mt={1} spacing={1} color="gray.500">
                                   <Icon as={FiClock} w={3} h={3} />
-                                  <Text fontSize="10px">{getVisitingDoctorTiming(doc.name, doc.timing)}</Text>
+                                  <Text fontSize="10px">{doc.timing}</Text>
                                 </HStack>
                               </Box>
                             ))}

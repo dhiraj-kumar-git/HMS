@@ -44,7 +44,7 @@ export default function ManageSchedule() {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+        const response = await axios.get(`${BASE_URL}/public/doctors`);
         setDoctors(response.data);
       } catch (err) {
         console.error("Error fetching doctors", err);
@@ -181,7 +181,7 @@ export default function ManageSchedule() {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.put(`${BASE_URL}/api/update_doctor/${selectedDoctor}`, { 
+      await axios.put(`${BASE_URL}/update_doctor/${selectedDoctor}`, { 
         schedule: finalSchedule
       }, {
         headers: { Authorization: `Bearer ${token}` },
@@ -252,7 +252,7 @@ export default function ManageSchedule() {
               <Box key={idx} p="3" border="1px dashed" borderColor="gray.300" borderRadius="md">
                 <Flex justify="space-between" align="center" mb="3">
                   <Text fontSize="sm" fontWeight="semibold" color="gray.600">Shift {idx + 1}</Text>
-                  <IconButton size="xs" colorScheme="red" icon={<FiTrash2 />} onClick={() => {
+                  <IconButton size="xs" colorScheme="red" aria-label={`Remove shift ${idx + 1}`} icon={<FiTrash2 />} onClick={() => {
                       const updated = [...scheduleState];
                       updated.splice(idx, 1);
                       setScheduleState(updated);

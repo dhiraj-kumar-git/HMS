@@ -27,6 +27,7 @@ import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 import PrescriptionModal from '../../components/PrescriptionModal';
+import AppHeader from '../../components/AppHeader';
 
 export default function ReceptionistHistory() {
   const [queue, setQueue] = useState([]);
@@ -49,7 +50,7 @@ export default function ReceptionistHistory() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${BASE_URL}/api/receptionist/queue`, {
+      const res = await axios.get(`${BASE_URL}/receptionist/queue`, {
         headers: { Authorization: `Bearer ${token}` },
         params: {
           start_date: startDate,
@@ -96,7 +97,9 @@ export default function ReceptionistHistory() {
   const totalPages = Math.ceil(queue.length / ITEMS_PER_PAGE);
 
   return (
-    <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
+      <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
       <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
         <Heading size="md" mb={4}>Appointment History</Heading>
         <VStack spacing={4} align="stretch">
@@ -201,7 +204,7 @@ export default function ReceptionistHistory() {
                         }}
                         style={{ cursor: appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? 'pointer' : 'default' }}
                         _hover={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? { bg: "gray.50" } : {}}
-                        title={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? "Click to reprint Consultation Slip" : ""}
+                        title={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? "Click to reprint OPD Slip" : ""}
                       >
                         <Td fontWeight="bold">
                           {formatReceptionistDateTime(appointment.time)}
@@ -221,8 +224,8 @@ export default function ReceptionistHistory() {
                         <Td>{appointment.institute_id}</Td>
                         <Td>{appointment.doctor_name || appointment.doctor_username}</Td>
                         <Td>
-                          <Badge colorScheme={getStatusBadgeColor(appointment.status)}>
-                            {appointment.status.replace('_', ' ').toUpperCase()}
+                          <Badge colorScheme={getStatusBadgeColor(appointment.status)} textTransform="none">
+                            {toTitleCase((appointment.status || '').replace(/_/g, ' '))}
                           </Badge>
                         </Td>
                       </Tr>
@@ -267,6 +270,7 @@ export default function ReceptionistHistory() {
           prescriptionData={printData}
         />
       )}
-    </Box>
+      </Box>
+    </Flex>
   );
 }

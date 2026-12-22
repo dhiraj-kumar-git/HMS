@@ -33,6 +33,7 @@ import {
 
 import CreateUser from '../auth/CreateUser';
 import UsersList from '../staff/UsersList';
+import { formatAvatarName } from '../../components/AppHeader';
 import PatientsList from '../patients/PatientsList';
 import DoctorSchedulePage from "../staff/DoctorSchedulePage";
 import ManageSchedule from "../staff/ManageSchedule";
@@ -126,7 +127,7 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
               <MenuButton
                 as={Button}
                 variant="ghost"
-                rightIcon={<Avatar size={{ base: 'sm', md: 'sm' }} name={username} ml="2" />}
+                rightIcon={<Avatar size={{ base: 'sm', md: 'sm' }} name={formatAvatarName(username)} ml="2" />}
               >
                 <Text fontWeight="medium" mr="2">
                   Welcome, {username}

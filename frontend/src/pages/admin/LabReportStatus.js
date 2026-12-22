@@ -165,7 +165,7 @@ export default function LabReportStatus() {
     setFormError('');
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/search`, {
+      const res = await axios.get(`${BASE_URL}/admin/lab-reports/search`, {
         headers: authHeaders(),
         params: { ...toParams(f), page, limit: PAGE_SIZE },
       });
@@ -184,7 +184,7 @@ export default function LabReportStatus() {
     runSearch(filters, 1);
     (async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/doctors`, { headers: authHeaders() });
+        const res = await axios.get(`${BASE_URL}/admin/lab-reports/doctors`, { headers: authHeaders() });
         setDoctors(Array.isArray(res.data) ? res.data : []);
       } catch {
         setDoctors([]);
@@ -215,7 +215,7 @@ export default function LabReportStatus() {
     setExporting(true);
     setExportNote(null);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/export`, {
+      const res = await axios.get(`${BASE_URL}/admin/lab-reports/export`, {
         headers: authHeaders(),
         params: toParams(applied.current),
         responseType: 'blob',
@@ -252,31 +252,31 @@ export default function LabReportStatus() {
     <Box>
       <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
-          <FormControl maxW="160px">
+          <FormControl id="lab-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
-            <Input size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
+            <Input id="lab-filter-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
           </FormControl>
-          <FormControl maxW="160px">
+          <FormControl id="lab-filter-end-date" maxW="160px">
             <FormLabel fontSize="xs">TO</FormLabel>
-            <Input size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
+            <Input id="lab-filter-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
           </FormControl>
-          <FormControl maxW="190px">
+          <FormControl id="lab-filter-status" maxW="190px">
             <FormLabel fontSize="xs">STATUS</FormLabel>
-            <Select size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
+            <Select id="lab-filter-status" name="status" size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
               <option value="all">All statuses</option>
               {Object.entries(LAB_STATUS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="200px">
+          <FormControl id="lab-filter-doctor" maxW="200px">
             <FormLabel fontSize="xs">ORDERING DOCTOR</FormLabel>
-            <Select size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
+            <Select id="lab-filter-doctor" name="doctor" size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
               <option value="all">All doctors</option>
               {doctors.map((d) => <option key={d.username} value={d.username}>{d.name}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="240px">
+          <FormControl id="lab-filter-query" maxW="240px">
             <FormLabel fontSize="xs">PATIENT NAME OR ID</FormLabel>
-            <Input size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
+            <Input id="lab-filter-query" name="q" size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
           </FormControl>
           <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
           <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>

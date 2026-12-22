@@ -270,4 +270,27 @@ describe('EMRForm Component', () => {
     fireEvent.click(afebrileChip);
     expect(generalInput).toHaveValue('Afebrile');
   });
+
+  it('renders accessible remove button on lab investigation chips and removes the test on click', () => {
+    const handleChange = jest.fn();
+    const withLabs = {
+      ...mockInitialData,
+      plan: { ...mockInitialData.plan, investigations: ['CBC', 'LFT'] },
+    };
+    renderWithChakra(
+      <EMRForm
+        initialEmrData={withLabs}
+        onChange={handleChange}
+        medicineOptions={mockMedicineOptions}
+        labTestOptions={mockLabTestOptions}
+      />
+    );
+
+    expect(screen.getByText('CBC')).toBeInTheDocument();
+    const removeCbcBtn = screen.getByRole('button', { name: 'Remove CBC' });
+    fireEvent.click(removeCbcBtn);
+
+    expect(screen.queryByText('CBC')).not.toBeInTheDocument();
+    expect(screen.getByText('LFT')).toBeInTheDocument();
+  });
 });

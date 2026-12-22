@@ -143,6 +143,7 @@ describe('PatientLabReports Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Patient Lab Reports History')).toBeInTheDocument();
     });
+    expect(screen.getByText('Lab Reports')).toBeInTheDocument();
 
     // Three visits with lab_reports (V001, V002, V003) — V004 has empty lab_reports and is excluded
     await waitFor(() => {

@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
   Flex,
+  HStack,
   Text,
   Input,
   Button,
-  Avatar,
   Heading,
   useToast,
   Spinner,
@@ -19,11 +19,6 @@ import {
   ModalBody,
   ModalFooter,
   useDisclosure,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  HStack,
   Table,
   Thead,
   Tbody,
@@ -36,13 +31,12 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import {
-  FiLogOut,
   FiCopy,
   FiRefreshCw,
   FiSearch,
   FiCheckCircle,
-  FiBookOpen,
 } from "react-icons/fi";
+import AppHeader from "../../components/AppHeader";
 import axios from "axios";
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import EMRForm from '../../components/EMRForm';
@@ -69,6 +63,7 @@ export default function DoctorsDashboard() {
 
   const { isOpen: isNoHistoryOpen, onOpen: onNoHistoryOpen, onClose: onNoHistoryClose } = useDisclosure();
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const initialEmrSnapshotRef = useRef(null);
   const [readyToComplete, setReadyToComplete] = useState({}); // { institute_id: { hasLabs, hasMeds } }
 
   const [isNoShowModalOpen, setIsNoShowModalOpen] = useState(false);
@@ -282,7 +277,7 @@ export default function DoctorsDashboard() {
   const handleNoShowStatus = async (visitId) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.post(`${BASE_URL}/api/receptionist/appointment/${visitId}/status`,
+      await axios.post(`${BASE_URL}/receptionist/appointment/${visitId}/status`,
         { status: 'no_show' },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -339,11 +334,12 @@ export default function DoctorsDashboard() {
 
       toast({
         title: "Details Saved",
-        description: "Precription details saved successfully. Use the Complete Consultation action to finalize.",
+        description: "Prescription details saved successfully. Use the Complete Consultation action to finalize.",
         status: "success",
         duration: 3000,
         isClosable: true
       });
+      initialEmrSnapshotRef.current = JSON.stringify(emrData);
       onClose();
       await fetchPatients();
     } catch (e) {
@@ -407,7 +403,11 @@ export default function DoctorsDashboard() {
   };
 
   const handleAttemptClose = async () => {
-    // Perform a final immediate save on close
+    const hasEdits =
+      initialEmrSnapshotRef.current !== null &&
+      JSON.stringify(emrData) !== initialEmrSnapshotRef.current;
+
+    // Perform a final immediate save on close and notify the doctor clearly
     if (selectedPatient) {
       try {
         const token = localStorage.getItem("token");
@@ -416,10 +416,27 @@ export default function DoctorsDashboard() {
           { prescription_data: emrData },
           { headers: { Authorization: `Bearer ${token}` } }
         );
+        if (hasEdits) {
+          toast({
+            title: "Draft Auto-Saved",
+            description: "Consultation edits were saved as a draft.",
+            status: "info",
+            duration: 2500,
+            isClosable: true,
+          });
+        }
       } catch (e) {
         console.error("Final auto-save failed:", e);
+        toast({
+          title: "Auto-Save Failed",
+          description: e.response?.data?.error || "Could not save consultation draft before closing.",
+          status: "error",
+          duration: 4000,
+          isClosable: true,
+        });
       }
     }
+    initialEmrSnapshotRef.current = null;
     onClose();
     await fetchPatients();
   };
@@ -475,7 +492,7 @@ export default function DoctorsDashboard() {
         local_examination: oldObj.local_examination || oldObj.local_exam || ''
       };
 
-      setEmrData({
+      const nextEmr = {
         subjective: { ...defaultEmrData.subjective, ...mappedSubj },
         objective: { ...defaultEmrData.objective, ...mappedObj },
         assessment: { ...defaultEmrData.assessment, ...(rawEmr.assessment || {}) },
@@ -485,8 +502,11 @@ export default function DoctorsDashboard() {
           medications: rawEmr.plan?.medications || [],
           investigations: rawEmr.plan?.investigations || []
         }
-      });
+      };
+      initialEmrSnapshotRef.current = JSON.stringify(nextEmr);
+      setEmrData(nextEmr);
     } else {
+      initialEmrSnapshotRef.current = JSON.stringify(defaultEmrData);
       setEmrData(defaultEmrData);
     }
     onOpen();
@@ -665,17 +685,26 @@ export default function DoctorsDashboard() {
                         }}>
                           No Show
                         </Button>
-                      ) : readyToComplete[p.visit_id] ? (
-                        <IconButton
-                          aria-label="Complete Consultation"
-                          icon={<FiCheckCircle />}
-                          colorScheme="yellow"
-                          size="sm"
-                          onClick={() => handleActionCompleteClick(p)}
-                          title="Complete Consultation"
-                        />
                       ) : (
-                        <Text color="gray.500">-</Text>
+                        <HStack spacing={2} justify="center">
+                          <Button
+                            size="xs"
+                            colorScheme="teal"
+                            onClick={() => openPatientModal(p)}
+                          >
+                            Consult
+                          </Button>
+                          {readyToComplete[p.visit_id] && (
+                            <IconButton
+                              aria-label="Complete Consultation"
+                              icon={<FiCheckCircle />}
+                              colorScheme="yellow"
+                              size="sm"
+                              onClick={() => handleActionCompleteClick(p)}
+                              title="Complete Consultation"
+                            />
+                          )}
+                        </HStack>
                       )}
                     </Td>
                   </Tr>
@@ -698,47 +727,13 @@ export default function DoctorsDashboard() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        position="relative"
-      >
-        <HStack
-          spacing={{ base: "3", md: "4" }}
-          position="absolute"
-          right="4"
-          align="center"
-        >
-          <Menu>
-            <MenuButton
-              as={Button}
-              variant="ghost"
-              rightIcon={<Avatar size="sm" name={displayName || username} ml="2" />}
-            >
-              <Text fontWeight="medium" mr="2">
-                Welcome, {displayName || username}
-              </Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen />}
-                onClick={() => window.open("/guides/doctor.html", "_blank", "noopener,noreferrer")}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Doctor Dashboard"
+        username={username}
+        displayName={displayName}
+        onLogout={handleLogout}
+        guideUrl="/guides/doctor.html"
+      />
 
       {/* MAIN */}
       <Box
@@ -941,11 +936,16 @@ export default function DoctorsDashboard() {
           <ModalCloseButton />
           <ModalBody pb={6}>
             <Text fontWeight="bold" color="blue.600" mb={2} fontSize="sm">
-              Please Review the Prescription Summary
+              Please Review Consultation &amp; Prescription Details
             </Text>
             {(!completionState.hasLabs && !completionState.hasMeds) && (
               <Text fontSize="xs" mb={2} color="orange.600" fontWeight="medium">
                 Note: You are completing this consultation without prescribing any medicines or lab tests.
+              </Text>
+            )}
+            {completionState.hasLabs && !completionState.hasMeds && (
+              <Text fontSize="xs" mb={2} color="blue.600" fontWeight="medium">
+                Includes lab investigation orders (no medicines prescribed).
               </Text>
             )}
             <Text fontSize="11px" mb={4} color="gray.600">
@@ -958,7 +958,7 @@ export default function DoctorsDashboard() {
                 <Text fontWeight="bold" fontSize="xs" color="blue.700" mb={2}>
                   Doctor's EMR Notes
                 </Text>
-                <EMRHistoryDisplay emrData={completionState.emrData} />
+                <EMRHistoryDisplay emrData={completionState.emrData} hidePendingLabAlert />
               </Box>
 
               {/* Right Column: Visual OPD Card / Prescription Slip Preview */}

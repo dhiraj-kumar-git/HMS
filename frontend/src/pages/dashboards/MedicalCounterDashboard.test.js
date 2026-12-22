@@ -296,4 +296,54 @@ describe('MedicalCounterDashboard Component', () => {
     expect(screen.getByText(/SALE BILL \(MEDICINES\)/i)).toBeInTheDocument();
     expect(screen.getByText(/SALE BILL \(LAB TESTS\)/i)).toBeInTheDocument();
   });
+
+  it('displays lab gross total, discount breakdown, two-decimal amounts, and clean contact number in preview', async () => {
+    renderDashboard();
+    await screen.findByText('John Doe');
+    fireEvent.click(screen.getByText('John Doe'));
+
+    await screen.findByText(/SALE BILL \(LAB TESTS\)/i);
+
+    expect(screen.getByText('Contact No.: 01596-515525')).toBeInTheDocument();
+    expect(screen.queryByText(/01596-515525\s*\//)).not.toBeInTheDocument();
+    expect(screen.getByText('Gross Amount: Rs')).toBeInTheDocument();
+    expect(screen.getByText('Discount (50%):')).toBeInTheDocument();
+    expect(screen.getAllByText('50.00').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('50.0')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm Payment & Mark as Paid' })).toBeInTheDocument();
+  });
+
+  it('rounds medicine CGST/SGST and item_total consistently with backend (no Rs 0.01 drift)', async () => {
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/dropdown/labtests')) {
+        return Promise.resolve({ data: [] });
+      }
+      if (url.includes('/active_registrations')) {
+        return Promise.resolve({
+          data: [
+            {
+              institute_id: 'OPD-202',
+              name: 'Alice Patient',
+              age: 32,
+              patient_type: 'Student',
+              workflow_status: 'consultation completed',
+              bill_status: 'pending',
+              prescriptions: [{ note: 'SYRINGE 10ML', quantity: '2', sale_rate: 12.67, gst_rate: 5.0 }],
+              lab_tests: [],
+              visit_id: 'VIS-202'
+            }
+          ]
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    renderDashboard();
+    fireEvent.click(await screen.findByText('Alice Patient'));
+    await screen.findByText(/SALE BILL \(MEDICINES\)/i);
+
+    expect(screen.getAllByText('26.60').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('26.61')).not.toBeInTheDocument();
+    expect(screen.getAllByText('0.63').length).toBeGreaterThanOrEqual(2);
+  });
 });

@@ -32,7 +32,7 @@ function UploadLabReports() {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const res = await fetch(`${BASE_URL}/api/public/doctors`);
+        const res = await fetch(`${BASE_URL}/public/doctors`);
 
         if (!res.ok) throw new Error("Failed to fetch doctors");
 
