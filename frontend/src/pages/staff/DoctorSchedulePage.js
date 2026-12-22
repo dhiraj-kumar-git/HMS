@@ -28,7 +28,6 @@ export default function DoctorSchedulePage() {
     Saturday: [],
     Sunday: [],
   });
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -55,8 +54,6 @@ export default function DoctorSchedulePage() {
         setSchedule(newSchedule);
       } catch (err) {
         console.error("Error fetching doctor schedule", err);
-      } finally {
-        setLoading(false);
       }
     };
     fetchDoctors();

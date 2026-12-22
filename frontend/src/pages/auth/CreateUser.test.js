@@ -88,7 +88,7 @@ describe('CreateUser Component', () => {
 
   it('shows error if doctor department is missing', async () => {
     renderComponent();
-    
+
     fireEvent.change(screen.getByRole('combobox', { name: /Role/i }), { target: { value: 'doctor' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter Doctor Name/i), { target: { value: 'Test Doc' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter username/i), { target: { value: 'testdoc' } });
@@ -103,7 +103,7 @@ describe('CreateUser Component', () => {
 
   it('shows error if doctor schedule is incomplete', async () => {
     renderComponent();
-    
+
     fireEvent.change(screen.getByRole('combobox', { name: /Role/i }), { target: { value: 'doctor' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter Doctor Name/i), { target: { value: 'Test Doc' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Department Name/i }), { target: { value: 'Dentist' } });
@@ -120,7 +120,7 @@ describe('CreateUser Component', () => {
 
   it('shows error if shift end time is before start time', async () => {
     renderComponent();
-    
+
     fireEvent.change(screen.getByRole('combobox', { name: /Role/i }), { target: { value: 'doctor' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter Doctor Name/i), { target: { value: 'Test Doc' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Department Name/i }), { target: { value: 'Dentist' } });
@@ -156,8 +156,8 @@ describe('CreateUser Component', () => {
   });
 
   it('shows error if shifts overlap', async () => {
-    const { container } = renderComponent();
-    
+    renderComponent();
+
     fireEvent.change(screen.getByRole('combobox', { name: /Role/i }), { target: { value: 'doctor' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter Doctor Name/i), { target: { value: 'Test Doc' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Department Name/i }), { target: { value: 'Dentist' } });
@@ -191,7 +191,7 @@ describe('CreateUser Component', () => {
     });
 
     const { container } = renderComponent();
-    
+
     fireEvent.change(screen.getByRole('combobox', { name: /Role/i }), { target: { value: 'doctor' } });
     fireEvent.change(screen.getByPlaceholderText(/Enter Doctor Name/i), { target: { value: 'Test Doc' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Department Name/i }), { target: { value: 'Dentist' } });

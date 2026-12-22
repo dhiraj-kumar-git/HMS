@@ -1,6 +1,6 @@
 import React from "react";
-import { Box, Flex, Heading, Text, IconButton, HStack, Menu, MenuButton, MenuList, MenuItem, Button, Avatar } from "@chakra-ui/react";
-import { FiBell, FiMail, FiUser, FiLogOut, FiBookOpen } from "react-icons/fi";
+import { Box, Flex, Heading, Text, HStack, Menu, MenuButton, MenuList, MenuItem, Button, Avatar } from "@chakra-ui/react";
+import { FiLogOut, FiBookOpen } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import ReceptionistQueue from "./ReceptionistQueue";
@@ -47,14 +47,11 @@ export default function ReceptionistDashboard() {
           Receptionist Dashboard
         </Heading>
         <HStack spacing="4">
-          <IconButton icon={<FiBell />} variant="ghost" aria-label="Notifications" />
-          <IconButton icon={<FiMail />} variant="ghost" aria-label="Messages" />
           <Menu>
             <MenuButton as={Button} variant="ghost" rightIcon={<Avatar size="sm" name={username} />}>
               <Text fontWeight="medium">Welcome, {username}</Text>
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser />}>Profile</MenuItem>
               <MenuItem
                 icon={<FiBookOpen />}
                 onClick={() => window.open("/guides/receptionist.html", "_blank", "noopener,noreferrer")}

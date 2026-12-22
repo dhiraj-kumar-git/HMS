@@ -227,13 +227,6 @@ def test_complete_consultation(client, mock_db, mocker, app):
     res = client.post("/doctor/complete_consultation/123", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
 
-def test_get_inactive_patients(client, mock_db, mocker, app):
-    with app.app_context():
-        token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
-    mocker.patch("database.get_inactive_patients_by_doctor", return_value=[])
-    res = client.get("/doctor/patients_inactive", headers={"Authorization": f"Bearer {token}"})
-    assert res.status_code == 200
-
 def test_add_dependant_later(client, mock_db, mocker):
     mocker.patch("database.get_family_by_psrn", return_value=[{"institute_id": "P123", "email": "a@b.com"}])
     mock_db["register_patient"].return_value = "P123-OTHER"
@@ -304,7 +297,7 @@ def test_bulk_register_staff(client, mock_db, mocker, app):
 
 def test_s3_upload_url(client, mocker, app):
     with app.app_context():
-        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+        token = create_access_token(identity="user1", additional_claims={"role": "lab_staff"})
     
     res = client.post("/s3/upload-url", headers={"Authorization": f"Bearer {token}"}, json={"instituteId": "123", "filename": "test.pdf", "content_type": "application/pdf"})
     assert res.status_code == 200
@@ -312,23 +305,33 @@ def test_s3_upload_url(client, mocker, app):
     assert "upload_url" in data
     assert "/s3/proxy-upload?key=" in data["upload_url"]
 
+def test_s3_upload_url_unauthorized_role(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "receptionist"})
+    res = client.post("/s3/upload-url", headers={"Authorization": f"Bearer {token}"}, json={"instituteId": "123", "filename": "test.pdf", "content_type": "application/pdf"})
+    assert res.status_code == 403
+
 def test_s3_save_metadata(client, mock_db, mocker, app):
     with app.app_context():
-        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+        token = create_access_token(identity="user1", additional_claims={"role": "lab_staff"})
     mocker.patch("database.add_lab_report", return_value=True)
     
-    res = client.post("/s3/save-metadata", headers={"Authorization": f"Bearer {token}"}, json={"instituteId": "123", "key": "k", "filename": "test.pdf"})
+    res = client.post("/s3/save-metadata", headers={"Authorization": f"Bearer {token}"}, json={"instituteId": "123", "key": "reports/user1/test.pdf", "filename": "test.pdf"})
     assert res.status_code == 200
 
 def test_s3_view_url(client, mocker, app):
     with app.app_context():
         token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
     
-    res = client.post("/s3/view-url", headers={"Authorization": f"Bearer {token}"}, json={"s3_key": "k"})
+    res = client.post("/s3/view-url", headers={"Authorization": f"Bearer {token}"}, json={"s3_key": "reports/user1/test.pdf"})
     assert res.status_code == 200
     data = res.get_json()
     assert "url" in data
-    assert "/s3/proxy-download?key=k" in data["url"]
+    assert "/s3/proxy-download?key=reports/user1/test.pdf" in data["url"]
+
+def test_s3_view_url_rejects_traversal(client):
+    res = client.post("/s3/view-url", json={"s3_key": "reports/../secret.txt"})
+    assert res.status_code == 400
 
 def test_receptionist_get_queue(client, mock_db, mocker, app):
     with app.app_context():
@@ -435,11 +438,17 @@ from flask_jwt_extended import create_access_token
 def test_s3_proxy_upload_success(client, mocker, app):
     mocker.patch("app.routes.patient_routes.s3.put_object", return_value={})
     with app.app_context():
-        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+        token = create_access_token(identity="user1", additional_claims={"role": "lab_staff"})
         
     res = client.put("/s3/proxy-upload?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"}, data=b"pdf content")
     assert res.status_code == 200
     assert b"File uploaded successfully" in res.data
+
+def test_s3_proxy_upload_unauthorized_role(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.put("/s3/proxy-upload?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"}, data=b"pdf content")
+    assert res.status_code == 403
 
 def test_s3_proxy_upload_missing_token(client, mocker, app):
     res = client.put("/s3/proxy-upload?key=reports/user1/test.pdf", data=b"pdf content")
@@ -457,6 +466,12 @@ def test_s3_proxy_download_success(client, mocker, app):
     assert res.status_code == 200
     assert res.data == b"pdf binary content"
     assert res.mimetype == "application/pdf"
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("Cache-Control") == "no-store"
+
+def test_s3_proxy_download_rejects_invalid_key(client):
+    res = client.get("/s3/proxy-download?key=other/secret.pdf")
+    assert res.status_code == 400
 
 def test_s3_proxy_download_missing_key(client, mocker, app):
     res = client.get("/s3/proxy-download")
@@ -468,14 +483,14 @@ def test_s3_proxy_upload_invalid_token(client, mocker, app):
 
 def test_s3_proxy_upload_missing_key(client, mocker, app):
     with app.app_context():
-        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+        token = create_access_token(identity="user1", additional_claims={"role": "lab_staff"})
     res = client.put("/s3/proxy-upload", headers={"Authorization": f"Bearer {token}"}, data=b"pdf content")
     assert res.status_code == 400
 
 def test_s3_proxy_upload_s3_error(client, mocker, app):
     mocker.patch("app.routes.patient_routes.s3.put_object", side_effect=Exception("MinIO Connection Timeout"))
     with app.app_context():
-        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+        token = create_access_token(identity="user1", additional_claims={"role": "lab_staff"})
     res = client.put("/s3/proxy-upload?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"}, data=b"pdf content")
     assert res.status_code == 500
     assert b"MinIO Connection Timeout" in res.data

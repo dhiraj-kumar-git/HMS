@@ -1,7 +1,11 @@
-from app.database.core import *
-from app.database.patients import _map_aggregated_patient, _get_active_visit_id
 import json
+import logging
 import os
+import re
+from app.database.core import *
+from app.database.patients import _map_aggregated_patient
+
+logger = logging.getLogger(__name__)
 
 def add_lab_report(institute_id, visit_id, report_details, auto_complete=False):
     if visit_id:
@@ -175,29 +179,6 @@ def get_lab_patients():
 # ---- BULK REGISTRATION FUNCTIONS ----
 
 
-def submit_lab_results(institute_id, results):
-    # Depending on your workflow, you might update the visit or patient.
-    patient = patients.find_one({"institute_id": institute_id})
-    if not patient: return False
-
-    visit_id = _get_active_visit_id(institute_id)
-    if visit_id:
-        visits.update_one(
-            {"visit_id": visit_id},
-            {"$set": {"lab_results": results}, "$unset": {"lab_results_draft": ""}}
-        )
-
-    new_workflow_status = patient.get("workflow_status", "completed")
-    if new_workflow_status == "lab test pending":
-        # Per your request, we move the patient to "completed" rather than returning them to the doctor.
-        new_workflow_status = "completed"
-
-    return patients.update_one(
-        {"institute_id": institute_id},
-        {"$set": {"workflow_status": new_workflow_status, "lab_status": "completed"}}
-    ).modified_count > 0
-
-
 def save_lab_results_draft(institute_id, visit_id, results_draft):
     if visit_id:
         visit = visits.find_one({"visit_id": visit_id})
@@ -217,8 +198,8 @@ def load_lab_tests_from_config():
     try:
         with open(os.path.join(os.path.dirname(__file__), "..", "..", "data", "labtests_config.json"), "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception as e:
-        import traceback; traceback.print_exc()
+    except Exception:
+        logger.exception("Error loading lab tests from config")
         return []
 
 
@@ -232,6 +213,106 @@ def get_test_price(test_name, config_list):
     return 0
 
 
+def _find_test_config(test_name, config_list):
+    """Find matching test configuration entry by test_name or test_id."""
+    if not test_name:
+        return None
+    target = test_name.lower()
+    return next(
+        (ct for ct in config_list if ct.get("test_name", "").lower() == target or ct.get("test_id", "") == test_name),
+        None,
+    )
+
+
+def _is_group_test(cfg):
+    return bool(cfg and (cfg.get("sub_tests") or cfg.get("test_id", "").lower().startswith("group")))
+
+
+def _iter_group_components(cfg, config_list):
+    """Yield (component_name, ref_range) tuples for every member of a group test."""
+    if cfg.get("sub_tests"):
+        for st in cfg["sub_tests"]:
+            sub_cfg = _find_test_config(st["name"], config_list)
+            ref_range = (sub_cfg.get("reference_range") if sub_cfg else None) or st.get("reference_range") or ""
+            yield st["name"], ref_range
+        return
+
+    match = re.search(r"\(([^)]+)\)", cfg.get("test_name", ""))
+    legacy_names = [s.strip() for s in match.group(1).split(",")] if match else []
+    for ln in legacy_names:
+        sub_cfg = _find_test_config(ln, config_list)
+        yield ln, (sub_cfg.get("reference_range") if sub_cfg else "") or ""
+
+
+def _deduplicate_lab_tests(lab_tests, config_list):
+    """Exclude standalone tests that are already covered by a prescribed group panel."""
+    covered_names = set()
+    for lt in lab_tests:
+        cfg = _find_test_config(lt["lab_test"], config_list)
+        if not _is_group_test(cfg):
+            continue
+        for comp_name, ref_range in _iter_group_components(cfg, config_list):
+            covered_names.add(comp_name.lower())
+            if "," in ref_range:
+                for ref in ref_range.split(","):
+                    covered_names.add(ref.strip().split(":")[0].lower())
+
+    deduplicated = []
+    for lt in lab_tests:
+        cfg = _find_test_config(lt["lab_test"], config_list)
+        if _is_group_test(cfg) or lt["lab_test"].lower() not in covered_names:
+            deduplicated.append(lt)
+    return deduplicated
+
+
+def _validate_test_draft(test_name, config_list, draft):
+    """Return an error string if required draft fields for a test are missing, else None."""
+    cfg = _find_test_config(test_name, config_list)
+    if _is_group_test(cfg):
+        for comp_name, ref_range in _iter_group_components(cfg, config_list):
+            if "," in ref_range:
+                for ref in ref_range.split(","):
+                    label = ref.strip().split(":")[0]
+                    draft_key = f"{comp_name} - {label}"
+                    if not draft.get(draft_key, {}).get("value", "").strip() and not draft.get(label, {}).get("value", "").strip():
+                        return f"Missing value for sub-test parameter: {label}"
+            elif not draft.get(comp_name, {}).get("value", "").strip():
+                return f"Missing value for sub-test: {comp_name}"
+        return None
+
+    ref_range = (cfg.get("reference_range") or "") if cfg else ""
+    if cfg and "," in ref_range:
+        for ref in ref_range.split(","):
+            label = ref.strip().split(":")[0]
+            if not draft.get(label, {}).get("value", "").strip():
+                return f"Missing value for parameter: {label}"
+        return None
+
+    if not draft.get(test_name, {}).get("value", "").strip():
+        return f"Missing value for test: {test_name}"
+    return None
+
+
+def _collect_test_param_names(test_name, config_list):
+    """Return lowercase draft parameter keys belonging to a test."""
+    cfg = _find_test_config(test_name, config_list)
+    params = set()
+    if _is_group_test(cfg):
+        for comp_name, ref_range in _iter_group_components(cfg, config_list):
+            params.add(comp_name.lower())
+            if "," in ref_range:
+                for ref in ref_range.split(","):
+                    label = ref.strip().split(":")[0].lower()
+                    params.add(label)
+                    params.add(f"{comp_name.lower()} - {label}")
+    elif cfg and "," in (cfg.get("reference_range") or ""):
+        for ref in cfg.get("reference_range", "").split(","):
+            params.add(ref.strip().split(":")[0].lower())
+    else:
+        params.add(test_name.lower())
+    return params
+
+
 def validate_and_complete_lab_report(institute_id, visit_id):
     if visit_id:
         visit = visits.find_one({"visit_id": visit_id})
@@ -241,191 +322,55 @@ def validate_and_complete_lab_report(institute_id, visit_id):
     if not visit:
         return False, "Visit not found"
 
-    # Get prescribed tests
     lab_tests = visit.get("lab_tests", [])
     if not lab_tests:
         return False, "No lab tests prescribed"
 
-    # Load S3 uploaded reports for matching
     uploaded_reports = visit.get("lab_reports", [])
     draft = visit.get("lab_results_draft", {})
-
     config_list = load_lab_tests_from_config()
 
-    import re
+    deduplicated_tests = _deduplicate_lab_tests(lab_tests, config_list)
+    uploaded_test_names = {
+        r.get("test_name", "").lower() for r in uploaded_reports if r.get("s3_key")
+    }
 
-    # 1. Identify all prescribed group tests and gather all covered component/sub-field names
-    prescribed_group_configs = []
-    for lt in lab_tests:
-        cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == lt["lab_test"].lower() or ct.get("test_id", "") == lt["lab_test"]), None)
-        if cfg and (cfg.get("sub_tests") or cfg.get("test_id", "").lower().startswith("group")):
-            prescribed_group_configs.append(cfg)
-
-    covered_names = set()
-    for g_cfg in prescribed_group_configs:
-        if g_cfg.get("sub_tests"):
-            for st in g_cfg["sub_tests"]:
-                covered_names.add(st["name"].lower())
-                sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == st["name"].lower()), None)
-                ref_range = (sub_cfg.get("reference_range") if sub_cfg else None) or st.get("reference_range") or ""
-                if "," in ref_range:
-                    refs = [s.strip() for s in ref_range.split(",")]
-                    for r in refs:
-                        label = r.split(":")[0]
-                        covered_names.add(label.lower())
-        else:
-            match = re.search(r"\(([^)]+)\)", g_cfg.get("test_name", ""))
-            legacy_names = [s.strip() for s in match.group(1).split(",")] if match else []
-            for ln in legacy_names:
-                covered_names.add(ln.lower())
-                sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == ln.lower()), None)
-                ref_range = sub_cfg.get("reference_range") if sub_cfg else ""
-                if ref_range and "," in ref_range:
-                    refs = [s.strip() for s in ref_range.split(",")]
-                    for r in refs:
-                        label = r.split(":")[0]
-                        covered_names.add(label.lower())
-
-    # Deduplicate prescribed lab tests
-    deduplicated_tests = []
-    for lt in lab_tests:
-        cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == lt["lab_test"].lower() or ct.get("test_id", "") == lt["lab_test"]), None)
-        is_group = cfg and (cfg.get("sub_tests") or cfg.get("test_id", "").lower().startswith("group"))
-        if is_group:
-            deduplicated_tests.append(lt)
-        elif lt["lab_test"].lower() not in covered_names:
-            deduplicated_tests.append(lt)
-
-    # Validate each test
     for lt in deduplicated_tests:
         test_name = lt["lab_test"]
-        
-        # Check if file upload exists
-        has_file = any(r.get("test_name", "").lower() == test_name.lower() and r.get("s3_key") for r in uploaded_reports)
-        if has_file:
+        if test_name.lower() in uploaded_test_names:
             continue
+        error = _validate_test_draft(test_name, config_list, draft)
+        if error:
+            return False, error
 
-        # If no file, check if draft results exist and are complete
-        cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == test_name.lower() or ct.get("test_id", "") == test_name), None)
-        
-        if cfg and cfg.get("sub_tests"):
-            for st in cfg["sub_tests"]:
-                sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == st["name"].lower()), None)
-                ref_range = (sub_cfg.get("reference_range") if sub_cfg else None) or st.get("reference_range") or ""
-                if "," in ref_range:
-                    refs = [s.strip() for s in ref_range.split(",")]
-                    for r in refs:
-                        label = r.split(":")[0]
-                        draft_key = f"{st['name']} - {label}"
-                        if not draft.get(draft_key, {}).get("value", "").strip() and not draft.get(label, {}).get("value", "").strip():
-                            return False, f"Missing value for sub-test parameter: {label}"
-                else:
-                    if not draft.get(st["name"], {}).get("value", "").strip():
-                        return False, f"Missing value for sub-test: {st['name']}"
-        
-        elif cfg and cfg.get("test_id", "").lower().startswith("group"):
-            match = re.search(r"\(([^)]+)\)", cfg.get("test_name", ""))
-            legacy_names = [s.strip() for s in match.group(1).split(",")] if match else []
-            for ln in legacy_names:
-                sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == ln.lower()), None)
-                ref_range = sub_cfg.get("reference_range") if sub_cfg else ""
-                if ref_range and "," in ref_range:
-                    refs = [s.strip() for s in ref_range.split(",")]
-                    for r in refs:
-                        label = r.split(":")[0]
-                        draft_key = f"{ln} - {label}"
-                        if not draft.get(draft_key, {}).get("value", "").strip() and not draft.get(label, {}).get("value", "").strip():
-                            return False, f"Missing value for sub-test parameter: {label}"
-                else:
-                    if not draft.get(ln, {}).get("value", "").strip():
-                        return False, f"Missing value for sub-test: {ln}"
-
-        elif cfg and "," in (cfg.get("reference_range") or ""):
-            refs = [s.strip() for s in cfg.get("reference_range", "").split(",")]
-            for r in refs:
-                label = r.split(":")[0]
-                if not draft.get(label, {}).get("value", "").strip():
-                    return False, f"Missing value for parameter: {label}"
-
-        else:
-            if not draft.get(test_name, {}).get("value", "").strip():
-                return False, f"Missing value for test: {test_name}"
-
-    # All tests are validated! Now perform database updates
-    
-    # 1. Update lab_tests statuses to completed
     visits.update_one(
         {"visit_id": visit["visit_id"]},
         {"$set": {"lab_tests.$[].status": "completed"}}
     )
 
-    # 2. Package draft results split by test
     if draft:
         for lt in deduplicated_tests:
             test_name = lt["lab_test"]
-            has_file = any(r.get("test_name", "").lower() == test_name.lower() and r.get("s3_key") for r in uploaded_reports)
-            if has_file:
+            if test_name.lower() in uploaded_test_names:
                 continue
-
-            cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == test_name.lower() or ct.get("test_id", "") == test_name), None)
-            test_params = set()
-            
-            if cfg and cfg.get("sub_tests"):
-                for st in cfg["sub_tests"]:
-                    test_params.add(st["name"].lower())
-                    sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == st["name"].lower()), None)
-                    ref_range = (sub_cfg.get("reference_range") if sub_cfg else None) or st.get("reference_range") or ""
-                    if "," in ref_range:
-                        refs = [s.strip() for s in ref_range.split(",")]
-                        for r in refs:
-                            label = r.split(":")[0]
-                            test_params.add(label.lower())
-                            test_params.add(f"{st['name'].lower()} - {label.lower()}")
-            elif cfg and cfg.get("test_id", "").lower().startswith("group"):
-                match = re.search(r"\(([^)]+)\)", cfg.get("test_name", ""))
-                legacy_names = [s.strip() for s in match.group(1).split(",")] if match else []
-                for ln in legacy_names:
-                    test_params.add(ln.lower())
-                    sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == ln.lower()), None)
-                    ref_range = sub_cfg.get("reference_range") if sub_cfg else ""
-                    if ref_range and "," in ref_range:
-                        refs = [s.strip() for s in ref_range.split(",")]
-                        for r in refs:
-                            label = r.split(":")[0]
-                            test_params.add(label.lower())
-                            test_params.add(f"{ln.lower()} - {label.lower()}")
-            elif cfg and "," in (cfg.get("reference_range") or ""):
-                refs = [s.strip() for s in cfg.get("reference_range", "").split(",")]
-                for r in refs:
-                    test_params.add(r.split(":")[0].lower())
-            else:
-                test_params.add(test_name.lower())
-
-            # Extract matching parameters from draft
-            test_results = {}
-            for param, val in draft.items():
-                if param.lower() in test_params:
-                    test_results[param] = val
-
+            test_params = _collect_test_param_names(test_name, config_list)
+            test_results = {p: val for p, val in draft.items() if p.lower() in test_params}
             if test_results:
-                report_data = {
-                    "test_name": test_name,
-                    "results": test_results,
-                    "remarks": "",
-                    "timestamp": datetime.now(timezone.utc).isoformat()
-                }
                 visits.update_one(
                     {"visit_id": visit["visit_id"]},
-                    {"$push": {"lab_reports": report_data}}
+                    {"$push": {"lab_reports": {
+                        "test_name": test_name,
+                        "results": test_results,
+                        "remarks": "",
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    }}}
                 )
 
-        # Clear draft
         visits.update_one(
             {"visit_id": visit["visit_id"]},
             {"$unset": {"lab_results_draft": ""}}
         )
 
-    # 3. Update patient workflow_status and lab_status
     patients.update_one(
         {"institute_id": visit["institute_id"]},
         {"$set": {"workflow_status": "completed", "lab_status": "completed"}}
@@ -446,125 +391,5 @@ def delete_lab_report(visit_id, s3_key, test_name):
         {"$pull": {"lab_reports": {"s3_key": s3_key}}}
     )
     return res.modified_count > 0
-
-
-def migrate_legacy_lab_reports():
-    """
-    Scans all visits with lab_reports in the database and cleans up any combined results
-    so that every prescribed lab test has its own separate entry under the correct test_name.
-    """
-    import re
-    config_list = load_lab_tests_from_config()
-    all_visits = list(visits.find({"lab_reports.results": {"$exists": True}}))
-
-    for visit in all_visits:
-        lab_reports = visit.get("lab_reports", [])
-        lab_tests = visit.get("lab_tests", [])
-        if not lab_reports or not lab_tests:
-            continue
-
-        updated = False
-        new_reports = []
-
-        # Map which parameters belong to which test name
-        test_to_params = {}
-        for lt in lab_tests:
-            t_name = lt["lab_test"]
-            cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == t_name.lower() or ct.get("test_id", "") == t_name), None)
-            params = set()
-            if cfg and cfg.get("sub_tests"):
-                for st in cfg["sub_tests"]:
-                    params.add(st["name"].lower())
-                    sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == st["name"].lower()), None)
-                    ref_range = sub_cfg.get("reference_range") if sub_cfg else ""
-                    if ref_range and "," in ref_range:
-                        refs = [s.strip() for s in ref_range.split(",")]
-                        for r in refs:
-                            params.add(r.split(":")[0].lower())
-            elif cfg and cfg.get("test_id", "").lower().startswith("group"):
-                match = re.search(r"\(([^)]+)\)", cfg.get("test_name", ""))
-                legacy_names = [s.strip() for s in match.group(1).split(",")] if match else []
-                for ln in legacy_names:
-                    params.add(ln.lower())
-                    sub_cfg = next((ct for ct in config_list if ct.get("test_name", "").lower() == ln.lower()), None)
-                    ref_range = sub_cfg.get("reference_range") if sub_cfg else ""
-                    if ref_range and "," in ref_range:
-                        refs = [s.strip() for s in ref_range.split(",")]
-                        for r in refs:
-                            params.add(r.split(":")[0].lower())
-            elif cfg and "," in (cfg.get("reference_range") or ""):
-                refs = [s.strip() for s in cfg.get("reference_range", "").split(",")]
-                for r in refs:
-                    params.add(r.split(":")[0].lower())
-            else:
-                params.add(t_name.lower())
-            test_to_params[t_name] = params
-
-        # Process each report entry in visit['lab_reports']
-        for rep in lab_reports:
-            # If it's a file upload, keep it as is
-            if "s3_key" in rep:
-                new_reports.append(rep)
-                continue
-
-            results = rep.get("results", {})
-            if not results:
-                new_reports.append(rep)
-                continue
-
-            rep_test_name = rep.get("test_name")
-            rep_params = test_to_params.get(rep_test_name, set())
-
-            # Check if there are keys in results that do not belong to rep_test_name,
-            # but belong to other tests in lab_tests that DO NOT have their own report yet
-            existing_report_tests = {r.get("test_name", "").lower() for r in lab_reports}
-            other_prescribed_tests = [lt["lab_test"] for lt in lab_tests if lt["lab_test"].lower() not in existing_report_tests]
-
-            # We will split out any parameters from `results` that belong to `other_prescribed_tests`
-            split_reports = {}
-            cleaned_results = {}
-
-            for key, val in results.items():
-                key_lower = key.lower()
-                # Check if it belongs to rep_params
-                if key_lower in rep_params:
-                    cleaned_results[key] = val
-                    continue
-
-                # If not, check if it belongs to any of the other prescribed tests
-                found_other = False
-                for other_t in other_prescribed_tests:
-                    other_params = test_to_params.get(other_t, set())
-                    if key_lower in other_params:
-                        if other_t not in split_reports:
-                            split_reports[other_t] = {}
-                        split_reports[other_t][key] = val
-                        found_other = True
-                        break
-
-                if not found_other:
-                    cleaned_results[key] = val
-
-            # If we split anything, we update new_reports
-            if split_reports:
-                updated = True
-                rep["results"] = cleaned_results
-                new_reports.append(rep)
-
-                for other_t, other_results in split_reports.items():
-                    new_reports.append({
-                        "test_name": other_t,
-                        "results": other_results,
-                        "remarks": rep.get("remarks", ""),
-                        "timestamp": rep.get("timestamp") or datetime.now(timezone.utc).isoformat()
-                    })
-            else:
-                new_reports.append(rep)
-
-        if updated:
-            visits.update_one(
-                {"visit_id": visit["visit_id"]},
-                {"$set": {"lab_reports": new_reports}}
-            )
 
 

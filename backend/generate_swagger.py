@@ -2,7 +2,8 @@ import os
 import re
 import json
 
-base_dir = r'c:\Users\Dhiraj\Desktop\TA_Project\HMS\backend\app\routes'
+_BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+base_dir = os.path.join(_BACKEND_DIR, 'app', 'routes')
 routes = {}
 
 def extract_json_fields(func_body):
@@ -121,7 +122,7 @@ swagger = {
   'paths': routes
 }
 
-out_path = r'c:\Users\Dhiraj\Desktop\TA_Project\HMS\backend\app\static\swagger.json'
+out_path = os.path.join(_BACKEND_DIR, 'app', 'static', 'swagger.json')
 with open(out_path, 'w', encoding='utf-8') as f:
     json.dump(swagger, f, indent=2)
 

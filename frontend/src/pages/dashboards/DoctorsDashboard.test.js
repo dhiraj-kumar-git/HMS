@@ -17,26 +17,6 @@ jest.mock('react-router-dom', () => ({
 
 window.scrollTo = jest.fn();
 
-// Mock Multiselect to simplify testing
-jest.mock('multiselect-react-dropdown', () => {
-  return function MockMultiselect({ options, onSelect, placeholder }) {
-    return (
-      <div data-testid="mock-multiselect">
-        <span>{placeholder}</span>
-        {options.map((opt, i) => (
-          <button
-            key={i}
-            data-testid={`select-${opt.item_name || opt.test_name}`}
-            onClick={() => onSelect([opt])}
-          >
-            Select {opt.item_name || opt.test_name}
-          </button>
-        ))}
-      </div>
-    );
-  };
-});
-
 // Mock window URL methods for Blob handling in reports
 window.URL.createObjectURL = jest.fn();
 window.URL.revokeObjectURL = jest.fn();
@@ -76,7 +56,7 @@ describe('DoctorsDashboard Component', () => {
               name: 'John Doe',
               age: 30,
               gender: 'Male',
-              workflow_status: 'consultation', appointments: [],
+              workflow_status: 'consultation',
               doctor_assigned: 'doctor1',
               registration_time: '2023-01-01T10:00:00Z',
               visit_id: 'v101',
@@ -118,7 +98,7 @@ describe('DoctorsDashboard Component', () => {
               name: 'John Doe',
               age: 30,
               gender: 'Male',
-              workflow_status: 'consultation', appointments: [],
+              workflow_status: 'consultation',
               doctor_assigned: 'doctor1',
               registration_time: '2023-01-01T10:00:00Z',
               appointments: []

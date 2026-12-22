@@ -5,8 +5,8 @@ from app.database.patients import (
     archive_patient, book_appointment, store_patient_otp, verify_patient_otp,
     get_patient_by_id, get_family_by_psrn, get_patients_by_doctor,
     get_patient_history_for_doctor, update_consultation_details,
-    complete_patient, consultation_patient, complete_consultation,
-    get_inactive_patients_by_doctor, get_active_pending_patients,
+    consultation_patient, complete_consultation,
+    get_active_pending_patients,
     bulk_register_patients, bulk_register_staff_and_dependants,
     _map_aggregated_patient, _get_active_visit_id, _finalize_visit
 )
@@ -157,16 +157,6 @@ def test_update_consultation_details_no_visit(mocker):
     res = update_consultation_details("", "doc1", {})
     assert res is False
 
-def test_complete_patient(mocker):
-    mock_visits = mocker.patch.object(patients_db, 'visits')
-    mock_visits.find_one.return_value = {"institute_id": "123"}
-    mock_patients = mocker.patch.object(patients_db, 'patients')
-    mock_patients.find_one.return_value = {"institute_id": "123"}
-    mocker.patch("app.database.patients._finalize_visit")
-    mock_patients.update_one.return_value.modified_count = 1
-    res = complete_patient("v1")
-    assert res is True
-
 def test_consultation_patient(mocker):
     mock_visits = mocker.patch.object(patients_db, 'visits')
     mock_visits.find_one.return_value = {"institute_id": "123"}
@@ -186,12 +176,6 @@ def test_complete_consultation(mocker):
     mock_patients.update_one.return_value.modified_count = 1
     res = complete_consultation("v1")
     assert res is True
-
-def test_get_inactive_patients_by_doctor(mocker):
-    mock_patients = mocker.patch.object(patients_db, 'patients')
-    mock_patients.aggregate.return_value = [{"institute_id": "123", "patient_visits": []}]
-    res = get_inactive_patients_by_doctor("doc1")
-    assert len(res) == 1
 
 def test_get_active_pending_patients(mocker):
     mock_visits = mocker.patch.object(patients_db, 'visits')

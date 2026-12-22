@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -45,7 +45,7 @@ export default function ReceptionistHistory() {
 
   const toast = useToast();
 
-  const fetchQueue = async () => {
+  const fetchQueue = useCallback(async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
@@ -69,11 +69,11 @@ export default function ReceptionistHistory() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [startDate, endDate, statusFilter, toast]);
 
   useEffect(() => {
     fetchQueue();
-  }, [startDate, endDate, statusFilter]);
+  }, [fetchQueue]);
 
   useEffect(() => {
     setCurrentPage(1);

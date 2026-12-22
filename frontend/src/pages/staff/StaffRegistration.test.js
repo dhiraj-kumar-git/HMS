@@ -62,11 +62,6 @@ describe('StaffRegistration Component', () => {
     expect(screen.getByText(/Dependant #2/i)).toBeInTheDocument();
 
     // Remove first dependant
-    const removeButtons = screen.getAllByRole('button', { name: '' }); 
-    // The trash icon button for dependant has no aria-label, but we can query by the icon or just grab the correct button
-    // Let's find it more robustly by querying SVG or simply clicking the first 'close' like button that is ghost red.
-    // However, Chakra UI IconButton usually takes aria-label. Wait, the code doesn't have aria-label for the row delete button!
-    // Let's just click the first button within the dependant box.
     const firstDependantBox = screen.getByText(/Dependant #1/i).closest('div');
     const deleteBtn = firstDependantBox.querySelector('button');
     fireEvent.click(deleteBtn);

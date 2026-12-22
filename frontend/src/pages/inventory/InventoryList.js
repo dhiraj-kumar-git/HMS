@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { 
   Box, 
   Heading, 
@@ -14,7 +14,6 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
-  IconButton,
   HStack,
   Avatar,
   Button,
@@ -23,7 +22,7 @@ import {
   MenuList,
   MenuItem
 } from '@chakra-ui/react';
-import { FiSearch, FiBell, FiMail, FiUser, FiLogOut } from 'react-icons/fi';
+import { FiSearch, FiLogOut } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 
@@ -42,7 +41,7 @@ function InventoryList() {
     window.location.href = '/login';
   };
 
-  const fetchInventory = async () => {
+  const fetchInventory = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(`${BASE_URL}/inventory`, {
@@ -61,11 +60,11 @@ function InventoryList() {
       });
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchInventory();
-  }, []);
+  }, [fetchInventory]);
 
   // Only filter using the search query (by Medicine ID, Item Name, or Manufacturer)
   useEffect(() => {
@@ -104,20 +103,6 @@ function InventoryList() {
         boxShadow="sm"
       >
         <HStack spacing={{ base: 2, md: 3 }}>
-          <IconButton 
-            icon={<FiBell size={18} />} 
-            variant="ghost" 
-            size="sm" 
-            aria-label="Notifications"
-            onClick={() => alert('Notifications')}
-          />
-          <IconButton 
-            icon={<FiMail size={18} />} 
-            variant="ghost" 
-            size="sm" 
-            aria-label="Messages"
-            onClick={() => alert('Messages')}
-          />
           <Menu>
             <MenuButton 
               as={Button} 
@@ -130,9 +115,6 @@ function InventoryList() {
               </Box>
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser size={16} />} onClick={() => alert('Profile clicked')}>
-                Profile
-              </MenuItem>
               <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>
                 Logout
               </MenuItem>

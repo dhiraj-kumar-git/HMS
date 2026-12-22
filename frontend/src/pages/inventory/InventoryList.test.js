@@ -97,7 +97,7 @@ describe('InventoryList Component', () => {
     expect(screen.getByText('No inventory items found.')).toBeInTheDocument();
   });
 
-  it('handles header interactions (notifications, messages, logout)', async () => {
+  it('handles logout interaction', async () => {
     axios.get.mockResolvedValueOnce({ data: mockInventory });
 
     await act(async () => {
@@ -108,25 +108,13 @@ describe('InventoryList Component', () => {
       expect(screen.getByText('Inventory List')).toBeInTheDocument();
     });
 
-    const notifBtn = screen.getByRole('button', { name: /Notifications/i });
-    await act(async () => {
-      fireEvent.click(notifBtn);
-    });
-    expect(window.alert).toHaveBeenCalledWith('Notifications');
-
-    const msgBtn = screen.getByRole('button', { name: /Messages/i });
-    await act(async () => {
-      fireEvent.click(msgBtn);
-    });
-    expect(window.alert).toHaveBeenCalledWith('Messages');
-
     const menuBtnText = screen.getByText('fake-token');
     const menuBtn = menuBtnText.closest('button');
     await act(async () => {
       fireEvent.click(menuBtn);
     });
 
-    const logoutBtn = screen.getByRole('menuitem', { name: /Logout/i });
+    const logoutBtn = screen.getByText('Logout');
     await act(async () => {
       fireEvent.click(logoutBtn);
     });

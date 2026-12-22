@@ -45,9 +45,6 @@ import {
   GridItem,
 } from "@chakra-ui/react";
 import {
-  FiBell,
-  FiMail,
-  FiUser,
   FiLogOut,
   FiCopy,
   FiRefreshCw,
@@ -56,13 +53,21 @@ import {
   FiCheckCircle,
   FiSearch,
   FiBookOpen,
+  FiMail,
 } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
+import {
+  getNonRedundantLabTests,
+  buildProcessedLabTests,
+  isLabTestComplete,
+  isPatientLabComplete as checkPatientLabComplete,
+  hasLabDraftValues,
+  getLabTestDraftStatus,
+} from "../../utils/labTestHelpers";
 
 const cleanTestName = (name) => {
   if (!name) return "";
@@ -89,7 +94,6 @@ const formatDateTimeSplit = (timestamp) => {
 
 export default function LabTestDashboard() {
   const username = localStorage.getItem("username");
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [patients, setPatients] = useState({ confirmed: [], upcoming: [] });
@@ -140,11 +144,7 @@ export default function LabTestDashboard() {
   const [tests, setTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(false);
 
-  const currentTime = formatDateTimeIST(new Date());
-
   const [uploadPatient, setUploadPatient] = useState(null);
-  const [uploadFile, setUploadFile] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadErrors, setUploadErrors] = useState({});
   const [uploadFiles, setUploadFiles] = useState({}); // { [testName]: File }
   const [uploadingTests, setUploadingTests] = useState({}); // { [testName]: boolean }
@@ -152,7 +152,6 @@ export default function LabTestDashboard() {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
     isOpen: isSuccessOpen,
-    onOpen: onSuccessOpen,
     onClose: onSuccessClose,
   } = useDisclosure();
   const {
@@ -231,220 +230,21 @@ export default function LabTestDashboard() {
       }
     };
     loadAll();
-  }, []);
-
-  // UTILITY: parse group tests
-  const parseSubTestNames = (testName) => {
-    const match = testName.match(/\(([^)]+)\)/);
-    if (match && match[1]) return match[1].split(",").map((s) => s.trim());
-    return [];
-  };
+  }, [toast]);
 
   // FETCH PATIENT DETAILS & PROCESS TESTS
   const handlePatientSelect = async (patient) => {
-    // ensure configTests is loaded
     if (!configTests.length) await fetchConfigTests();
     setTestsLoading(true);
 
     try {
       setSelectedPatient(patient);
-      const drafts = patient.lab_results_draft || {};
-      // 1. Identify all prescribed group tests and gather all covered component/sub-field names
-      const prescribedGroupConfigs = [];
-      patient.lab_tests.forEach((lt) => {
-        const subCfg = configTests.find(
-          (ct) =>
-            ct.test_name.toLowerCase() === lt.lab_test.toLowerCase() ||
-            ct.test_id === lt.lab_test
-        );
-        if (subCfg && (subCfg.sub_tests || subCfg.test_id.toLowerCase().startsWith("group"))) {
-          prescribedGroupConfigs.push(subCfg);
-        }
-      });
-
-      const coveredNames = new Set();
-      prescribedGroupConfigs.forEach((gCfg) => {
-        if (gCfg.sub_tests) {
-          gCfg.sub_tests.forEach((st) => {
-            coveredNames.add(st.name.toLowerCase());
-            // Also add nested fields if st is multi-parameter
-            const subCfg = configTests.find(
-              (ct) => ct.test_name.toLowerCase() === st.name.toLowerCase()
-            );
-            const refRange = subCfg?.reference_range || st.reference_range || "";
-            if (refRange.includes(",")) {
-              const refs = refRange.split(",").map((s) => s.trim());
-              refs.forEach((ref) => {
-                const label = ref.split(":")[0];
-                coveredNames.add(label.toLowerCase());
-              });
-            }
-          });
-        } else {
-          // Legacy prefix parsing fallback
-          const legacyNames = parseSubTestNames(gCfg.test_name);
-          legacyNames.forEach((ln) => {
-            coveredNames.add(ln.toLowerCase());
-            const sub = configTests.find(
-              (ct) => ct.test_name.toLowerCase() === ln.toLowerCase()
-            );
-            if (sub && sub.reference_range?.includes(",")) {
-              const refs = sub.reference_range.split(",").map((s) => s.trim());
-              refs.forEach((ref) => {
-                const label = ref.split(":")[0];
-                coveredNames.add(label.toLowerCase());
-              });
-            }
-          });
-        }
-      });
-
-      // 2. Filter out any prescribed tests that are covered under group tests
-      const deduplicatedLabTests = patient.lab_tests.filter((lt) => {
-        // Keep group tests themselves
-        const subCfg = configTests.find(
-          (ct) =>
-            ct.test_name.toLowerCase() === lt.lab_test.toLowerCase() ||
-            ct.test_id === lt.lab_test
-        );
-        const isGroup = subCfg && (subCfg.sub_tests || subCfg.test_id.toLowerCase().startsWith("group"));
-        if (isGroup) return true;
-
-        // Remove individual tests if covered
-        return !coveredNames.has(lt.lab_test.toLowerCase());
-      });
-
-      const processed = deduplicatedLabTests.map((t) => {
-        const cfg = configTests.find(
-          (ct) =>
-            ct.test_name.toLowerCase() === t.lab_test.toLowerCase() ||
-            ct.test_id === t.lab_test
-        );
-
-        if (cfg && cfg.sub_tests) {
-          const names = [];
-          const details = [];
-          cfg.sub_tests.forEach((st) => {
-            const subCfg = configTests.find(
-              (ct) => ct.test_name.toLowerCase() === st.name.toLowerCase()
-            );
-            const refRange = subCfg?.reference_range || st.reference_range || "";
-            const unitVal = subCfg?.units || st.units || "";
-            if (refRange.includes(",")) {
-              // Add header row first
-              names.push(st.name);
-              details.push({
-                isHeader: true,
-                reference_range: "",
-                units: "",
-              });
-
-              // Add nested fields
-              const refs = refRange.split(",").map((s) => s.trim());
-              const unitsArr = unitVal.split(",").map((s) => s.trim());
-              refs.forEach((ref, idx) => {
-                const label = ref.split(":")[0];
-                names.push(label);
-                details.push({
-                  isSubField: true,
-                  reference_range: ref,
-                  units: unitsArr[idx] || "N/A",
-                  parentName: st.name,
-                });
-              });
-            } else {
-              names.push(st.name);
-              details.push({
-                reference_range: refRange || "N/A",
-                units: unitVal || "N/A",
-              });
-            }
-          });
-          return {
-            ...t,
-            type: "group",
-            subTestNames: names,
-            subResults: names.map((n, idx) => {
-              const det = details[idx] || {};
-              const draftKey = det.isSubField ? `${det.parentName} - ${n}` : n;
-              return drafts[draftKey]?.value || drafts[n]?.value || "";
-            }),
-            groupReference: cfg.reference_range || "See individual components",
-            groupUnits: cfg.units || "Various",
-            subTestDetails: details,
-          };
-        } else if (cfg && cfg.test_id.toLowerCase().startsWith("group")) {
-          const legacyNames = parseSubTestNames(cfg.test_name);
-          const names = [];
-          const details = [];
-          legacyNames.forEach((n) => {
-            const sub = configTests.find(
-              (ct) => ct.test_name.toLowerCase() === n.toLowerCase()
-            );
-            if (sub && sub.reference_range?.includes(",")) {
-              // Add header row first
-              names.push(n);
-              details.push({
-                isHeader: true,
-                reference_range: "",
-                units: "",
-              });
-
-              // Add nested fields
-              const refs = sub.reference_range.split(",").map((s) => s.trim());
-              const unitsArr = (sub.units || "").split(",").map((s) => s.trim());
-              refs.forEach((ref, idx) => {
-                const label = ref.split(":")[0];
-                names.push(label);
-                details.push({
-                  isSubField: true,
-                  reference_range: ref,
-                  units: unitsArr[idx] || "N/A",
-                  parentName: n,
-                });
-              });
-            } else {
-              names.push(n);
-              details.push({
-                reference_range: sub ? sub.reference_range : "N/A",
-                units: sub ? sub.units : "N/A",
-              });
-            }
-          });
-          return {
-            ...t,
-            type: "group",
-            subTestNames: names,
-            subResults: names.map((n, idx) => {
-              const det = details[idx] || {};
-              const draftKey = det.isSubField ? `${det.parentName} - ${n}` : n;
-              return drafts[draftKey]?.value || drafts[n]?.value || "";
-            }),
-            groupReference: cfg.reference_range,
-            groupUnits: cfg.units,
-            subTestDetails: details,
-          };
-        } else if (cfg && cfg.reference_range?.includes(",")) {
-          const refs = cfg.reference_range.split(",").map((s) => s.trim());
-          const unitsArr = cfg.units.split(",").map((s) => s.trim());
-          return {
-            ...t,
-            type: "multi",
-            multiResults: refs.map((r) => drafts[r.split(":")[0]]?.value || ""),
-            reference_ranges: refs,
-            unitsArray: unitsArr,
-          };
-        } else {
-          return {
-            ...t,
-            type: "individual",
-            result: drafts[t.lab_test]?.value || "",
-            reference_range: cfg ? cfg.reference_range : "N/A",
-            units: cfg ? cfg.units : "N/A",
-          };
-        }
-      });
-
+      const deduplicatedLabTests = getNonRedundantLabTests(patient, configTests);
+      const processed = buildProcessedLabTests(
+        deduplicatedLabTests,
+        configTests,
+        patient.lab_results_draft || {}
+      );
       setTests(processed);
     } catch (err) {
       console.error("Error fetching patient details:", err);
@@ -458,146 +258,11 @@ export default function LabTestDashboard() {
     onOpen();
   };
 
-  const getNonRedundantTests = (patient) => {
-    if (!patient || !patient.lab_tests) return [];
+  const getNonRedundantTests = (patient) =>
+    getNonRedundantLabTests(patient, configTests);
 
-    // Get all group tests prescribed
-    const prescribedGroupConfigs = [];
-    patient.lab_tests.forEach((lt) => {
-      const subCfg = configTests.find(
-        (ct) =>
-          ct.test_name.toLowerCase() === lt.lab_test.toLowerCase() ||
-          ct.test_id === lt.lab_test
-      );
-      if (subCfg && (subCfg.sub_tests || subCfg.test_id.toLowerCase().startsWith("group"))) {
-        prescribedGroupConfigs.push(subCfg);
-      }
-    });
-
-    const coveredNames = new Set();
-    prescribedGroupConfigs.forEach((gCfg) => {
-      if (gCfg.sub_tests) {
-        gCfg.sub_tests.forEach((st) => {
-          coveredNames.add(st.name.toLowerCase());
-          const subCfg = configTests.find(
-            (ct) => ct.test_name.toLowerCase() === st.name.toLowerCase()
-          );
-          const refRange = subCfg?.reference_range || st.reference_range || "";
-          if (refRange.includes(",")) {
-            const refs = refRange.split(",").map((s) => s.trim());
-            refs.forEach((ref) => {
-              const label = ref.split(":")[0];
-              coveredNames.add(label.toLowerCase());
-            });
-          }
-        });
-      } else {
-        const legacyNames = parseSubTestNames(gCfg.test_name);
-        legacyNames.forEach((ln) => {
-          coveredNames.add(ln.toLowerCase());
-          const sub = configTests.find(
-            (ct) => ct.test_name.toLowerCase() === ln.toLowerCase()
-          );
-          if (sub && sub.reference_range?.includes(",")) {
-            const refs = sub.reference_range.split(",").map((s) => s.trim());
-            refs.forEach((ref) => {
-              const label = ref.split(":")[0];
-              coveredNames.add(label.toLowerCase());
-            });
-          }
-        });
-      }
-    });
-
-    return patient.lab_tests.filter((lt) => {
-      const subCfg = configTests.find(
-        (ct) =>
-          ct.test_name.toLowerCase() === lt.lab_test.toLowerCase() ||
-          ct.test_id === lt.lab_test
-      );
-      const isGroup = subCfg && (subCfg.sub_tests || subCfg.test_id.toLowerCase().startsWith("group"));
-      if (isGroup) return true;
-      return !coveredNames.has(lt.lab_test.toLowerCase());
-    });
-  };
-
-  const isPatientLabComplete = (patient) => {
-    if (!patient || !patient.lab_tests) return false;
-    const draft = patient.lab_results_draft || {};
-    const uploadedReports = patient.lab_reports || [];
-    const deduplicatedTests = getNonRedundantTests(patient);
-    if (deduplicatedTests.length === 0) return false;
-
-    for (const lt of deduplicatedTests) {
-      const testName = lt.lab_test;
-      const hasFile = uploadedReports.some(r => r.test_name && r.test_name.toLowerCase() === testName.toLowerCase() && r.s3_key);
-      if (hasFile) continue;
-
-      const cfg = configTests.find(ct => ct.test_name.toLowerCase() === testName.toLowerCase() || ct.test_id === testName);
-      if (!cfg) {
-        if (!draft[testName] || !draft[testName].value || !draft[testName].value.trim()) {
-          return false;
-        }
-        continue;
-      }
-
-      if (cfg.sub_tests) {
-        for (const st of cfg.sub_tests) {
-          const subCfg = configTests.find(ct => ct.test_name.toLowerCase() === st.name.toLowerCase());
-          const refRange = subCfg?.reference_range || st.reference_range || "";
-          if (refRange.includes(",")) {
-            const refs = refRange.split(",").map(s => s.trim());
-            for (const r of refs) {
-              const label = r.split(":")[0];
-              const draftKey = `${st.name} - ${label}`;
-              const val = (draft[draftKey]?.value || draft[label]?.value || "").trim();
-              if (!val) {
-                return false;
-              }
-            }
-          } else {
-            if (!draft[st.name] || !draft[st.name].value || !draft[st.name].value.trim()) {
-              return false;
-            }
-          }
-        }
-      } else if (cfg.test_id.toLowerCase().startsWith("group")) {
-        const legacyNames = parseSubTestNames(cfg.test_name);
-        for (const ln of legacyNames) {
-          const sub = configTests.find(ct => ct.test_name.toLowerCase() === ln.toLowerCase());
-          const refRange = sub?.reference_range || "";
-          if (refRange.includes(",")) {
-            const refs = refRange.split(",").map(s => s.trim());
-            for (const r of refs) {
-              const label = r.split(":")[0];
-              const draftKey = `${ln} - ${label}`;
-              const val = (draft[draftKey]?.value || draft[label]?.value || "").trim();
-              if (!val) {
-                return false;
-              }
-            }
-          } else {
-            if (!draft[ln] || !draft[ln].value || !draft[ln].value.trim()) {
-              return false;
-            }
-          }
-        }
-      } else if (cfg.reference_range && cfg.reference_range.includes(",")) {
-        const refs = cfg.reference_range.split(",").map(s => s.trim());
-        for (const r of refs) {
-          const label = r.split(":")[0];
-          if (!draft[label] || !draft[label].value || !draft[label].value.trim()) {
-            return false;
-          }
-        }
-      } else {
-        if (!draft[testName] || !draft[testName].value || !draft[testName].value.trim()) {
-          return false;
-        }
-      }
-    }
-    return true;
-  };
+  const isPatientLabComplete = (patient) =>
+    checkPatientLabComplete(patient, configTests);
 
   const handleCompleteLabTestClick = async (patient) => {
     if (!configTests.length) await fetchConfigTests();
@@ -956,177 +621,14 @@ export default function LabTestDashboard() {
     }
   };
 
-  const isIndividualTestComplete = (test, patient) => {
-    if (!test || !patient) return false;
-    const hasFile = patient.lab_reports?.some(
-      r => r.test_name && r.test_name.toLowerCase() === test.lab_test.toLowerCase() && r.s3_key
-    );
-    if (hasFile) return true;
+  const isIndividualTestComplete = (test, patient) =>
+    isLabTestComplete(test, patient, configTests);
 
-    const draft = patient.lab_results_draft || {};
-    const testName = test.lab_test;
-    const cfg = configTests.find(ct => ct.test_name.toLowerCase() === testName.toLowerCase() || ct.test_id === testName);
-    if (!cfg) {
-      return !!(draft[testName] && draft[testName].value && draft[testName].value.trim());
-    }
+  const hasDraftValues = (testName, patient) =>
+    hasLabDraftValues(testName, patient, configTests);
 
-    if (cfg.sub_tests) {
-      for (const st of cfg.sub_tests) {
-        const subCfg = configTests.find(ct => ct.test_name.toLowerCase() === st.name.toLowerCase());
-        const refRange = subCfg?.reference_range || st.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            const label = r.split(":")[0];
-            const draftKey = `${st.name} - ${label}`;
-            const val = (draft[draftKey]?.value || draft[label]?.value || "").trim();
-            if (!val) return false;
-          }
-        } else {
-          if (!draft[st.name] || !draft[st.name].value || !draft[st.name].value.trim()) return false;
-        }
-      }
-      return true;
-    } else if (cfg.test_id.toLowerCase().startsWith("group")) {
-      const legacyNames = parseSubTestNames(cfg.test_name);
-      for (const ln of legacyNames) {
-        const sub = configTests.find(ct => ct.test_name.toLowerCase() === ln.toLowerCase());
-        const refRange = sub?.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            const label = r.split(":")[0];
-            const draftKey = `${ln} - ${label}`;
-            const val = (draft[draftKey]?.value || draft[label]?.value || "").trim();
-            if (!val) return false;
-          }
-        } else {
-          if (!draft[ln] || !draft[ln].value || !draft[ln].value.trim()) return false;
-        }
-      }
-      return true;
-    } else if (cfg.reference_range && cfg.reference_range.includes(",")) {
-      const refs = cfg.reference_range.split(",").map(s => s.trim());
-      for (const r of refs) {
-        const label = r.split(":")[0];
-        if (!draft[label] || !draft[label].value || !draft[label].value.trim()) return false;
-      }
-      return true;
-    } else {
-      return !!(draft[testName] && draft[testName].value && draft[testName].value.trim());
-    }
-  };
-
-  const hasDraftValues = (testName, patient) => {
-    if (!patient || !patient.lab_results_draft) return false;
-    const draft = patient.lab_results_draft;
-    const cfg = configTests.find(ct => ct.test_name.toLowerCase() === testName.toLowerCase() || ct.test_id === testName);
-    if (!cfg) {
-      return !!(draft[testName] && draft[testName].value && draft[testName].value.trim());
-    }
-    if (cfg.sub_tests) {
-      for (const st of cfg.sub_tests) {
-        const subCfg = configTests.find(ct => ct.test_name.toLowerCase() === st.name.toLowerCase());
-        const refRange = subCfg?.reference_range || st.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            const label = r.split(":")[0];
-            if (draft[label] && draft[label].value && draft[label].value.trim()) return true;
-          }
-        } else {
-          if (draft[st.name] && draft[st.name].value && draft[st.name].value.trim()) return true;
-        }
-      }
-    } else if (cfg.test_id.toLowerCase().startsWith("group")) {
-      const legacyNames = parseSubTestNames(cfg.test_name);
-      for (const ln of legacyNames) {
-        const sub = configTests.find(ct => ct.test_name.toLowerCase() === ln.toLowerCase());
-        const refRange = sub?.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            const label = r.split(":")[0];
-            if (draft[label] && draft[label].value && draft[label].value.trim()) return true;
-          }
-        } else {
-          if (draft[ln] && draft[ln].value && draft[ln].value.trim()) return true;
-        }
-      }
-    } else if (cfg.reference_range && cfg.reference_range.includes(",")) {
-      const refs = cfg.reference_range.split(",").map(s => s.trim());
-      for (const r of refs) {
-        const label = r.split(":")[0];
-        if (draft[label] && draft[label].value && draft[label].value.trim()) return true;
-      }
-    } else {
-      if (draft[testName] && draft[testName].value && draft[testName].value.trim()) return true;
-    }
-    return false;
-  };
-
-  const getTestDraftStatus = (testName, patient) => {
-    if (!patient || !patient.lab_results_draft) return "pending";
-    const draft = patient.lab_results_draft;
-
-    const cfg = configTests.find(ct => ct.test_name.toLowerCase() === testName.toLowerCase() || ct.test_id === testName);
-    if (!cfg) {
-      const val = draft[testName]?.value;
-      return val && val.trim() ? "completed" : "pending";
-    }
-
-    let totalFields = 0;
-    let filledFields = 0;
-
-    const checkField = (fieldName, prefix = null) => {
-      totalFields++;
-      const draftKey = prefix ? `${prefix} - ${fieldName}` : fieldName;
-      const val = (draft[draftKey]?.value || draft[fieldName]?.value || "").trim();
-      if (val) {
-        filledFields++;
-      }
-    };
-
-    if (cfg.sub_tests) {
-      for (const st of cfg.sub_tests) {
-        const subCfg = configTests.find(ct => ct.test_name.toLowerCase() === st.name.toLowerCase());
-        const refRange = subCfg?.reference_range || st.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            checkField(r.split(":")[0], st.name);
-          }
-        } else {
-          checkField(st.name);
-        }
-      }
-    } else if (cfg.test_id.toLowerCase().startsWith("group")) {
-      const legacyNames = parseSubTestNames(cfg.test_name);
-      for (const ln of legacyNames) {
-        const sub = configTests.find(ct => ct.test_name.toLowerCase() === ln.toLowerCase());
-        const refRange = sub?.reference_range || "";
-        if (refRange.includes(",")) {
-          const refs = refRange.split(",").map(s => s.trim());
-          for (const r of refs) {
-            checkField(r.split(":")[0], ln);
-          }
-        } else {
-          checkField(ln);
-        }
-      }
-    } else if (cfg.reference_range && cfg.reference_range.includes(",")) {
-      const refs = cfg.reference_range.split(",").map(s => s.trim());
-      for (const r of refs) {
-        checkField(r.split(":")[0]);
-      }
-    } else {
-      checkField(testName);
-    }
-
-    if (filledFields === 0) return "pending";
-    if (filledFields === totalFields) return "completed";
-    return "partial";
-  };
+  const getTestDraftStatus = (testName, patient) =>
+    getLabTestDraftStatus(testName, patient, configTests);
 
   // CHANGE HANDLERS
   const handleIndividualResultChange = (i, val) => {
@@ -1155,80 +657,6 @@ export default function LabTestDashboard() {
       arr[i] = { ...arr[i], multiResults: newMultiResults };
       return arr;
     });
-  };
-
-  // SUBMIT & PRINT
-  const submitResults = async () => {
-    if (!selectedPatient || !tests.length) {
-      toast({
-        title: "No test data",
-        description: "Please select a patient and enter results first.",
-        status: "warning",
-      });
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        `${BASE_URL}/lab/save_report`,
-        {
-          institute_id: selectedPatient.institute_id,
-          visit_id: selectedPatient.visit_id,
-          test_name: tests[0].lab_test,
-          results: tests.reduce((acc, t) => {
-            if (t.type === "individual") {
-              acc[t.lab_test] = {
-                value: t.result || "",
-                reference_range: t.reference_range || "N/A",
-                units: t.units || "N/A"
-              };
-            } else if (t.type === "group") {
-              t.subTestNames.forEach((n, idx) => {
-                const det = t.subTestDetails[idx] || {};
-                if (!det.isHeader) {
-                  acc[n] = {
-                    value: t.subResults[idx] || "",
-                    reference_range: det.reference_range || "N/A",
-                    units: det.units || "N/A"
-                  };
-                }
-              });
-            } else if (t.type === "multi") {
-              t.reference_ranges.forEach((r, idx) => {
-                const label = r.split(":")[0];
-                acc[label] = {
-                  value: t.multiResults[idx] || "",
-                  reference_range: r,
-                  units: t.unitsArray[idx] || "N/A"
-                };
-              });
-            }
-            return acc;
-          }, {}),
-          remarks: "",
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      toast({
-        title: "Draft saved successfully",
-        description: `${toTitleCase(selectedPatient.name)}'s lab report draft has been saved.`,
-        status: "success",
-      });
-
-      localStorage.setItem("refreshReports", "true");
-
-      onClose();
-      fetchPatients();
-    } catch (e) {
-      console.error("Error saving report:", e);
-      toast({
-        title: "Error saving report",
-        description: e.message,
-        status: "error",
-      });
-    }
   };
 
   const handleSaveDraft = async () => {
@@ -1417,18 +845,6 @@ export default function LabTestDashboard() {
         position="relative"
       >
         <HStack spacing="4" position="absolute" right="4">
-          <IconButton
-            icon={<FiBell />}
-            aria-label="Notifications"
-            variant="ghost"
-            size="sm"
-          />
-          <IconButton
-            icon={<FiMail />}
-            aria-label="Messages"
-            variant="ghost"
-            size="sm"
-          />
           <Menu>
             <MenuButton
               as={Button}
@@ -1438,12 +854,6 @@ export default function LabTestDashboard() {
               <Text fontWeight="medium">Welcome, {toTitleCase(username)}</Text>
             </MenuButton>
             <MenuList>
-              <MenuItem
-                icon={<FiUser />}
-                onClick={() => alert("Profile clicked!")}
-              >
-                Profile
-              </MenuItem>
               <MenuItem
                 icon={<FiBookOpen />}
                 onClick={() => window.open("/guides/lab-staff.html", "_blank", "noopener,noreferrer")}
@@ -1995,7 +1405,6 @@ export default function LabTestDashboard() {
                     let badgeColor = "orange.700";
                     let badgeBorder = "orange.300";
                     let badgeDot = "#ED8936";
-                    let badgeIcon = "⏳";
                     let cardBorderLeft = "4px solid #ED8936";
 
                     if (isCompleted) {
@@ -2004,7 +1413,6 @@ export default function LabTestDashboard() {
                       badgeColor = "green.700";
                       badgeBorder = "green.300";
                       badgeDot = "#38A169";
-                      badgeIcon = "✅";
                       cardBorderLeft = "4px solid #38A169";
                     } else if (draftStatus === "completed") {
                       badgeText = "Manually Filled";
@@ -2012,7 +1420,6 @@ export default function LabTestDashboard() {
                       badgeColor = "blue.700";
                       badgeBorder = "blue.300";
                       badgeDot = "#3182CE";
-                      badgeIcon = "✍️";
                       cardBorderLeft = "4px solid #3182CE";
                     } else if (draftStatus === "partial") {
                       badgeText = "Partially Filled";
@@ -2020,7 +1427,6 @@ export default function LabTestDashboard() {
                       badgeColor = "yellow.800";
                       badgeBorder = "yellow.400";
                       badgeDot = "#D69E2E";
-                      badgeIcon = "⚠️";
                       cardBorderLeft = "4px solid #D69E2E";
                     }
 

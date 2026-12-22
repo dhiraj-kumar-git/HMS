@@ -6,7 +6,6 @@
     "@chakra-ui/react": "^2.10.2",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
-    "@tailwindcss/vite": "^4.1.13",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",
@@ -17,15 +16,12 @@
     "http-proxy-middleware": "^2.0.6",
     "jspdf": "^3.0.3",
     "jspdf-autotable": "^5.0.8",
-    "multiselect-react-dropdown": "^2.0.25",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-icons": "^5.5.0",
-    "react-pro-sidebar": "^0.7.1",
     "react-router-dom": "^7.3.0",
     "react-scripts": "5.0.1",
     "recharts": "^2.15.2",
-    "tailwindcss": "^4.1.13",
     "web-vitals": "^2.1.4"
   },
   "scripts": {

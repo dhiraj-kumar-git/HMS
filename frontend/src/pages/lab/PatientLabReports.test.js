@@ -363,7 +363,7 @@ describe('PatientLabReports Component', () => {
     });
 
     const refreshBtn = screen.getByRole('button', { name: /Refresh/i });
-    axios.get.mockImplementationOnce((url) => Promise.resolve({ data: [] }));
+    axios.get.mockImplementationOnce(() => Promise.resolve({ data: [] }));
 
     await act(async () => {
       fireEvent.click(refreshBtn);

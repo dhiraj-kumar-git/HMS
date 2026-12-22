@@ -63,114 +63,87 @@ def get_bill_history_stats(start_date=None, end_date=None):
 
 # Authenticate user and return role if valid
 
-def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None, selected_medicines=None):
-    patient = patients.find_one({"institute_id": institute_id})
-    if not patient:
-        return {"success": False, "error": "Patient not found"}
-        
+def _resolve_sponsor_info(patient):
+    """Return (patient_type, is_faculty_eligible, sponsor_name, sponsor_psrn, relation)."""
     p_type = patient.get("patient_type", "Student")
-    is_faculty_eligible = p_type in ["Faculty", "Staff", "Dependant"]
-    
-    sponsor_name = None
-    sponsor_psrn = None
-    relation = "Student"
-    
-    if is_faculty_eligible:
-        relation = patient.get("relation", "Self")
-        if p_type == "Dependant":
-            sponsor_psrn = patient.get("primary_psrn_id")
-            if sponsor_psrn:
-                sponsor_doc = patients.find_one({"institute_id": sponsor_psrn})
-                sponsor_name = sponsor_doc.get("name") if sponsor_doc else None
-        else:
-            sponsor_psrn = patient.get("institute_id")
-            sponsor_name = patient.get("name")
-            relation = "Self"
+    is_faculty_eligible = p_type in ("Faculty", "Staff", "Dependant")
+    if not is_faculty_eligible:
+        return p_type, False, None, None, "Student"
 
-    # Compute totals for snapshot
-    config_list = load_lab_tests_from_config()
+    if p_type == "Dependant":
+        sponsor_psrn = patient.get("primary_psrn_id")
+        sponsor_name = None
+        if sponsor_psrn:
+            sponsor_doc = patients.find_one({"institute_id": sponsor_psrn})
+            sponsor_name = sponsor_doc.get("name") if sponsor_doc else None
+        return p_type, True, sponsor_name, sponsor_psrn, patient.get("relation", "Self")
+
+    return p_type, True, patient.get("name"), patient.get("institute_id"), "Self"
+
+
+def _build_lab_bill_items(lab_tests, selected_labs, config_list):
+    """Build billed line items and selected test entries for prescribed lab tests."""
     billed_items = []
-    
-    # Fetch specific visit to extract lab_tests and prescriptions
-    if visit_id:
-        visit = visits.find_one({"visit_id": visit_id})
-    else:
-        visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
-    
-    # Guard against double payment (e.g. double-click or two cashiers) creating duplicate bills
-    if visit and visit.get("invoice_no"):
-        return {"success": False, "error": "Bill already paid for this visit"}
-
-    visit_doc = visit or {}
-    doctor_name = visit_doc.get("doctor_name", visit_doc.get("doctor_username", ""))
-    lab_tests = visit_doc.get("lab_tests", [])
-    medicines = visit_doc.get("prescriptions", [])
-
-    if selected_labs is None:
-        selected_labs = list(range(len(lab_tests)))
-    if selected_medicines is None:
-        selected_medicines = list(range(len(medicines)))
-        
     final_lab_tests = []
-    
     for i, t in enumerate(lab_tests):
-        if i in selected_labs:
-            test_name = t.get("lab_test", "")
-            gross = get_test_price(test_name, config_list)
-            discPerc = 50
-            discAmt = gross * discPerc / 100
-            amt = gross - discAmt
-            
-            billed_items.append({
-                "type": "lab_test",
-                "name": test_name,
-                "gross": gross,
-                "discount": discPerc,
-                "discount_amount": round(discAmt, 2),
-                "cgst": 0.00,
-                "sgst": 0.00,
-                "amount": round(amt, 2),
-                "item_total": round(amt, 2)
-            })
-            final_lab_tests.append(t)
-        
-    final_medicines = []
+        if i not in selected_labs:
+            continue
+        test_name = t.get("lab_test", "")
+        gross = get_test_price(test_name, config_list)
+        disc_perc = 50
+        disc_amt = gross * disc_perc / 100
+        amt = gross - disc_amt
+        billed_items.append({
+            "type": "lab_test",
+            "name": test_name,
+            "gross": gross,
+            "discount": disc_perc,
+            "discount_amount": round(disc_amt, 2),
+            "cgst": 0.00,
+            "sgst": 0.00,
+            "amount": round(amt, 2),
+            "item_total": round(amt, 2),
+        })
+        final_lab_tests.append(t)
+    return billed_items, final_lab_tests
+
+
+def _build_medicine_bill_items(medicines, selected_medicines, fallback_visit_id):
+    """Build billed line items and normalized medicine dicts for prescribed medicines."""
     from app.database.patients import get_stable_medicine_details
-    
-    for idx, item in enumerate(selected_medicines):
+
+    billed_items = []
+    final_medicines = []
+    for item in selected_medicines:
         if isinstance(item, dict):
             m_dict = dict(item)
         else:
-            # item is an index
             idx_val = int(item)
-            if idx_val < len(medicines):
-                p = medicines[idx_val]
-                m_dict = dict(p) if isinstance(p, dict) else {"drug": p}
-            else:
+            if idx_val >= len(medicines):
                 continue
-                
+            p = medicines[idx_val]
+            m_dict = dict(p) if isinstance(p, dict) else {"drug": p}
+
         med_name = m_dict.get("drug") or m_dict.get("note") or ""
         qty_str = m_dict.get("quantity") or "1"
         try:
             quantity = float(qty_str) if qty_str else 1.0
         except ValueError:
             quantity = 1.0
-            
+
         rate = m_dict.get("sale_rate")
         gst_rate = m_dict.get("gst_rate")
         batch = m_dict.get("batch_number")
         expiry = m_dict.get("expiry_date")
-        
         if rate is None or gst_rate is None or batch is None or expiry is None:
-            # Lookup or fallback
-            rate, gst_rate, batch, expiry = get_stable_medicine_details(visit_id or (visit.get("visit_id") if visit else None), med_name)
-            
+            rate, gst_rate, batch, expiry = get_stable_medicine_details(fallback_visit_id, med_name)
+
         gross = rate * quantity
         gst_amount = gross * (gst_rate / 100.0)
         cgst = gst_amount / 2.0
         sgst = gst_amount / 2.0
         item_total = gross + gst_amount
-        
+
         billed_items.append({
             "type": "medicine",
             "name": med_name,
@@ -184,140 +157,125 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
             "amount": round(gross, 2),
             "item_total": round(item_total, 2),
             "batch": batch,
-            "expiry": expiry
+            "expiry": expiry,
         })
-        m_dict["quantity"] = quantity
-        m_dict["sale_rate"] = rate
-        m_dict["gst_rate"] = gst_rate
-        m_dict["batch_number"] = batch
-        m_dict["expiry_date"] = expiry
+        m_dict.update(quantity=quantity, sale_rate=rate, gst_rate=gst_rate, batch_number=batch, expiry_date=expiry)
         final_medicines.append(m_dict)
-            
+    return billed_items, final_medicines
+
+
+def _build_bill_document(patient, items, category, invoice_no, now, sponsor_info, payment_mode, doctor_name):
+    """Create a single bill document with rounding and reimbursement calculation."""
+    p_type, is_faculty_eligible, sponsor_name, sponsor_psrn, relation = sponsor_info
+    total_unrounded = sum(item["item_total"] for item in items)
+    total_rounded = round(total_unrounded)
+    round_off = round(total_rounded - total_unrounded, 2)
+    if is_faculty_eligible:
+        reimbursed = round(total_unrounded * 0.90, 2)
+        self_paid = round(total_rounded - reimbursed, 2)
+    else:
+        reimbursed = 0.00
+        self_paid = float(total_rounded)
+
+    return {
+        "invoice_no": invoice_no,
+        "payment_date": now,
+        "institute_id": patient.get("institute_id"),
+        "patient_name": patient.get("name"),
+        "patient_type": p_type,
+        "age": patient.get("date_of_birth"),
+        "gender": patient.get("gender"),
+        "items": items,
+        "unrounded_total": round(total_unrounded, 2),
+        "round_off": round_off,
+        "total_amount": total_rounded,
+        "reimbursed_amount": reimbursed,
+        "self_paid_amount": self_paid,
+        "sponsor_name": sponsor_name,
+        "sponsor_psrn": sponsor_psrn,
+        "relation": relation,
+        "payment_mode": payment_mode,
+        "doctor_name": doctor_name,
+        "bill_category": category,
+    }
+
+
+def _insert_bills_with_retry(bill_docs_to_insert, now, today_start, initial_count):
+    """Insert bill documents with retry if concurrent payments collide on invoice_no."""
+    date_part = now.strftime('%Y%m%d')
+    count = initial_count
+    for attempt in range(10):
+        for i, doc in enumerate(bill_docs_to_insert):
+            doc["invoice_no"] = f"INV-{date_part}-{(count + i + 1):04d}"
+        invoice_no = ", ".join(d["invoice_no"] for d in bill_docs_to_insert)
+        inserted = []
+        try:
+            for doc in bill_docs_to_insert:
+                bills.insert_one(doc)
+                inserted.append(doc["invoice_no"])
+            return invoice_no
+        except DuplicateKeyError:
+            for inv_no in inserted:
+                bills.delete_one({"invoice_no": inv_no})
+            for doc in bill_docs_to_insert:
+                doc.pop("_id", None)
+            if attempt == 9:
+                raise RuntimeError("Could not allocate a unique invoice number")
+            count = bills.count_documents({"payment_date": {"$gte": today_start}}) + attempt + 1
+    raise RuntimeError("Could not allocate a unique invoice number")
+
+
+def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None, selected_medicines=None):
+    patient = patients.find_one({"institute_id": institute_id})
+    if not patient:
+        return {"success": False, "error": "Patient not found"}
+
+    sponsor_info = _resolve_sponsor_info(patient)
+    config_list = load_lab_tests_from_config()
+
+    visit = visits.find_one({"visit_id": visit_id}) if visit_id else visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
+
+    # Guard against double payment (e.g. double-click or two cashiers) creating duplicate bills
+    if visit and visit.get("invoice_no"):
+        return {"success": False, "error": "Bill already paid for this visit"}
+
+    visit_doc = visit or {}
+    doctor_name = visit_doc.get("doctor_name", visit_doc.get("doctor_username", ""))
+    lab_tests = visit_doc.get("lab_tests", [])
+    medicines = visit_doc.get("prescriptions", [])
+
+    if selected_labs is None:
+        selected_labs = list(range(len(lab_tests)))
+    if selected_medicines is None:
+        selected_medicines = list(range(len(medicines)))
+
+    lab_items, final_lab_tests = _build_lab_bill_items(lab_tests, selected_labs, config_list)
+    med_items, final_medicines = _build_medicine_bill_items(
+        medicines, selected_medicines, visit_id or (visit.get("visit_id") if visit else None)
+    )
+
     now = datetime.now(timezone.utc)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    
-    # Filter items by type
-    med_items = [item for item in billed_items if item["type"] == "medicine"]
-    lab_items = [item for item in billed_items if item["type"] == "lab_test"]
-    
     count = bills.count_documents({"payment_date": {"$gte": today_start}})
-    
+
     bill_docs_to_insert = []
-    invoice_no = ""
-    total_rounded = 0
-    
-    if len(med_items) > 0 and len(lab_items) > 0:
-        # Scenario 3: Both Medicines and Labs -> Generate 2 distinct bills
-        invoice_no_med = f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}"
-        invoice_no_lab = f"INV-{now.strftime('%Y%m%d')}-{(count + 2):04d}"
-        invoice_no = f"{invoice_no_med}, {invoice_no_lab}"
-        
-        # Med Bill
-        med_unrounded = sum(item["item_total"] for item in med_items)
-        med_rounded = round(med_unrounded)
-        med_round_off = round(med_rounded - med_unrounded, 2)
-        if is_faculty_eligible:
-            med_reimbursed = round(med_unrounded * 0.90, 2)
-            med_self_paid = round(med_rounded - med_reimbursed, 2)
-        else:
-            med_reimbursed = 0.00
-            med_self_paid = float(med_rounded)
-            
-        bill_doc_med = {
-            "invoice_no": invoice_no_med,
-            "payment_date": now,
-            "institute_id": patient.get("institute_id"),
-            "patient_name": patient.get("name"),
-            "patient_type": p_type,
-            "age": patient.get("date_of_birth"),
-            "gender": patient.get("gender"),
-            "items": med_items,
-            "unrounded_total": round(med_unrounded, 2),
-            "round_off": med_round_off,
-            "total_amount": med_rounded,
-            "reimbursed_amount": med_reimbursed,
-            "self_paid_amount": med_self_paid,
-            "sponsor_name": sponsor_name,
-            "sponsor_psrn": sponsor_psrn,
-            "relation": relation,
-            "payment_mode": payment_mode,
-            "doctor_name": doctor_name,
-            "bill_category": "medicine"
-        }
-        bill_docs_to_insert.append(bill_doc_med)
-        
-        # Lab Bill
-        lab_unrounded = sum(item["item_total"] for item in lab_items)
-        lab_rounded = round(lab_unrounded)
-        lab_round_off = round(lab_rounded - lab_unrounded, 2)
-        if is_faculty_eligible:
-            lab_reimbursed = round(lab_unrounded * 0.90, 2)
-            lab_self_paid = round(lab_rounded - lab_reimbursed, 2)
-        else:
-            lab_reimbursed = 0.00
-            lab_self_paid = float(lab_rounded)
-            
-        bill_doc_lab = {
-            "invoice_no": invoice_no_lab,
-            "payment_date": now,
-            "institute_id": patient.get("institute_id"),
-            "patient_name": patient.get("name"),
-            "patient_type": p_type,
-            "age": patient.get("date_of_birth"),
-            "gender": patient.get("gender"),
-            "items": lab_items,
-            "unrounded_total": round(lab_unrounded, 2),
-            "round_off": lab_round_off,
-            "total_amount": lab_rounded,
-            "reimbursed_amount": lab_reimbursed,
-            "self_paid_amount": lab_self_paid,
-            "sponsor_name": sponsor_name,
-            "sponsor_psrn": sponsor_psrn,
-            "relation": relation,
-            "payment_mode": payment_mode,
-            "doctor_name": doctor_name,
-            "bill_category": "lab_test"
-        }
-        bill_docs_to_insert.append(bill_doc_lab)
-        total_rounded = med_rounded + lab_rounded
-        
+    if med_items and lab_items:
+        bill_docs_to_insert.append(_build_bill_document(
+            patient, med_items, "medicine", f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            now, sponsor_info, payment_mode, doctor_name,
+        ))
+        bill_docs_to_insert.append(_build_bill_document(
+            patient, lab_items, "lab_test", f"INV-{now.strftime('%Y%m%d')}-{(count + 2):04d}",
+            now, sponsor_info, payment_mode, doctor_name,
+        ))
     else:
-        # Scenario 1 & 2: Medicines only or Labs only -> Single bill
-        invoice_no = f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}"
-        total_unrounded = sum(item["item_total"] for item in billed_items)
-        total_rounded = round(total_unrounded)
-        round_off = round(total_rounded - total_unrounded, 2)
-        if is_faculty_eligible:
-            reimbursed = round(total_unrounded * 0.90, 2)
-            self_paid = round(total_rounded - reimbursed, 2)
-        else:
-            reimbursed = 0.00
-            self_paid = float(total_rounded)
-            
-        bill_category = "medicine" if len(med_items) > 0 else "lab_test"
-        bill_doc = {
-            "invoice_no": invoice_no,
-            "payment_date": now,
-            "institute_id": patient.get("institute_id"),
-            "patient_name": patient.get("name"),
-            "patient_type": p_type,
-            "age": patient.get("date_of_birth"),
-            "gender": patient.get("gender"),
-            "items": billed_items,
-            "unrounded_total": round(total_unrounded, 2),
-            "round_off": round_off,
-            "total_amount": total_rounded,
-            "reimbursed_amount": reimbursed,
-            "self_paid_amount": self_paid,
-            "sponsor_name": sponsor_name,
-            "sponsor_psrn": sponsor_psrn,
-            "relation": relation,
-            "payment_mode": payment_mode,
-            "doctor_name": doctor_name,
-            "bill_category": bill_category
-        }
-        bill_docs_to_insert.append(bill_doc)
-        total_rounded = total_rounded
+        category = "medicine" if med_items else "lab_test"
+        bill_docs_to_insert.append(_build_bill_document(
+            patient, med_items or lab_items, category, f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            now, sponsor_info, payment_mode, doctor_name,
+        ))
+
+    total_rounded = sum(doc["total_amount"] for doc in bill_docs_to_insert)
 
     # Atomically claim the visit so two simultaneous payments cannot both proceed
     claimed_visit_id = None
@@ -331,41 +289,18 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
         claimed_visit_id = visit["visit_id"]
 
     try:
-        # Insert bills. Invoice numbers derive from a count, so concurrent payments can collide;
-        # the unique index on invoice_no rejects the duplicate and we retry with a fresh count.
-        date_part = now.strftime('%Y%m%d')
-        for attempt in range(10):
-            for i, doc in enumerate(bill_docs_to_insert):
-                doc["invoice_no"] = f"INV-{date_part}-{(count + i + 1):04d}"
-            invoice_no = ", ".join(d["invoice_no"] for d in bill_docs_to_insert)
-            inserted = []
-            try:
-                for doc in bill_docs_to_insert:
-                    bills.insert_one(doc)
-                    inserted.append(doc["invoice_no"])
-                break
-            except DuplicateKeyError:
-                for inv_no in inserted:
-                    bills.delete_one({"invoice_no": inv_no})
-                for doc in bill_docs_to_insert:
-                    doc.pop("_id", None)
-                if attempt == 9:
-                    raise RuntimeError("Could not allocate a unique invoice number")
-                count = bills.count_documents({"payment_date": {"$gte": today_start}}) + attempt + 1
+        invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now, today_start, count)
 
         has_labs = len(final_lab_tests) > 0
         current_workflow = patient.get("workflow_status", "active")
-    
         if current_workflow == "consultation":
-            # Doctor still hasn't clicked "Complete", stay in consultation
             new_workflow = "consultation"
         else:
-            # Doctor is done, or it was active. Move to next logical step.
             new_workflow = "lab test pending" if has_labs else "completed"
-    
+
         lab_status = "pending" if has_labs else patient.get("lab_status", "none")
 
-        result = patients.update_one(
+        patients.update_one(
             {"institute_id": institute_id},
             {"$set": {
                 "bill_status": "paid",
@@ -377,7 +312,7 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
                 "prescriptions": final_medicines
             }}
         )
-    
+
         if visit:
             visits.update_one(
                 {"visit_id": visit["visit_id"]},
@@ -432,26 +367,6 @@ def cancel_bill(institute_id, visit_id=None):
 
     return {"success": True}
 
-# def add_lab_test(psr_no, lab_test, doctor_username):
-#     # Define reference ranges based on test type
-#     reference_ranges = {
-#         "Blood Sugar": "70-100 mg/dL (Fasting)",
-#         "Hemoglobin": "13.5-17.5 g/dL",
-#         "Cholesterol": "<200 mg/dL"
-#     }
-    
-#     test_with_range = {
-#         "test_name": lab_test,
-#         "reference_range": reference_ranges.get(lab_test, "N/A"),
-#         "ordered_by": doctor_username,
-#         "result": ""
-#     }
-    
-#     result = patients.update_one(
-#         {"psr_no": psr_no},
-#         {"$push": {"lab_tests": test_with_range}}
-#     )
-#     return result.modified_count > 0
 # ---- INVENTORY MANAGEMENT FUNCTIONS ----
 
 # Generate a unique medicine ID (e.g., MED0001)

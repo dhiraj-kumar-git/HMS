@@ -1,20 +1,20 @@
-from flask import Blueprint, request, jsonify, send_from_directory, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-import database
 import base64
-import time
-from tempfile import NamedTemporaryFile
-from database import load_lab_tests_from_config
+import json
+import logging
 import os
 import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import time
 from email.mime.application import MIMEApplication
-import uuid
-from datetime import datetime
-import pandas as pd
-import json
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from tempfile import NamedTemporaryFile
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt
+import database
+from database import load_lab_tests_from_config
 from app.s3_client import s3, BUCKET
+
+logger = logging.getLogger(__name__)
 SMTP_SERVER = 'smtp.gmail.com'
 SMTP_PORT = 587
 EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
@@ -128,10 +128,10 @@ def send_email(recipient_email, subject, body, attachment_path=None):
             server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
             server.sendmail(EMAIL_ADDRESS, recipient_email, msg.as_string())
 
-        print("Email sent successfully!")
+        logger.info("Email sent successfully!")
 
     except Exception as e:
-        print(f"Error sending mail: {e}")
+        logger.error("Error sending mail: %s", e)
         raise e
 
 @lab_bp.route('/lab/send_email', methods=['POST'])
@@ -139,7 +139,6 @@ def send_email(recipient_email, subject, body, attachment_path=None):
 def lab_send_email():
     try:
         data = request.get_json()
-        print("Incoming email JSON:", data)
         recipient_email = data.get("recipient_email")
         subject = data.get("subject")
         body = data.get("body")
@@ -166,7 +165,7 @@ def lab_send_email():
         return jsonify({"message": "Email sent successfully"}), 200
 
     except Exception as e:
-        print(f"Error in sending lab report email: {e}")
+        logger.error("Error in sending lab report email: %s", e)
         return jsonify({"error": str(e)}), 500
 
 # Get patients with Paid bills and Active status
@@ -179,25 +178,6 @@ def get_lab_patients():
 
     patients_list = database.get_lab_patients()
     return jsonify(patients_list), 200
-
-# Submit lab test results
-@lab_bp.route('/lab/submit_results', methods=['POST'])
-@jwt_required()
-def submit_lab_results():
-    claims = get_jwt()
-    if claims.get("role") != "lab_staff":
-        return jsonify({"error": "Unauthorized"}), 403
-
-    data = request.json
-    institute_id = data.get("institute_id")
-    results = data.get("results")
-    
-    if not institute_id or not results:
-        return jsonify({"error": "Missing required fields"}), 400
-
-    if database.submit_lab_results(institute_id, results):
-        return jsonify({"message": "Results submitted successfully"}), 200
-    return jsonify({"error": "Failed to submit results"}), 400
 
 
 @lab_bp.route('/lab/delete_report', methods=['DELETE'])
@@ -218,7 +198,7 @@ def delete_lab_report_route():
     try:
         s3.delete_object(Bucket=BUCKET, Key=s3_key)
     except Exception as e:
-        print(f"Error deleting object from S3: {e}")
+        logger.warning("Error deleting object from S3: %s", e)
 
     from database import delete_lab_report
     if delete_lab_report(visit_id, s3_key, test_name):
@@ -236,7 +216,7 @@ def dropdown_labtests():
         cached_lt = database.redis_client.get("labtests_config")
         if cached_lt:
             ms = (time.time() - t0) * 1000
-            print(f"[REDIS CACHE] /dropdown/labtests served in {ms:.3f} ms", flush=True)
+            logger.debug("[REDIS CACHE] /dropdown/labtests served in %.3f ms", ms)
             return cached_lt, 200, {'Content-Type': 'application/json'}
 
     lab_tests = load_lab_tests_from_config()

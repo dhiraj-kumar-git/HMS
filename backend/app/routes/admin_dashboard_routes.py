@@ -1,7 +1,9 @@
+import logging
 from flask import Blueprint, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
 import database
 
+logger = logging.getLogger(__name__)
 admin_dashboard_bp = Blueprint('admin_dashboard', __name__)
 
 
@@ -14,7 +16,7 @@ def admin_dashboard():
     try:
         response = jsonify(database.get_admin_dashboard())
     except Exception as e:
-        print(f"Error building the dashboard: {e}")
+        logger.exception("Error building the dashboard: %s", e)
         return jsonify({"error": "Could not load the dashboard"}), 500
     response.headers["Cache-Control"] = "no-store"
     return response, 200

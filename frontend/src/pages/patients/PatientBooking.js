@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Flex,
@@ -37,6 +37,7 @@ import {
 import { FiCalendar, FiCheckCircle, FiRefreshCw, FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import BASE_URL from '../../utils/Config';
 import { toTitleCase, formatDateTimeIST, getWeekdayIST } from '../../utils/utils';
+import { parseShiftTime, generateTimeSlots } from '../../utils/scheduleHelpers';
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import PrescriptionSlip from '../../components/PrescriptionSlip';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -137,91 +138,22 @@ const PatientBooking = () => {
     }
   };
 
-  const parseShiftTime = (timeStr) => {
-    if (!timeStr) return "09:00";
-    const parts = timeStr.split(' ');
-    if (parts.length !== 2) return "09:00";
-    const [time, modifier] = parts;
-    let [hours, minutes] = time.split(':');
-    if (!hours || !minutes) return "09:00";
-    if (hours === '12') hours = '00';
-    if (modifier.toUpperCase() === 'PM') hours = String(parseInt(hours, 10) + 12);
-    return `${hours.padStart(2, '0')}:${minutes}`;
-  };
-
   const getTodayName = () => {
     return getWeekdayIST(new Date());
   };
 
-  const generateTimeSlots = (start, end) => {
-    const slots = [];
-    let [startH, startM] = start.split(':').map(Number);
-    let [endH, endM] = end.split(':').map(Number);
-
-    let current = new Date(2000, 0, 1, startH, startM);
-    const endTime = new Date(2000, 0, 1, endH, endM);
-
-    while (current <= endTime) {
-      const hh = String(current.getHours()).padStart(2, '0');
-      const mm = String(current.getMinutes()).padStart(2, '0');
-      slots.push(`${hh}:${mm}`);
-      current.setMinutes(current.getMinutes() + 10);
-    }
-    return slots;
-  };
 
 
-
-  // Check if we came directly from registration or receptionist
-  useEffect(() => {
-    if (location.state) {
-      if (location.state.skipOtp && location.state.verifiedPatientData) {
-        setInstituteId(location.state.verifiedPatientData.institute_id);
-        setVerifiedAndCheckFamily(location.state.verifiedPatientData);
-      } else if (location.state.autoFillInstituteId) {
-        setInstituteId(location.state.autoFillInstituteId);
-        handleVerify(location.state.autoFillInstituteId);
-      }
-    }
-  }, [location]);
-
-  const [leaves, setLeaves] = useState([]);
-
-  useEffect(() => {
-    if (verifiedPatient) {
-      fetchDoctors();
-      fetchLeaves();
-    }
-  }, [verifiedPatient]);
-
-  const fetchDoctors = async () => {
-    try {
-      const response = await axios.get(`${BASE_URL}/api/public/doctors`);
-      setDoctors(response.data);
-    } catch (err) {
-      console.error("Failed to fetch doctors", err);
-    }
-  };
-
-  const fetchLeaves = async () => {
-    try {
-      const response = await axios.get(`${BASE_URL}/api/public/leaves`);
-      setLeaves(response.data || []);
-    } catch (e) {
-      console.error("Failed to fetch leaves", e);
-    }
-  };
-
-  const fetchFamily = async (psrn_id) => {
+  const fetchFamily = useCallback(async (psrn_id) => {
     try {
       const response = await axios.get(`${BASE_URL}/api/family/${psrn_id}`);
       setFamilyMembers(response.data);
     } catch (err) {
       setFamilyMembers([]);
     }
-  };
+  }, []);
 
-  const setVerifiedAndCheckFamily = (patientData) => {
+  const setVerifiedAndCheckFamily = useCallback((patientData) => {
     setVerifiedPatient(patientData);
     if (patientData.patient_type === 'Faculty' || patientData.patient_type === 'Staff') {
       fetchFamily(patientData.institute_id);
@@ -230,10 +162,9 @@ const PatientBooking = () => {
     } else {
       setFamilyMembers([]);
     }
-  };
+  }, [fetchFamily]);
 
-  const handleVerify = async (idToVerify) => {
-    const id = idToVerify || instituteId;
+  const verifyById = useCallback(async (id) => {
     if (!id) return;
     setVerifying(true);
     try {
@@ -260,6 +191,48 @@ const PatientBooking = () => {
       });
     } finally {
       setVerifying(false);
+    }
+  }, [location.state?.skipOtp, setVerifiedAndCheckFamily, toast]);
+
+  const handleVerify = (idToVerify) => verifyById(idToVerify || instituteId);
+
+  // Check if we came directly from registration or receptionist
+  useEffect(() => {
+    if (location.state) {
+      if (location.state.skipOtp && location.state.verifiedPatientData) {
+        setInstituteId(location.state.verifiedPatientData.institute_id);
+        setVerifiedAndCheckFamily(location.state.verifiedPatientData);
+      } else if (location.state.autoFillInstituteId) {
+        setInstituteId(location.state.autoFillInstituteId);
+        verifyById(location.state.autoFillInstituteId);
+      }
+    }
+  }, [location, verifyById, setVerifiedAndCheckFamily]);
+
+  const [leaves, setLeaves] = useState([]);
+
+  useEffect(() => {
+    if (verifiedPatient) {
+      fetchDoctors();
+      fetchLeaves();
+    }
+  }, [verifiedPatient]);
+
+  const fetchDoctors = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+      setDoctors(response.data);
+    } catch (err) {
+      console.error("Failed to fetch doctors", err);
+    }
+  };
+
+  const fetchLeaves = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/public/leaves`);
+      setLeaves(response.data || []);
+    } catch (e) {
+      console.error("Failed to fetch leaves", e);
     }
   };
 

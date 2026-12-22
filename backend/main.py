@@ -1,40 +1,18 @@
-import base64
-import random
-import io
+import logging
 import os
-from tempfile import NamedTemporaryFile
-from flask import Flask, request, jsonify
-import database  # Import database functions
-from database import get_doctors_name
-from flask_cors import CORS
-from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity, get_jwt
-import uuid
-from database import get_patient_by_id
-import pandas as pd
-import json
-import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
 from dotenv import load_dotenv
-from datetime import datetime
-import boto3
-from botocore.config import Config
+from flask import Flask, jsonify
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager
+import database  # Import database functions
 
 load_dotenv()
-
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
-EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
-
-import time
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
 if len(app.config["JWT_SECRET_KEY"] or "") < 32:
-    print("WARNING: JWT_SECRET_KEY is missing or shorter than 32 bytes; use a long random secret in production.")
+    logger.warning("JWT_SECRET_KEY is missing or shorter than 32 bytes; use a long random secret in production.")
 jwt = JWTManager(app)
 
 @jwt.token_in_blocklist_loader
@@ -44,7 +22,8 @@ def check_if_token_is_revoked(jwt_header, jwt_payload):
         token_in_redis = database.redis_client.get(f"blocklist_{jti}")
         return token_in_redis is not None
     return False
-CORS(app, supports_credentials=True, resources={r"/*": {"origins": "*"}})
+cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()]
+CORS(app, supports_credentials=True, resources={r"/*": {"origins": cors_origins}})
 
 from app.routes.auth_routes import auth_bp
 app.register_blueprint(auth_bp)
@@ -78,4 +57,5 @@ def health_check():
     return jsonify({"status": "ok", "message": "Backend is up and running"}), 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    debug_enabled = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host='0.0.0.0', port=5000, debug=debug_enabled)

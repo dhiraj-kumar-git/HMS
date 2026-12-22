@@ -1,22 +1,13 @@
-from flask import Blueprint, request, jsonify, send_from_directory, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-import database
-import time
-import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
-import uuid
 from datetime import datetime
-import pandas as pd
 import json
-from app.s3_client import s3, BUCKET
-SMTP_SERVER = 'smtp.gmail.com'
-SMTP_PORT = 587
-EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
-EMAIL_PASSWORD = os.getenv('EMAIL_PASSWORD')
+import logging
+import os
+import time
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt
+import database
 
+logger = logging.getLogger(__name__)
 inventory_bp = Blueprint('inventory', __name__)
 
 
@@ -81,7 +72,6 @@ def get_bills_history():
         end_date = None
         
         # Handle ISO strings safely
-        from datetime import datetime
         if start_date_str:
             start_date = datetime.fromisoformat(start_date_str.replace('Z', '+00:00'))
         if end_date_str:
@@ -104,8 +94,7 @@ def get_bills_stats():
         end_date_str = request.args.get('end_date')
         start_date = None
         end_date = None
-        
-        from datetime import datetime
+
         if start_date_str:
             start_date = datetime.fromisoformat(start_date_str.replace('Z', '+00:00'))
         if end_date_str:
@@ -173,19 +162,7 @@ def get_inventory_route():
     meds = database.get_inventory()
     return jsonify(meds), 200
 
-# -------------------- Helper Function to Load Lab Tests from JSON Config --------------------
-def load_lab_tests_from_config():
-    try:
-        # Get absolute path to the current file's directory
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        config_path = os.path.join(base_dir, "..", "..", "data", "labtests_config.json")
-        with open(config_path, "r", encoding="utf-8") as f:
-            lab_tests = json.load(f)
-        return lab_tests
-    except Exception as e:
-        print("Error loading lab tests from config:", e)
-        return []
-
+# -------------------- Helper Function to Load Medicines from JSON Config --------------------
 def load_medicines_from_config():
     try:
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -194,7 +171,7 @@ def load_medicines_from_config():
             medicines = json.load(f)
         return medicines
     except Exception as e:
-        print("Error loading medicines from config:", e)
+        logger.error("Error loading medicines from config: %s", e)
         return []
 
 # -------------------- Dropdown Endpoints --------------------
@@ -208,7 +185,7 @@ def dropdown_medicines():
         cached_md = database.redis_client.get("medicines_config")
         if cached_md:
             ms = (time.time() - t0) * 1000
-            print(f"[REDIS CACHE] /dropdown/medicines served in {ms:.3f} ms", flush=True)
+            logger.debug("[REDIS CACHE] /dropdown/medicines served in %.3f ms", ms)
             return cached_md, 200, {'Content-Type': 'application/json'}
 
     medicines = load_medicines_from_config()

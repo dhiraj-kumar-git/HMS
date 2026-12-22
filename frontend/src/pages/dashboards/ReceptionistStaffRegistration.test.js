@@ -52,10 +52,6 @@ describe('ReceptionistStaffRegistration Component', () => {
     fireEvent.click(addDependantBtn);
 
     expect(screen.getByText('Dependant #1')).toBeInTheDocument();
-
-    const deleteBtn = screen.getAllByRole('button').find(btn => btn.getAttribute('aria-label') === null && btn.querySelector('svg'));
-    // Actually the trash button does not have aria-label in the main form, it's just an icon button without aria-label inside the dependant box.
-    // Let's rely on finding it structurally if needed or bypass. Since it's hard to target without aria-label, let's just make sure it's in the doc.
   });
 
   it('submits new registration form and opens confirmation modal', async () => {
