@@ -36,6 +36,7 @@ import {
   FiFileText,
 } from 'react-icons/fi';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 
 // Custom Spinner Component Using Provided CSS Animation
 function CustomSpinner() {
@@ -248,7 +249,7 @@ export default function AllPatients({ onLogout }) {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg={containerBg}>
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="All Patients"
         username={loginUsername}
@@ -258,22 +259,15 @@ export default function AllPatients({ onLogout }) {
         guideUrl="/guides/doctor.html"
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" display="flex" flexDirection="column" p={{ base: 4, md: 6 }}>
-        <Box
-          w="full"
-          maxW="1200px"
-          mx="auto"
+      <PageContainer maxW="1200px" display="flex" flexDirection="column">
+        <SectionCard
           bg={cardBg}
-          boxShadow="md"
-          borderRadius="lg"
-          p={{ base: 4, md: 6 }}
           display="flex"
           flexDirection="column"
           h="100%"
           flex="1"
         >
-          <Heading fontSize="xl" mb={4} color="blue.800">
+          <Heading fontSize="xl" mb={4} color="brand.800">
             Patient Visit History
           </Heading>
 
@@ -578,8 +572,8 @@ export default function AllPatients({ onLogout }) {
               </TabPanel>
             </TabPanels>
           </Tabs>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

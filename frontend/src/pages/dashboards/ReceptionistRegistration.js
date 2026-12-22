@@ -3,8 +3,9 @@ import { Box, Flex, Heading, Text, VStack, SimpleGrid, Icon } from "@chakra-ui/r
 import { FiUsers, FiUserCheck } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import AppHeader from "../../components/AppHeader";
+import { PageContainer } from "../../components/ui";
 
-const RegistrationTile = ({ title, description, icon, onClick, colorScheme }) => {
+const RegistrationTile = ({ title, description, icon, onClick, accentScheme = "brand" }) => {
   return (
     <Box
       as="button"
@@ -13,11 +14,13 @@ const RegistrationTile = ({ title, description, icon, onClick, colorScheme }) =>
       p={8}
       bg="white"
       borderRadius="xl"
-      boxShadow="lg"
-      transition="all 0.3s ease"
+      border="1px solid"
+      borderColor="gray.200"
+      boxShadow="sm"
+      transition="all 0.2s ease"
       borderTop="4px solid"
-      borderTopColor={`${colorScheme}.500`}
-      _hover={{ transform: "translateY(-5px)", boxShadow: "2xl" }}
+      borderTopColor={`${accentScheme}.600`}
+      _hover={{ transform: "translateY(-3px)", boxShadow: "lg", borderColor: `${accentScheme}.300` }}
       display="flex"
       flexDirection="column"
       alignItems="center"
@@ -29,18 +32,18 @@ const RegistrationTile = ({ title, description, icon, onClick, colorScheme }) =>
         w={16}
         h={16}
         borderRadius="full"
-        bg={`${colorScheme}.100`}
-        color={`${colorScheme}.600`}
+        bg={`${accentScheme}.50`}
+        color={`${accentScheme}.600`}
         align="center"
         justify="center"
       >
         <Icon as={icon} boxSize={8} />
       </Flex>
       <VStack spacing={2}>
-        <Heading size="md" color="gray.700">
+        <Heading size="md" color="brand.800">
           {title}
         </Heading>
-        <Text color="gray.500" fontSize="sm">
+        <Text color="gray.600" fontSize="sm">
           {description}
         </Text>
       </VStack>
@@ -53,14 +56,13 @@ export default function ReceptionistRegistration() {
   const username = localStorage.getItem("username");
 
   return (
-    <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Register Patient" username={username} guideUrl="/guides/receptionist.html" />
 
-      {/* Main Content Area */}
-      <Box p={{ base: "4", md: "8" }} flex="1" overflowY="auto">
-        <VStack spacing={8} maxW="1000px" mx="auto" w="100%">
-          <Box textAlign="center" mb={4}>
-            <Heading size="lg" color="gray.800" mb={2}>
+      <PageContainer maxW="1000px" py={{ base: 6, md: 10 }}>
+        <VStack spacing={8} w="100%">
+          <Box textAlign="center" mb={2}>
+            <Heading size="lg" color="brand.800" mb={2}>
               Select Registration Type
             </Heading>
             <Text color="gray.600">
@@ -73,19 +75,19 @@ export default function ReceptionistRegistration() {
               title="Student & Visitors"
               description="Register a new student, alumni, or general visitor into the system."
               icon={FiUsers}
-              colorScheme="blue"
+              accentScheme="brand"
               onClick={() => navigate("/receptionist/register-student")}
             />
             <RegistrationTile
               title="Faculty & Staff"
               description="Register a faculty/staff member and add their dependants."
               icon={FiUserCheck}
-              colorScheme="teal"
+              accentScheme="bitsGold"
               onClick={() => navigate("/receptionist/register-staff")}
             />
           </SimpleGrid>
         </VStack>
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

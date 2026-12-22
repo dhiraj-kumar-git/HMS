@@ -14,6 +14,7 @@ import { formatDateTimeIST, toTitleCase } from "../../utils/utils";
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
 import AppHeader, { formatStaffName } from "../../components/AppHeader";
+import { PageContainer, SectionCard } from "../../components/ui";
 
 const PAGE_SIZE = 10;
 
@@ -354,17 +355,17 @@ export default function PatientLabReports() {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Lab Reports"
         username={formatStaffName(username)}
         displayName={displayName}
         guideUrl="/guides/lab-staff.html"
       />
-      <Box p={6} maxW="1600px" mx="auto" w="100%" flex="1">
+      <PageContainer maxW="1600px">
       <Flex justify="space-between" align="center" mb={6}>
         <Box>
-          <Heading size="lg" color="blue.900" fontWeight="bold">Patient Lab Reports History</Heading>
+          <Heading size="lg" color="brand.800" fontWeight="bold">Patient Lab Reports History</Heading>
           <Text fontSize="sm" color="gray.500" mt={1}>Complete history of all completed lab visits, grouped by visit</Text>
         </Box>
         <IconButton
@@ -374,11 +375,11 @@ export default function PatientLabReports() {
           isLoading={refreshing}
           variant="outline"
           borderRadius="full"
-          colorScheme="blue"
+          colorScheme="brand"
         />
       </Flex>
 
-      <Box bg={cardBg} borderRadius="2xl" boxShadow="md" border="1px solid" borderColor="gray.200" p={6}>
+      <SectionCard bg={cardBg}>
         <Flex direction={{ base: "column", lg: "row" }} justify="space-between" gap={4} mb={6} align={{ base: "stretch", lg: "center" }}>
           <InputGroup maxW={{ base: "100%", lg: "380px" }}>
             <InputLeftElement pointerEvents="none">
@@ -498,7 +499,7 @@ export default function PatientLabReports() {
             <IconButton aria-label="Next page" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>} size="sm" variant="outline" borderRadius="md" isDisabled={page === totalPages} onClick={() => setPage((p) => p + 1)} />
           </HStack>
         </Flex>
-      </Box>
+      </SectionCard>
 
       {/* DETAIL VIEW MODAL */}
       <Modal isOpen={isDetailOpen} onClose={handleCloseDetail} size="6xl" isCentered scrollBehavior="inside">
@@ -695,7 +696,7 @@ export default function PatientLabReports() {
           </ModalFooter>
         </ModalContent>
       </Modal>
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

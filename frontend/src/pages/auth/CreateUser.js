@@ -20,6 +20,7 @@ import { FiPlus, FiTrash2 } from "react-icons/fi";
 import axios from "axios";
 import CryptoJS from "crypto-js";
 import BASE_URL from '../../utils/Config';
+import { SectionCard } from '../../components/ui';
 
 const DEFAULT_SCHEDULE = {
   duty_days: [],
@@ -196,8 +197,8 @@ export default function CreateUser() {
   };
 
   return (
-    <Box bg="white" p="8" borderRadius="lg" boxShadow="md" maxW="600px" w="full" mx="auto">
-      <Heading size="lg" mb="6" color="brand.700">
+    <SectionCard maxW="640px" w="full" mx="auto" p={{ base: 6, md: 8 }}>
+      <Heading size="lg" mb="6" color="brand.800">
         Create User
       </Heading>
 
@@ -463,6 +464,6 @@ export default function CreateUser() {
           Add User
         </Button>
       </Stack>
-    </Box>
+    </SectionCard>
   );
 }

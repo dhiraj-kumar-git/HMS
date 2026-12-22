@@ -10,6 +10,7 @@ import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 import { formatDateIST, toTitleCase, numberToWords, generateHtmlReceipt, buildPrintableReceiptHtml, calculateAge, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 
 function BillHistory() {
@@ -30,7 +31,7 @@ function BillHistory() {
 
     const cardBg = useColorModeValue('white', 'gray.800');
     const modalBg = useColorModeValue('white', 'gray.700');
-    const tableHeaderBg = useColorModeValue('gray.100', 'gray.700');
+    const tableHeaderBg = useColorModeValue('gray.50', 'gray.700');
 
     const loginUsername = localStorage.getItem('username') || 'User';
     const defaultLogout = () => {
@@ -547,7 +548,7 @@ function BillHistory() {
     };
 
     return (
-        <Flex h="100vh" direction="column">
+        <Flex minH="100vh" direction="column" bg="bg.canvas">
             <AppHeader
                 title="Medical Store Dashboard - Bill History"
                 username={loginUsername}
@@ -556,11 +557,11 @@ function BillHistory() {
                 guideUrl="/guides/medical-store.html"
             />
 
-            <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
-                <Box w="full" maxW="1200px" mx="auto" bg={cardBg} boxShadow="md" borderRadius="lg" p={{ base: 4, md: 6 }}>
+            <PageContainer maxW="1200px">
+                <SectionCard bg={cardBg}>
                     <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={4} mb={6}>
                         <Box>
-                            <Heading fontSize="xl" color="blue.800" mb={4}>Bill History</Heading>
+                            <Heading fontSize="xl" color="brand.800" mb={4}>Bill History</Heading>
                             <HStack spacing={2} mb={4}>
                                 <InputGroup maxW="200px" size="sm">
                                     <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
@@ -638,8 +639,8 @@ function BillHistory() {
                             </>
                         )}
                     </Box>
-                </Box>
-            </Box>
+                </SectionCard>
+            </PageContainer>
 
             <Modal isOpen={isOpen} onClose={onClose} size="4xl">
                 <ModalOverlay />

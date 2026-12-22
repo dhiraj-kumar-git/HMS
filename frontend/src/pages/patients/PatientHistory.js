@@ -6,6 +6,7 @@ import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import PrescriptionSlip from '../../components/PrescriptionSlip';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 
 import {
   Box,
@@ -86,14 +87,14 @@ export default function PatientHistory() {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       {localStorage.getItem('token') && <AppHeader title="Patient EMR History" />}
-      <Box p={6} flex="1">
+      <PageContainer maxW="1200px">
       {/* 🔷 Header */}
       <Flex justify="space-between" align="center" mb={6}>
-        <Heading size="lg">Patient History</Heading>
+        <Heading size="lg" color="brand.800">Patient History</Heading>
 
-        <Button colorScheme="blue" onClick={() => {
+        <Button colorScheme="brand" onClick={() => {
           if (window.history.length > 1) {
             navigate(-1);
           } else {
@@ -105,17 +106,11 @@ export default function PatientHistory() {
       </Flex>
 
       {/* 🔷 Patient Info */}
-      <Box
-        bg={cardBg}
-        p={5}
-        borderRadius="lg"
-        boxShadow="md"
-        mb={6}
-      >
-        <Heading size="md">{toTitleCase(patient.name)}</Heading>
+      <SectionCard bg={cardBg} mb={6}>
+        <Heading size="md" color="brand.800">{toTitleCase(patient.name)}</Heading>
         <Text fontSize="sm" color="gray.500">{patient.age} yrs • {patient.gender}</Text>
         <Text mt={2}>ID: {patient.institute_id}</Text>
-      </Box>
+      </SectionCard>
 
       {/* 🔷 Accordion History */}
       <Box>
@@ -169,7 +164,7 @@ export default function PatientHistory() {
           <Text>No history available</Text>
         )}
       </Box>
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

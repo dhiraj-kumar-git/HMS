@@ -26,6 +26,7 @@ import { Select } from '@chakra-ui/react';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
+import { SectionCard } from '../../components/ui';
 import { formatDateTimeIST, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 
 export default function PatientsList() {
@@ -101,11 +102,11 @@ export default function PatientsList() {
   const currentPatients = filtered.slice(indexOfFirst, indexOfLast);
 
   return (
-    <Box bg="white" p="8" borderRadius="lg" boxShadow="md" maxW="1000px" w="full" mx="auto">
+    <SectionCard maxW="1200px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
       {/* Header Row */}
       <Flex mb="6" align="center" justify="space-between" flexWrap="wrap" gap={3}>
         <Flex align="center">
-          <Heading size="lg" color="blue.800" mr="2">Patients List</Heading>
+          <Heading size="lg" color="brand.800" mr="2">Patients List</Heading>
           <IconButton
             aria-label="Refresh list"
             icon={<FiRefreshCw />}
@@ -157,7 +158,7 @@ export default function PatientsList() {
           </Flex>
         ) : (
           <Table variant="simple" size="sm" fontSize="sm">
-          <Thead bg="gray.100">
+          <Thead bg="gray.50">
             <Tr>
               <Th w="40px"></Th>
               <Th>Institute ID</Th>
@@ -345,6 +346,6 @@ export default function PatientsList() {
 
       {/* ===== Status Guide Modal ===== */}
       <StatusGuideModal isOpen={isGuideOpen} onClose={onGuideClose} />
-    </Box>
+    </SectionCard>
   );
 }

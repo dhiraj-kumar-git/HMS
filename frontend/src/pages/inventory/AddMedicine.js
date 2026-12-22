@@ -20,6 +20,7 @@ import {
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 
 function AddMedicine() {
   // Initial form state for adding medicine
@@ -194,7 +195,7 @@ function AddMedicine() {
   };
 
   // Define theme colors for consistency.
-  const bgColor = useColorModeValue('gray.50', 'gray.700');
+  const bgColor = useColorModeValue('bg.canvas', 'gray.800');
   const cardBg = useColorModeValue('white', 'gray.800');
 
   return (
@@ -207,26 +208,15 @@ function AddMedicine() {
         guideUrl="/guides/medical-store.html"
       />
 
-      {/* Main Content Container */}
-      <Box as="main" flex="1" p={{ base: '4', md: '6' }}>
-        {/* Card Container with its own scrolling */}
-        <Box
-          maxW="container.md"
-          mx="auto"
-          bg={cardBg}
-          boxShadow="md"
-          borderRadius="2xl"
-          p={8}
-          maxH="calc(100vh - 100px)"
-          overflowY="auto"
-        >
-          <Heading mb={6} textAlign="center" color="blue.800">
+      <PageContainer maxW="900px" bg={bgColor}>
+        <SectionCard bg={cardBg} p={{ base: 6, md: 8 }}>
+          <Heading mb={6} textAlign="center" color="brand.800">
             Add Medicine
           </Heading>
           <form onSubmit={handleSubmit} noValidate>
             <VStack spacing={6} align="stretch">
               <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                <Text fontSize="sm" fontWeight="bold" color="brand.700" textTransform="uppercase" mb={3}>
                   Basic Information &amp; Stock
                 </Text>
                 <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
@@ -283,7 +273,7 @@ function AddMedicine() {
               <Divider />
 
               <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                <Text fontSize="sm" fontWeight="bold" color="brand.700" textTransform="uppercase" mb={3}>
                   Pricing, Units &amp; GST
                 </Text>
                 <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
@@ -330,7 +320,7 @@ function AddMedicine() {
               <Divider />
 
               <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                <Text fontSize="sm" fontWeight="bold" color="brand.700" textTransform="uppercase" mb={3}>
                   Additional Catalog Details
                 </Text>
                 <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
@@ -369,13 +359,13 @@ function AddMedicine() {
                 </FormControl>
               </Box>
 
-              <Button colorScheme="blue" type="submit" width="full" size="lg">
+              <Button colorScheme="brand" type="submit" width="full" size="lg">
                 Add Medicine
               </Button>
             </VStack>
           </form>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

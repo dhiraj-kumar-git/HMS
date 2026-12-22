@@ -39,6 +39,7 @@ import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
 
@@ -905,20 +906,11 @@ function MedicalCounterDashboard() {
         guideUrl="/guides/medical-store.html"
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
-        <Box
-          w="full"
-          maxW="1200px"
-          mx="auto"
-          bg={cardBg}
-          boxShadow="md"
-          borderRadius="lg"
-          p={{ base: 4, md: 6 }}
-        >
+      <PageContainer maxW="1200px" bg={bodyBg}>
+        <SectionCard bg={cardBg}>
           <Flex align="center" justify="space-between" mb={4}>
             <Flex align="center">
-              <Heading fontSize="xl" color="blue.800" mr={2}>
+              <Heading fontSize="xl" color="brand.800" mr={2}>
                 Active Patients
               </Heading>
               <IconButton
@@ -1056,7 +1048,7 @@ function MedicalCounterDashboard() {
               />
             </HStack>
           </Flex>
-        </Box>
+        </SectionCard>
 
         {/* Redesigned Modal */}
         <Modal
@@ -1247,7 +1239,7 @@ function MedicalCounterDashboard() {
 
         {/* ===== Status Guide Modal ===== */}
         <StatusGuideModal isOpen={isGuideOpen} onClose={onGuideClose} />
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

@@ -37,6 +37,7 @@ import {
   FiCheckCircle,
 } from "react-icons/fi";
 import AppHeader from "../../components/AppHeader";
+import { PageContainer, SectionCard } from "../../components/ui";
 import axios from "axios";
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import EMRForm from '../../components/EMRForm';
@@ -726,7 +727,7 @@ export default function DoctorsDashboard() {
   }
 
   return (
-    <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Doctor Dashboard"
         username={username}
@@ -735,28 +736,14 @@ export default function DoctorsDashboard() {
         guideUrl="/guides/doctor.html"
       />
 
-      {/* MAIN */}
-      <Box
-        as="main"
-        flex="1"
-        overflowY="auto"
-        p={{ base: 4, md: 6 }}
-      >
-        <Box
-          w="full"
-          maxW="1200px"
-          mx="auto"
-          bg="white"
-          boxShadow="md"
-          borderRadius="lg"
-          p={{ base: 4, md: 6 }}
-        >
+      <PageContainer maxW="1200px">
+        <SectionCard>
         {/* Top layout removed for optimized real estate */}
 
         {/* Upcoming Patients + Refresh */}
         <Flex align="center" mb="4" justify="space-between">
           <Flex align="center">
-            <Heading as="h3" size="md" color="gray.800" mr="2">
+            <Heading as="h3" size="md" color="brand.800" mr="2">
               Upcoming Patients
             </Heading>
             <IconButton
@@ -884,8 +871,8 @@ export default function DoctorsDashboard() {
             </>
           )}
         </Box>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
 
       {/* CENTERED MODAL POPUP */}
       <Modal

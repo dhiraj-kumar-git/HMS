@@ -21,6 +21,7 @@ import { FiSearch } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -126,7 +127,7 @@ function InventoryList() {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Medical Store - Inventory"
         username={loginUsername}
@@ -135,23 +136,14 @@ function InventoryList() {
         guideUrl="/guides/medical-store.html"
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
-        <Box 
-          w="full" 
-          maxW="1200px" 
-          mx="auto" 
-          bg="white" 
-          boxShadow="md" 
-          borderRadius="lg" 
-          p={{ base: 4, md: 6 }}
-        >
-          <Heading fontSize="xl" mb={4} color="blue.800">
+      <PageContainer maxW="1200px">
+        <SectionCard>
+          <Heading fontSize="xl" mb={4} color="brand.800">
             Inventory List
           </Heading>
 
           {/* Search Bar */}
-          <InputGroup mb={4} maxW="300px">
+          <InputGroup mb={4} maxW="320px">
             <InputLeftElement pointerEvents="none">
               <FiSearch color="gray" />
             </InputLeftElement>
@@ -165,7 +157,7 @@ function InventoryList() {
           {/* Inventory Table, same as AllPatients.js style */}
           <Box overflowX="auto">
             <Table variant="simple">
-              <Thead bg="gray.100">
+              <Thead bg="gray.50">
                 <Tr>
                   <Th>Medicine ID</Th>
                   <Th>Item Name</Th>
@@ -227,8 +219,8 @@ function InventoryList() {
               </Tbody>
             </Table>
           </Box>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

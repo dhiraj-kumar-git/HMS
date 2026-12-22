@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  Box,
   Flex,
   Heading,
   Text,
@@ -26,6 +25,7 @@ import { FiCalendar, FiTrash2, FiUser, FiPlusCircle } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import AppHeader from "../../components/AppHeader";
+import { PageContainer, SectionCard } from "../../components/ui";
 
 export default function ManageLeaves() {
   const [doctors, setDoctors] = useState([]);
@@ -160,26 +160,17 @@ export default function ManageLeaves() {
   };
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
-      <Box p={{ base: 4, md: 6 }} w="100%">
-      <Heading size="md" color="blue.800" mb={6} display="flex" alignItems="center">
+      <PageContainer>
+      <Heading size="md" color="brand.800" mb={6} display="flex" alignItems="center">
         <Icon as={FiCalendar} mr={3} /> Manage Doctor Leaves
       </Heading>
 
-      <Flex direction={{ base: "column", lg: "row" }} gap={8} alignItems="start">
+      <Flex direction={{ base: "column", lg: "row" }} gap={6} alignItems="start">
         {/* Left Side: Create Leave Card */}
-        <Box
-          flex="1"
-          w="100%"
-          bg="white"
-          p={6}
-          borderRadius="lg"
-          boxShadow="sm"
-          border="1px solid"
-          borderColor="gray.200"
-        >
-          <Heading size="xs" color="gray.700" mb={4} display="flex" alignItems="center">
+        <SectionCard flex="1" w="100%">
+          <Heading size="xs" color="brand.700" mb={4} display="flex" alignItems="center" textTransform="uppercase">
             <Icon as={FiPlusCircle} mr={2} /> Record Doctor Leave
           </Heading>
           <form onSubmit={handleCreateLeave}>
@@ -232,7 +223,7 @@ export default function ManageLeaves() {
 
               <Button
                 type="submit"
-                colorScheme="blue"
+                colorScheme="brand"
                 isLoading={submitting}
                 loadingText="Saving..."
                 mt={2}
@@ -241,21 +232,11 @@ export default function ManageLeaves() {
               </Button>
             </VStack>
           </form>
-        </Box>
+        </SectionCard>
 
         {/* Right Side: Leaves List Table */}
-        <Box
-          flex="2"
-          w="100%"
-          bg="white"
-          p={6}
-          borderRadius="lg"
-          boxShadow="sm"
-          border="1px solid"
-          borderColor="gray.200"
-          overflowX="auto"
-        >
-          <Heading size="xs" color="gray.700" mb={4}>
+        <SectionCard flex="2" w="100%" overflowX="auto">
+          <Heading size="xs" color="brand.700" mb={4} textTransform="uppercase">
             Leave Records List
           </Heading>
 
@@ -307,9 +288,9 @@ export default function ManageLeaves() {
               </Tbody>
             </Table>
           )}
-        </Box>
+        </SectionCard>
       </Flex>
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

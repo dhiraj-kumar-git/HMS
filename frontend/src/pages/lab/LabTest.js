@@ -49,6 +49,7 @@ import {
   FiMail,
 } from "react-icons/fi";
 import AppHeader, { formatStaffName } from "../../components/AppHeader";
+import { PageContainer, SectionCard } from "../../components/ui";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -828,7 +829,7 @@ export default function LabTestDashboard() {
   const paginatedUpcoming = filteredUpcoming.slice((upcomingPage - 1) * ITEMS_PER_PAGE, upcomingPage * ITEMS_PER_PAGE);
 
   return (
-    <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Lab Orders & Results"
         username={formatStaffName(username)}
@@ -837,24 +838,8 @@ export default function LabTestDashboard() {
         guideUrl="/guides/lab-staff.html"
       />
 
-      {/* MAIN */}
-      <Box
-        as="main"
-        flex="1"
-        overflowY="auto"
-        p={{ base: 4, md: 6 }}
-        maxW="1600px"
-        mx="auto"
-        w="100%"
-      >
-        <Box
-          bg="white"
-          borderRadius="2xl"
-          boxShadow="md"
-          border="1px solid"
-          borderColor="gray.200"
-          p={6}
-        >
+      <PageContainer maxW="1600px">
+        <SectionCard>
           {/* Filter Toolbar */}
           <Flex
             direction={{ base: "column", lg: "row" }}
@@ -1178,8 +1163,8 @@ export default function LabTestDashboard() {
               </Accordion>
             </>
           )}
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
 
       {/* PATIENT MODAL */}
       <Modal isOpen={isOpen} onClose={handleModalClose} size="4xl" isCentered>

@@ -30,6 +30,7 @@ import { FiTrash2, FiPlus, FiEdit, FiRefreshCw } from 'react-icons/fi';
 import axios from 'axios';
 import CryptoJS from 'crypto-js';
 import BASE_URL from '../../utils/Config';
+import { SectionCard } from '../../components/ui';
 import { useNavigate } from 'react-router-dom';
 
 export default function UsersList() {
@@ -130,10 +131,10 @@ export default function UsersList() {
   const currentUsers = filtered.slice(indexOfFirst, indexOfLast);
 
   return (
-    <Box bg="white" p="8" borderRadius="lg" boxShadow="md" maxW="1000px" w="full" mx="auto">
+    <SectionCard maxW="1200px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
       <Flex mb="6" align="center" justify="space-between" flexWrap="wrap" gap={3}>
         <Flex align="center">
-          <Heading size="lg" color="blue.800" mr="2">Users List</Heading>
+          <Heading size="lg" color="brand.800" mr="2">Users List</Heading>
           <IconButton
             aria-label="Refresh list"
             icon={<FiRefreshCw />}
@@ -144,7 +145,7 @@ export default function UsersList() {
         </Flex>
         <Button
           leftIcon={<FiPlus />}
-          colorScheme="blue"
+          colorScheme="brand"
           size="sm"
           onClick={() => navigate('/admin/create-user')}
         >
@@ -166,7 +167,7 @@ export default function UsersList() {
 
       <Box overflowX="auto">
         <Table variant="simple" size="sm" fontSize="sm">
-          <Thead bg="gray.100">
+          <Thead bg="gray.50">
             <Tr>
               <Th>Username</Th>
               <Th>Role</Th>
@@ -294,12 +295,12 @@ export default function UsersList() {
             <Button variant="ghost" mr={3} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" colorScheme="blue">
+            <Button type="submit" colorScheme="brand">
               Update Password
             </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Box>
+    </SectionCard>
   );
 }

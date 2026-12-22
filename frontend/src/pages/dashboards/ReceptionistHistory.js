@@ -28,6 +28,7 @@ import BASE_URL from '../../utils/Config';
 import { getDateISTString, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 import PrescriptionModal from '../../components/PrescriptionModal';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard } from '../../components/ui';
 
 export default function ReceptionistHistory() {
   const [queue, setQueue] = useState([]);
@@ -97,17 +98,17 @@ export default function ReceptionistHistory() {
   const totalPages = Math.ceil(queue.length / ITEMS_PER_PAGE);
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
-      <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
-      <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
-        <Heading size="md" mb={4}>Appointment History</Heading>
+      <PageContainer>
+      <SectionCard>
+        <Heading size="md" color="brand.800" mb={4}>Appointment History</Heading>
         <VStack spacing={4} align="stretch">
           {/* Controls / Filters */}
           <Flex
-            bg="gray.50"
+            bg="bg.subtle"
             p={4}
-            borderRadius="md"
+            borderRadius="xl"
             border="1px solid"
             borderColor="gray.200"
             justify="space-between"
@@ -261,7 +262,7 @@ export default function ReceptionistHistory() {
               </Box>
             )}</Box>
         </VStack>
-      </Box>
+      </SectionCard>
 
       {printData && (
         <PrescriptionModal
@@ -270,7 +271,7 @@ export default function ReceptionistHistory() {
           prescriptionData={printData}
         />
       )}
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

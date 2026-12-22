@@ -12,6 +12,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import AppHeader from "../../components/AppHeader";
+import { PageContainer, SectionCard } from "../../components/ui";
 
 export default function DoctorSchedulePage() {
   const navigate = useNavigate();
@@ -95,20 +96,22 @@ export default function DoctorSchedulePage() {
   );
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       {localStorage.getItem("token") && <AppHeader title="Doctor Schedule" />}
-      <Box p={6} flex="1">
-      <Flex justify="space-between" align="center" mb={6}>
-        <Heading>Visiting Doctor Schedule</Heading>
+      <PageContainer>
+      <Flex justify="space-between" align="center" mb={6} wrap="wrap" gap={3}>
+        <Heading size="lg" color="brand.800">Visiting Doctor Schedule</Heading>
         <HStack spacing={3}>
           <Button
-            colorScheme={viewMode === "calendar" ? "blue" : "gray"}
+            colorScheme={viewMode === "calendar" ? "brand" : "gray"}
+            variant={viewMode === "calendar" ? "solid" : "outline"}
             onClick={() => setViewMode("calendar")}
           >
             Calendar View
           </Button>
           <Button
-            colorScheme={viewMode === "list" ? "blue" : "gray"}
+            colorScheme={viewMode === "list" ? "brand" : "gray"}
+            variant={viewMode === "list" ? "solid" : "outline"}
             onClick={() => setViewMode("list")}
           >
             List View
@@ -185,17 +188,11 @@ export default function DoctorSchedulePage() {
 
       {/* List View */}
       {viewMode === "list" && (
-        <Box
-          bg="white"
-          border="1px solid"
-          borderColor="gray.300"
-          borderRadius="md"
-          p={4}
-        >
+        <SectionCard p={4}>
           {filteredDoctors.length > 0 ? (
             filteredDoctors.map((docName) => (
               <Box key={docName} mb={4} borderBottom="1px solid #eee" pb={2}>
-                <Text fontWeight="bold" fontSize="md" color="blue.700" mb={2}>
+                <Text fontWeight="bold" fontSize="md" color="brand.700" mb={2}>
                   {docName}
                 </Text>
                 {groupedByDoctor[docName].map((entry, idx) => (
@@ -210,17 +207,17 @@ export default function DoctorSchedulePage() {
               No doctors found
             </Text>
           )}
-        </Box>
+        </SectionCard>
       )}
 
       {fromDashboard && (
         <Box textAlign="center" mt={6}>
-          <Button colorScheme="blue" onClick={() => navigate("/")}>
+          <Button colorScheme="brand" onClick={() => navigate("/")}>
             Back to Register Patient
           </Button>
         </Box>
       )}
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }
