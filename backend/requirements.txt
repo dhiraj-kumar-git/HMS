@@ -6,16 +6,6 @@ python-dotenv
 bcrypt
 pandas
 openpyxl
-dotenv
-Flask
-Flask-Cors
-Flask-JWT-Extended
-pymongo
-python-dotenv
-bcrypt
-pandas
-openpyxl
-dotenv
 gunicorn
 setuptools
 redis
