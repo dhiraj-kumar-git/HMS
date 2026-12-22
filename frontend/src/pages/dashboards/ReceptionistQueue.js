@@ -202,8 +202,8 @@ export default function ReceptionistQueue() {
                       <Td>{appointment.institute_id}</Td>
                       <Td>{appointment.doctor_name || appointment.doctor_username}</Td>
                       <Td textAlign="center">
-                        <Badge colorScheme={getStatusBadgeColor(appointment.status)}>
-                          {appointment.status.replace('_', ' ').toUpperCase()}
+                        <Badge colorScheme={getStatusBadgeColor(appointment.status)} textTransform="none">
+                          {toTitleCase((appointment.status || '').replace(/_/g, ' '))}
                         </Badge>
                       </Td>
                       <Td textAlign="center">

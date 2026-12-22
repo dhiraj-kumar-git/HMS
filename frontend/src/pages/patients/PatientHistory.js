@@ -134,7 +134,7 @@ export default function PatientHistory() {
                 </h2>
                 <AccordionPanel pb={4} bg={panelBg}>
                   <Box mb={4}>
-                    <EMRHistoryDisplay emrData={app.emr_data} legacyApp={app} hideCancelledAlert={true} />
+                    <EMRHistoryDisplay emrData={app.emr_data} legacyApp={{ ...patient, ...app }} hideCancelledAlert={true} />
                   </Box>
                   <Accordion allowToggle mt={4}>
                     <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md">

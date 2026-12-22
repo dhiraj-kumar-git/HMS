@@ -166,7 +166,7 @@ function PrescriptionModal({ isOpen, onClose, prescriptionData }) {
           {/* Print Button */}
           <ModalFooter className="no-print" bg="gray.100">
             <Button colorScheme="blue" mr={3} onClick={handlePrint}>
-              Print Prescription
+              Print OPD Slip
             </Button>
             <Button variant="ghost" onClick={onClose}>
               Close

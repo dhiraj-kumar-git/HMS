@@ -355,6 +355,7 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
 
         patient["appointments"].append({
             "visit_id": visit_id,
+            "opd_no": v.get("opd_no", ""),
             "doctor_username": v.get("doctor_username"),
             "doctor_name": v.get("doctor_name", v.get("doctor_username")),
             "status": v.get("status"),
@@ -376,6 +377,11 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
             "lab_reports": v.get("lab_reports", [])
         })
 
+    if not patient.get("uhid_no") and patient.get("institute_id"):
+        patient["uhid_no"] = patient["institute_id"]
+    if "address" not in patient or patient["address"] is None:
+        patient["address"] = ""
+
     # The root properties should ONLY reflect the most recent/active visit
     if patient_visits:
         if active_doctor_username:
@@ -384,6 +390,7 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
         else:
             latest_visit = patient_visits[-1]
 
+        patient["opd_no"] = latest_visit.get("opd_no", "")
         patient["prescriptions"] = latest_visit.get("prescriptions", [])
         patient["prescription_details"] = latest_visit.get("prescription_details", [])
         patient["lab_tests"] = latest_visit.get("lab_tests", [])
@@ -408,6 +415,26 @@ def store_patient_otp(institute_id, otp):
         {"$set": {"otp": otp, "otp_expires": expires_at, "otp_attempts": 0}}
     )
     return result.modified_count > 0
+
+def _assign_and_persist_opd_no(v):
+    """Return existing opd_no or generate and persist one once for legacy visits."""
+    if v.get("opd_no"):
+        return v["opd_no"]
+    v_time = v.get("time") or v.get("booked_at")
+    if isinstance(v_time, datetime):
+        date_str = v_time.strftime("%Y-%m-%d")
+    elif isinstance(v_time, str) and len(v_time) >= 10:
+        date_str = v_time[:10]
+    else:
+        return ""
+    opd_seq = next_sequence(f"opd_{date_str}")
+    if not isinstance(opd_seq, int) or opd_seq <= 0:
+        return ""
+    opd_no = f"{date_str.replace('-', '')}{opd_seq:04d}"
+    if v.get("visit_id"):
+        visits.update_one({"visit_id": v["visit_id"]}, {"$set": {"opd_no": opd_no}})
+    return opd_no
+
 
 def get_receptionist_queue(start_date=None, end_date=None, status_filter=None):
     query = {}
@@ -469,22 +496,10 @@ def get_receptionist_queue(start_date=None, end_date=None, status_filter=None):
     ]
     results = list(visits.aggregate(pipeline))
     for v in results:
-        # 1. OPD No: stored at booking time (stable); legacy visits fall back to positional calculation
-        v_time = v.get("time")
+        # 1. OPD No: persisted per visit (never regenerated positionally)
         stored_uhid = v.pop("stored_uhid_no", None)
-        if v.get("opd_no"):
-            pass
-        elif v_time:
-            date_str = v_time.split("T")[0]
-            day_visits = list(visits.find({"time": {"$regex": f"^{date_str}"}}).sort([("time", 1), ("visit_id", 1)]))
-            visit_index = 1
-            for idx, item in enumerate(day_visits):
-                if item.get("visit_id") == v.get("visit_id"):
-                    visit_index = idx + 1
-                    break
-            v["opd_no"] = f"{date_str.replace('-', '')}{visit_index:04d}"
-        else:
-            v["opd_no"] = ""
+        v["opd_no"] = _assign_and_persist_opd_no(v)
+        v["address"] = v.get("address") or ""
 
         # 2. UHID No calculation
         reg_time = v.get("registration_time")
@@ -526,7 +541,13 @@ def get_receptionist_queue(start_date=None, end_date=None, status_filter=None):
     return results
 
 def update_appointment_status(visit_id, status):
-    res = visits.update_one({"visit_id": visit_id}, {"$set": {"status": status}})
+    update_fields = {"status": status}
+    existing = visits.find_one({"visit_id": visit_id})
+    if isinstance(existing, dict) and not existing.get("opd_no"):
+        opd_no = _assign_and_persist_opd_no(existing)
+        if opd_no:
+            update_fields["opd_no"] = opd_no
+    res = visits.update_one({"visit_id": visit_id}, {"$set": update_fields})
     return res.modified_count > 0
 
 
@@ -951,6 +972,10 @@ def get_active_pending_patients():
             patient["date_of_birth"] = dob.isoformat()
             
         patient["visit_id"] = order.get("visit_id")
+        patient["opd_no"] = order.get("opd_no", "")
+        if not patient.get("uhid_no") and patient.get("institute_id"):
+            patient["uhid_no"] = patient["institute_id"]
+        patient["address"] = patient.get("address") or ""
         
         # Convert any other dates
         if "registration_time" in patient and isinstance(patient["registration_time"], datetime):

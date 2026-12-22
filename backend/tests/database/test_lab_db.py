@@ -26,11 +26,18 @@ def test_get_lab_reports(mocker):
 
 def test_get_lab_patients(mocker):
     mock_visits = mocker.patch.object(lab_db, 'visits')
-    mock_visits.aggregate.return_value = [{"patient_info": {"institute_id": "123", "_id": "1"}}]
+    mock_visits.aggregate.return_value = [{
+        "visit_id": "v10",
+        "opd_no": "202606210010",
+        "patient_info": {"institute_id": "123", "_id": "1", "uhid_no": "202601010003", "address": "Budh Bhawan"}
+    }]
     res = get_lab_patients()
     assert "confirmed" in res
     assert "upcoming" in res
     assert len(res["confirmed"]) == 1
+    assert res["confirmed"][0]["opd_no"] == "202606210010"
+    assert res["confirmed"][0]["uhid_no"] == "202601010003"
+    assert res["confirmed"][0]["address"] == "Budh Bhawan"
     assert len(res["upcoming"]) == 1
 
 def test_load_lab_tests_from_config_success(mocker):

@@ -221,7 +221,10 @@ const PatientBooking = () => {
   const fetchDoctors = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/api/public/doctors`);
-      setDoctors(response.data);
+      const visibleDoctors = Array.isArray(response.data)
+        ? response.data.filter((d) => !/^demo_/i.test(d?.username || ''))
+        : [];
+      setDoctors(visibleDoctors);
     } catch (err) {
       console.error("Failed to fetch doctors", err);
     }
@@ -779,7 +782,7 @@ const PatientBooking = () => {
                               </h2>
                               <AccordionPanel pb={3} bg="gray.50">
                                 <Box mb={3}>
-                                  <EMRHistoryDisplay emrData={app.emr_data} legacyApp={app} />
+                                  <EMRHistoryDisplay emrData={app.emr_data} legacyApp={{ ...verifiedPatient, ...app }} />
                                 </Box>
                                 <Accordion allowToggle mt={3}>
                                   <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="md" bg="white">

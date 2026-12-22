@@ -71,6 +71,7 @@ const PatientPortal = () => {
   const [dynamicSchedule, setDynamicSchedule] = useState({
     Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
   });
+  const [liveDoctors, setLiveDoctors] = useState([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
 
   useEffect(() => {
@@ -81,25 +82,28 @@ const PatientPortal = () => {
           Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
         };
 
-        if (Array.isArray(response.data)) {
-          response.data.forEach((doc) => {
-            if (doc.schedule && doc.schedule.length > 0) {
-              doc.schedule.forEach((shift) => {
-                if (shift.duty_days && Array.isArray(shift.duty_days)) {
-                  shift.duty_days.forEach((day) => {
-                    if (newSchedule[day]) {
-                      newSchedule[day].push({
-                        name: doc.display_name,
-                        department: doc.department,
-                        time: `${shift.start_time} - ${shift.end_time}`,
-                      });
-                    }
-                  });
-                }
-              });
-            }
-          });
-        }
+        const filteredDocs = Array.isArray(response.data)
+          ? response.data.filter((doc) => doc && !/^demo_/i.test(doc.username || ''))
+          : [];
+        setLiveDoctors(filteredDocs);
+
+        filteredDocs.forEach((doc) => {
+          if (doc.schedule && doc.schedule.length > 0) {
+            doc.schedule.forEach((shift) => {
+              if (shift.duty_days && Array.isArray(shift.duty_days)) {
+                shift.duty_days.forEach((day) => {
+                  if (newSchedule[day]) {
+                    newSchedule[day].push({
+                      name: doc.display_name,
+                      department: doc.department,
+                      time: `${shift.start_time} - ${shift.end_time}`,
+                    });
+                  }
+                });
+              }
+            });
+          }
+        });
         setDynamicSchedule(newSchedule);
       } catch (err) {
         console.error('Error fetching doctor schedule', err);
@@ -167,6 +171,54 @@ const PatientPortal = () => {
     { name: 'Dr. Ramesh P Jajoo', spec: 'Ayurvedic', timing: 'Sunday & Wednesday (9:00 AM - 11:00 AM)' },
     { name: 'Dr. Diwakar Pathak', spec: 'Homeopathic', timing: 'Monday (5:30 PM - 6:30 PM)' },
     { name: 'Dr. Preeti Maan', spec: 'Dentist', timing: 'Wednesday & Saturday (5:00 PM - 6:30 PM)' },
+  ];
+
+  const normalizeDoctorKey = (name) =>
+    String(name || '')
+      .replace(/^(dr|mr|ms|mrs)\.?\s+/i, '')
+      .replace(/\./g, '')
+      .toLowerCase()
+      .trim();
+
+  const formatDoctorShifts = (scheduleList) => {
+    if (!Array.isArray(scheduleList) || scheduleList.length === 0) return '';
+    return scheduleList
+      .filter((s) => Array.isArray(s.duty_days) && s.duty_days.length > 0)
+      .map((s) => `${s.duty_days.join(' & ')} (${s.start_time} - ${s.end_time})`)
+      .join(', ');
+  };
+
+  const reconciledVisitingDoctors = [
+    ...staticVisitingDoctors.map((doc) => {
+      const liveMatch = liveDoctors.find((ld) => {
+        const ldKey = normalizeDoctorKey(ld.display_name || ld.username);
+        const targetKey = normalizeDoctorKey(doc.name);
+        return ldKey && targetKey && (ldKey.includes(targetKey) || targetKey.includes(ldKey));
+      });
+      return {
+        ...doc,
+        spec: liveMatch?.department ? `${doc.spec} (${liveMatch.department})` : doc.spec,
+        timing: getVisitingDoctorTiming(doc.name, doc.timing),
+      };
+    }),
+    ...liveDoctors
+      .filter((ld) => {
+        const key = normalizeDoctorKey(ld.display_name || ld.username);
+        const inFullTime = fullTimeDoctors.some((ft) => {
+          const ftKey = normalizeDoctorKey(ft.name);
+          return ftKey === key || ftKey.includes(key) || key.includes(ftKey);
+        });
+        const inStaticVisiting = staticVisitingDoctors.some((sv) => {
+          const svKey = normalizeDoctorKey(sv.name);
+          return svKey === key || svKey.includes(key) || key.includes(svKey);
+        });
+        return !inFullTime && !inStaticVisiting;
+      })
+      .map((ld) => ({
+        name: ld.display_name || ld.username,
+        spec: ld.department || 'Medical Officer / Visiting Consultant',
+        timing: formatDoctorShifts(ld.schedule) || 'By Appointment',
+      })),
   ];
 
   const labServicesLeft = [
@@ -351,13 +403,13 @@ const PatientPortal = () => {
                         <Box>
                           <Heading as="h3" size="xs" color={headingColor} mb={2.5}>Visiting Medical Specialists</Heading>
                           <SimpleGrid columns={{ base: 1, md: 2 }} gap={2}>
-                            {staticVisitingDoctors.map((doc, idx) => (
+                            {reconciledVisitingDoctors.map((doc, idx) => (
                               <Box key={idx} p={2} borderRadius="lg" border="1px solid" borderColor={borderColor}>
                                 <Text fontWeight="bold" fontSize="xs" color={textColor}>{doc.name}</Text>
                                 <Text fontSize="10px" color="blue.500" fontWeight="semibold" mt={0.5}>{doc.spec}</Text>
                                 <HStack mt={1} spacing={1} color="gray.500">
                                   <Icon as={FiClock} w={3} h={3} />
-                                  <Text fontSize="10px">{getVisitingDoctorTiming(doc.name, doc.timing)}</Text>
+                                  <Text fontSize="10px">{doc.timing}</Text>
                                 </HStack>
                               </Box>
                             ))}

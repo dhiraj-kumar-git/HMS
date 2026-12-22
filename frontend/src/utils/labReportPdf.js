@@ -131,7 +131,7 @@ export const generateLabReportPdf = (patientInfo, manualReports) => {
   const latestTimestamp = manualReports[0]?.timestamp || new Date().toISOString();
   const rawTestNo = patientInfo.visitId || patientInfo.visit_id || 'N/A';
   const testNo = rawTestNo.split('-')[0].toUpperCase();
-  const uhidNo = patientInfo.uhid || patientInfo.instituteId || patientInfo.institute_id || 'N/A';
+  const uhidNo = patientInfo.uhid_no || patientInfo.uhid || patientInfo.instituteId || patientInfo.institute_id || 'N/A';
   const patientName = patientInfo.patientName || patientInfo.name || 'N/A';
   const doctorName = patientInfo.doctorName || patientInfo.doctor_name || 'N/A';
 

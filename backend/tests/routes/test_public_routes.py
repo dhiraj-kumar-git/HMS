@@ -2,9 +2,10 @@ import json
 from unittest.mock import MagicMock
 
 def test_public_get_doctors(client, mock_db):
-    # Set the mock return value
+    # Set the mock return value including a demo doctor that must be filtered out
     mock_db["get_all_doctors"].return_value = [
-        {"username": "dr_smith", "display_name": "Dr. Smith", "department": "Cardiology"}
+        {"username": "dr_smith", "display_name": "Dr. Smith", "department": "Cardiology"},
+        {"username": "demo_doctor1", "display_name": "Demo Doc", "department": "General"},
     ]
     
     response = client.get("/api/public/doctors")

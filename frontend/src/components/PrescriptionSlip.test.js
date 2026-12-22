@@ -111,4 +111,16 @@ describe('PrescriptionSlip Component', () => {
     expect(screen.getByText(/5. M5/i)).toBeInTheDocument();
     expect(screen.getByText(/6. M6/i)).toBeInTheDocument();
   });
+
+  it('prefers persisted backend opd_no and uhid_no when supplied', () => {
+    renderComponent({
+      prescriptionData: {
+        ...mockPrescriptionData,
+        opd_no: '202612220007',
+        uhid_no: '202601010099',
+      },
+    });
+    expect(screen.getByText(/: 202612220007/i)).toBeInTheDocument();
+    expect(screen.getByText(/: 202601010099/i)).toBeInTheDocument();
+  });
 });

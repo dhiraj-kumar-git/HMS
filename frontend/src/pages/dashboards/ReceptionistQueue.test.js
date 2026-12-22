@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import axios from 'axios';
 import ReceptionistQueue from './ReceptionistQueue';
@@ -37,6 +37,9 @@ describe('ReceptionistQueue Component', () => {
       expect(screen.getByText('Jane Doe')).toBeInTheDocument();
       expect(screen.getByText('Jack Doe')).toBeInTheDocument();
     });
+    const tables = screen.getAllByRole('table');
+    expect(within(tables[tables.length - 1]).getByText('Checked In')).toBeInTheDocument();
+    expect(screen.queryByText('CHECKED IN')).not.toBeInTheDocument();
 
     // Check actions for 'booked'
     expect(screen.getAllByRole('button', { name: /Confirm/i })).toHaveLength(1);

@@ -120,6 +120,10 @@ def _process_lab_orders(raw_orders, is_confirmed):
             patient["date_of_birth"] = dob.isoformat()
             
         patient["visit_id"] = order.get("visit_id")
+        patient["opd_no"] = order.get("opd_no", "")
+        if not patient.get("uhid_no") and patient.get("institute_id"):
+            patient["uhid_no"] = patient["institute_id"]
+        patient["address"] = patient.get("address") or ""
         patient["invoice_no"] = order.get("invoice_no")
         patient["consultation_completed_time"] = order.get("consultation_completed_time")
         patient["doctor_name"] = order.get("doctor_name")

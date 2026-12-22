@@ -168,15 +168,16 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
   const labs = plan.investigations || (prescriptionData.lab_tests || []).map(l => l.lab_test || l);
 
   // Setup Date and OPD/UHID identifiers
-  const todayObj = new Date();
-  const yyyy = todayObj.getFullYear();
-  const mm = String(todayObj.getMonth() + 1).padStart(2, '0');
-  const dd = String(todayObj.getDate()).padStart(2, '0');
+  const parsedVisitDate = prescriptionData.time || prescriptionData.booked_at ? new Date(prescriptionData.time || prescriptionData.booked_at) : null;
+  const slipDateObj = parsedVisitDate && !isNaN(parsedVisitDate.getTime()) ? parsedVisitDate : new Date();
+  const yyyy = slipDateObj.getFullYear();
+  const mm = String(slipDateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(slipDateObj.getDate()).padStart(2, '0');
   const dateYYYYMMDD = `${yyyy}${mm}${dd}`;
 
   const opdNo = prescriptionData.opd_no || prescriptionData.opdNumber || getOPDNumber(prescriptionData.visit_id, dateYYYYMMDD);
   const uhidNo = prescriptionData.uhid_no || prescriptionData.institute_id || '';
-  const formattedToday = formatDateTimeDMY(prescriptionData.time || todayObj);
+  const formattedToday = formatDateTimeDMY(prescriptionData.time || slipDateObj);
 
   // Determine split for Page 1 & Page 2 (Continuation Page)
   const maxPage1Meds = 4;

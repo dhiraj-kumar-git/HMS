@@ -295,11 +295,14 @@ def test_finalize_visit(mocker):
 
 def test_get_receptionist_queue(mocker):
     mock_visits = mocker.patch.object(patients_db, 'visits')
-    mock_visits.aggregate.return_value = [{"visit_id": "v1", "status": "booked"}]
+    mocker.patch.object(patients_db, 'next_sequence', return_value=4)
+    mock_visits.aggregate.return_value = [{"visit_id": "v1", "status": "booked", "time": "2026-06-21T10:00"}]
     
     # Test without date filter
     res = patients_db.get_receptionist_queue(status_filter="all")
     assert len(res) == 1
+    assert res[0]["opd_no"] == "202606210004"
+    mock_visits.update_one.assert_called_with({"visit_id": "v1"}, {"$set": {"opd_no": "202606210004"}})
     
     # Test with active status
     res = patients_db.get_receptionist_queue(status_filter="active")
@@ -308,6 +311,24 @@ def test_get_receptionist_queue(mocker):
     # Test with dates
     res = patients_db.get_receptionist_queue(start_date="2026-06-01", end_date="2026-06-30", status_filter="")
     assert len(res) == 1
+
+
+def test_map_aggregated_patient_preserves_opd_uhid_and_address():
+    p = {
+        "institute_id": "2024A7PS001P",
+        "uhid_no": "202601010009",
+        "address": "Vyas Bhawan",
+        "patient_visits": [
+            {"visit_id": "v1", "status": "completed", "opd_no": "202606210002", "booked_at": "2026-06-21T09:00"},
+            {"visit_id": "v2", "status": "checked_in", "opd_no": "202606220005", "booked_at": "2026-06-22T09:00"},
+        ],
+    }
+    res = _map_aggregated_patient(p)
+    assert res["uhid_no"] == "202601010009"
+    assert res["address"] == "Vyas Bhawan"
+    assert res["opd_no"] == "202606220005"
+    assert res["appointments"][0]["opd_no"] == "202606210002"
+    assert res["appointments"][1]["opd_no"] == "202606220005"
 
 def test_book_appointment_confirmed(mocker):
     mock_visits = mocker.patch.object(patients_db, 'visits')

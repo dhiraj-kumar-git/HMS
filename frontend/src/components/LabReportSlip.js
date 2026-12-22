@@ -124,7 +124,7 @@ export default function LabReportSlip({ patientInfo, manualReports }) {
   const latestTimestamp = manualReports[0]?.timestamp || new Date().toISOString();
   const rawTestNo = patientInfo.visitId || patientInfo.visit_id || 'N/A';
   const testNo = rawTestNo.split('-')[0].toUpperCase();
-  const uhidNo = patientInfo.uhid || patientInfo.instituteId || patientInfo.institute_id || 'N/A';
+  const uhidNo = patientInfo.uhid_no || patientInfo.uhid || patientInfo.instituteId || patientInfo.institute_id || 'N/A';
 
   const isOutOfRange = (valStr, refStr) => {
     if (!valStr || !refStr || refStr === 'N/A') return false;

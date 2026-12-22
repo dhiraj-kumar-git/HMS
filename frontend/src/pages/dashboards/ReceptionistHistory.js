@@ -204,7 +204,7 @@ export default function ReceptionistHistory() {
                         }}
                         style={{ cursor: appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? 'pointer' : 'default' }}
                         _hover={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? { bg: "gray.50" } : {}}
-                        title={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? "Click to reprint Consultation Slip" : ""}
+                        title={appointment.status?.toLowerCase().replace(' ', '_') === 'checked_in' ? "Click to reprint OPD Slip" : ""}
                       >
                         <Td fontWeight="bold">
                           {formatReceptionistDateTime(appointment.time)}
@@ -224,8 +224,8 @@ export default function ReceptionistHistory() {
                         <Td>{appointment.institute_id}</Td>
                         <Td>{appointment.doctor_name || appointment.doctor_username}</Td>
                         <Td>
-                          <Badge colorScheme={getStatusBadgeColor(appointment.status)}>
-                            {appointment.status.replace('_', ' ').toUpperCase()}
+                          <Badge colorScheme={getStatusBadgeColor(appointment.status)} textTransform="none">
+                            {toTitleCase((appointment.status || '').replace(/_/g, ' '))}
                           </Badge>
                         </Td>
                       </Tr>
