@@ -358,6 +358,8 @@ export default function LabTestDashboard() {
     const row = {
       patientName: selectedPatient.name || "N/A",
       instituteId: selectedPatient.institute_id || "N/A",
+      uhid_no: selectedPatient.uhid_no || selectedPatient.uhid || selectedPatient.institute_id || "N/A",
+      opd_no: selectedPatient.opd_no || "",
       visitId: selectedPatient.visit_id || "N/A",
       age: selectedPatient.age || 0,
       gender: selectedPatient.gender || "N/A",
@@ -1765,6 +1767,8 @@ export default function LabTestDashboard() {
                               patientInfo={{
                                 visitId: selectedPatient.visit_id || selectedPatient.visitId || "N/A",
                                 instituteId: selectedPatient.institute_id || selectedPatient.instituteId || "N/A",
+                                uhid_no: selectedPatient.uhid_no || selectedPatient.uhid || selectedPatient.institute_id || selectedPatient.instituteId || "N/A",
+                                opd_no: selectedPatient.opd_no || "",
                                 patientName: selectedPatient.name || selectedPatient.patientName || "N/A",
                                 age: selectedPatient.age || 0,
                                 gender: selectedPatient.gender || "N/A",

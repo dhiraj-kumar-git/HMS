@@ -309,7 +309,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
               </Flex>
               <Flex mb={1.5} align="center">
                 <Text width="100px" fontWeight="bold">Ph/Mob No</Text>
-                <Text flex="1">: {prescriptionData.contact_no || ''} &nbsp; &nbsp; &nbsp; &nbsp;/</Text>
+                <Text flex="1">: {[prescriptionData.contact_no, prescriptionData.alternate_contact_no].filter(Boolean).join(' / ')}</Text>
               </Flex>
             </Box>
 
@@ -469,7 +469,7 @@ export default function PrescriptionSlip({ prescriptionData, isPreview = false }
         <Flex px={6} py={2} justify="space-between" align="center" borderBottom="1px solid black">
           <Box width="30%" textAlign="center">
             <Code39Barcode value={uhidNo} />
-            <Text fontSize="10px" fontWeight="bold" mt={0.5}>UHIDNo.</Text>
+            <Text fontSize="10px" fontWeight="bold" mt={0.5}>UHID No.</Text>
           </Box>
           <Box width="30%" textAlign="center">
             <Code39Barcode value={prescriptionData.institute_id} />

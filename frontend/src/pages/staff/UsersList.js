@@ -23,6 +23,8 @@ import {
   ModalCloseButton,
   Badge,
   Text,
+  FormControl,
+  FormLabel,
 } from '@chakra-ui/react';
 import { FiTrash2, FiPlus, FiEdit, FiRefreshCw } from 'react-icons/fi';
 import axios from 'axios';
@@ -152,6 +154,9 @@ export default function UsersList() {
 
       <Flex mb="4">
         <Input
+          id="users-search-input"
+          name="search"
+          aria-label="Search users by username or role"
           placeholder="Search by username or role..."
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -261,23 +266,35 @@ export default function UsersList() {
       {/* Password Modal */}
       <Modal isOpen={isOpen} onClose={onClose}>
         <ModalOverlay />
-        <ModalContent>
+        <ModalContent
+          as="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleChangePassword();
+          }}
+        >
           <ModalHeader>Change Password for {selectedUser?.username}</ModalHeader>
           <ModalCloseButton />
           <ModalBody>
-            <Input
-              type="password"
-              placeholder="Enter new password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              bg="gray.50"
-            />
+            <FormControl id="users-new-password">
+              <FormLabel fontSize="sm">New Password</FormLabel>
+              <Input
+                id="users-new-password"
+                name="new_password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Enter new password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                bg="gray.50"
+              />
+            </FormControl>
           </ModalBody>
           <ModalFooter>
             <Button variant="ghost" mr={3} onClick={onClose}>
               Cancel
             </Button>
-            <Button colorScheme="blue" onClick={handleChangePassword}>
+            <Button type="submit" colorScheme="blue">
               Update Password
             </Button>
           </ModalFooter>

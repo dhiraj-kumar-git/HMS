@@ -45,8 +45,54 @@ def test_add_medicine(client, mocker, app):
     with app.app_context():
         token = create_access_token(identity="user", additional_claims={"role": "medical_store"})
     mocker.patch("database.add_medicine", return_value="MED-123")
-    res = client.post("/api/inventory/add", headers={"Authorization": f"Bearer {token}"}, json={"item_name": "Paracetamol"})
+    res = client.post(
+        "/api/inventory/add",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "item_name": "Paracetamol",
+            "qty": 50,
+            "sale_rate": 12.5,
+            "batch_number": "BATCH-1",
+            "expiry_date": "12/28",
+        },
+    )
     assert res.status_code == 201
+
+
+def test_add_medicine_rejects_empty_and_invalid_payloads(client, mocker, app):
+    with app.app_context():
+        token = create_access_token(identity="user", additional_claims={"role": "medical_store"})
+    mock_add = mocker.patch("database.add_medicine", return_value="MED-123")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Completely empty object
+    res_empty = client.post("/api/inventory/add", headers=headers, json={})
+    assert res_empty.status_code == 400
+
+    # Zero sale rate
+    res_zero_rate = client.post(
+        "/api/inventory/add",
+        headers=headers,
+        json={"item_name": "Paracetamol", "qty": 10, "sale_rate": 0, "batch_number": "B1", "expiry_date": "12/28"},
+    )
+    assert res_zero_rate.status_code == 400
+
+    # Negative quantity
+    res_neg_qty = client.post(
+        "/api/inventory/add",
+        headers=headers,
+        json={"item_name": "Paracetamol", "qty": -1, "sale_rate": 10, "batch_number": "B1", "expiry_date": "12/28"},
+    )
+    assert res_neg_qty.status_code == 400
+
+    # Invalid expiry format
+    res_bad_exp = client.post(
+        "/api/inventory/add",
+        headers=headers,
+        json={"item_name": "Paracetamol", "qty": 10, "sale_rate": 10, "batch_number": "B1", "expiry_date": "invalid"},
+    )
+    assert res_bad_exp.status_code == 400
+    mock_add.assert_not_called()
 
 def test_get_inventory(client, mocker, app):
     with app.app_context():

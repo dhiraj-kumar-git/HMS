@@ -221,9 +221,9 @@ const splitInvoiceNumbers = (invoiceNo) => {
 };
 
 const computeSubBillDetails = (items, isFaculty) => {
-  const total_unrounded = items.reduce((sum, item) => sum + item.item_total, 0);
+  const total_unrounded = parseFloat(items.reduce((sum, item) => sum + item.item_total, 0).toFixed(2));
   const total_rounded = Math.round(total_unrounded);
-  const round_off = total_rounded - total_unrounded;
+  const round_off = parseFloat((total_rounded - total_unrounded).toFixed(2));
 
   let reimbursed = 0;
   let self_paid = total_rounded;

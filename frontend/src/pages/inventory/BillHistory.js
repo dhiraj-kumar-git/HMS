@@ -18,6 +18,7 @@ function BillHistory() {
     const [billHistoryTotalCount, setBillHistoryTotalCount] = useState(0);
     const [billPage, setBillPage] = useState(1);
     const [billSearchQuery, setBillSearchQuery] = useState('');
+    const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [billLoading, setBillLoading] = useState(false);
@@ -38,6 +39,13 @@ function BillHistory() {
         window.location.href = '/login';
     };
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchQuery(billSearchQuery);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [billSearchQuery]);
+
     const fetchBillHistory = useCallback(async () => {
         setBillLoading(true);
         try {
@@ -45,7 +53,7 @@ function BillHistory() {
             const params = {
                 page: billPage,
                 limit: 10,
-                search: billSearchQuery,
+                search: debouncedSearchQuery,
                 start_date: startDate ? new Date(startDate).toISOString() : '',
                 end_date: endDate ? new Date(endDate).toISOString() : ''
             };
@@ -60,7 +68,7 @@ function BillHistory() {
         } finally {
             setBillLoading(false);
         }
-    }, [billPage, billSearchQuery, startDate, endDate]);
+    }, [billPage, debouncedSearchQuery, startDate, endDate]);
 
     const fetchBillStats = useCallback(async () => {
         try {
@@ -81,8 +89,11 @@ function BillHistory() {
 
     useEffect(() => {
         fetchBillHistory();
+    }, [fetchBillHistory]);
+
+    useEffect(() => {
         fetchBillStats();
-    }, [fetchBillHistory, fetchBillStats]);
+    }, [fetchBillStats]);
 
     const handleSelectPatient = (patient) => {
         setSelectedPatient(patient);
@@ -430,6 +441,11 @@ function BillHistory() {
                 <Grid templateColumns="1fr 1fr" gap={1} mb={2}>
                     <Text><strong>Invoice No:</strong> {invoiceNo}</Text>
                     <Text textAlign="right"><strong>Date :</strong> {todayStr}</Text>
+                    {selectedPatient.uhid_no && (
+                        <Text colSpan={2} style={{ gridColumn: 'span 2' }}>
+                            <strong>UHID :</strong> {selectedPatient.uhid_no}
+                        </Text>
+                    )}
                     <Text colSpan={2} style={{ gridColumn: 'span 2' }}>
                         <strong>Name :</strong> {toTitleCase(selectedPatient.patient_name || selectedPatient.name || '')}{relationSuffix}, City : {city}
                     </Text>
@@ -550,7 +566,14 @@ function BillHistory() {
                             <HStack spacing={2} mb={4}>
                                 <InputGroup maxW="200px" size="sm">
                                     <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
-                                    <Input placeholder="Search..." value={billSearchQuery} onChange={(e) => setBillSearchQuery(e.target.value)} />
+                                    <Input
+                                        placeholder="Search..."
+                                        value={billSearchQuery}
+                                        onChange={(e) => {
+                                            setBillSearchQuery(e.target.value);
+                                            setBillPage(1);
+                                        }}
+                                    />
                                 </InputGroup>
                                 <InputGroup maxW="150px" size="sm">
                                     <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>

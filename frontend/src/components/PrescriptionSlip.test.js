@@ -123,4 +123,12 @@ describe('PrescriptionSlip Component', () => {
     expect(screen.getByText(/: 202612220007/i)).toBeInTheDocument();
     expect(screen.getByText(/: 202601010099/i)).toBeInTheDocument();
   });
+
+  it('renders Ph/Mob No without trailing slash and properly spaced UHID No. footer label', () => {
+    renderComponent({ prescriptionData: mockPrescriptionData });
+    expect(screen.getByText(': 1234567890')).toBeInTheDocument();
+    expect(screen.queryByText(/1234567890\s*\//)).not.toBeInTheDocument();
+    expect(screen.getByText('UHID No.')).toBeInTheDocument();
+    expect(screen.queryByText('UHIDNo.')).not.toBeInTheDocument();
+  });
 });

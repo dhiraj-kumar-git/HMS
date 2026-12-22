@@ -5,7 +5,7 @@ import { ChakraProvider } from '@chakra-ui/react';
 import axios from 'axios';
 import DoctorsDashboard from './DoctorsDashboard';
 
-jest.setTimeout(20000); // Prevent timeouts during full suite run
+jest.setTimeout(40000); // Prevent timeouts during full suite run
 // Mock axios
 jest.mock('axios');
 

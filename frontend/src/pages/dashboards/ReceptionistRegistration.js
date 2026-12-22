@@ -54,7 +54,7 @@ export default function ReceptionistRegistration() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      <AppHeader title="Register Patient" username={username} />
+      <AppHeader title="Register Patient" username={username} guideUrl="/guides/receptionist.html" />
 
       {/* Main Content Area */}
       <Box p={{ base: "4", md: "8" }} flex="1" overflowY="auto">

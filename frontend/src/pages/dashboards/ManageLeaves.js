@@ -161,7 +161,7 @@ export default function ManageLeaves() {
 
   return (
     <Flex direction="column" minH="100vh" bg="gray.50">
-      <AppHeader title="Receptionist Portal" />
+      <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
       <Box p={{ base: 4, md: 6 }} w="100%">
       <Heading size="md" color="blue.800" mb={6} display="flex" alignItems="center">
         <Icon as={FiCalendar} mr={3} /> Manage Doctor Leaves

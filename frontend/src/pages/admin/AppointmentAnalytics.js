@@ -202,14 +202,14 @@ export default function AppointmentAnalytics() {
               colorScheme={preset === p.days ? 'blue' : undefined} aria-pressed={preset === p.days}>{p.label}</Button>
           ))}
         </ButtonGroup>
-        <FormControl maxW="160px">
+        <FormControl id="appt-analytics-start-date" maxW="160px">
           <FormLabel fontSize="xs">FROM</FormLabel>
-          <Input size="sm" type="date" aria-label="From date" value={custom.start_date}
+          <Input id="appt-analytics-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={custom.start_date}
             onChange={(e) => setCustom((c) => ({ ...c, start_date: e.target.value }))} />
         </FormControl>
-        <FormControl maxW="160px">
+        <FormControl id="appt-analytics-end-date" maxW="160px">
           <FormLabel fontSize="xs">TO</FormLabel>
-          <Input size="sm" type="date" aria-label="To date" value={custom.end_date}
+          <Input id="appt-analytics-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={custom.end_date}
             onChange={(e) => setCustom((c) => ({ ...c, end_date: e.target.value }))} />
         </FormControl>
         <Button size="sm" colorScheme={preset === 'custom' ? 'blue' : undefined} variant={preset === 'custom' ? 'solid' : 'outline'} onClick={applyCustom}>

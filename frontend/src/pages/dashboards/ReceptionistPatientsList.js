@@ -8,7 +8,7 @@ export default function ReceptionistPatientsList() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      <AppHeader title="Patient Directory" username={username} />
+      <AppHeader title="Patient Directory" username={username} guideUrl="/guides/receptionist.html" />
 
       {/* Main Content Area */}
       <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">

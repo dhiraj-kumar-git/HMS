@@ -43,7 +43,7 @@ describe('AddMedicine Component', () => {
     await screen.findByText('Add Medicine', { selector: 'h2' });
     expect(screen.getByText(/Basic Information & Stock/i)).toBeInTheDocument();
     expect(screen.getByText(/Pricing, Units & GST/i)).toBeInTheDocument();
-    expect(screen.getByLabelText('Item Name')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Item Name/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Medicine' })).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe('AddMedicine Component', () => {
       renderComponent();
     });
 
-    const itemNameInput = screen.getByLabelText('Item Name');
+    const itemNameInput = screen.getByLabelText(/Item Name/i);
     const nilRatedCheckbox = screen.getByLabelText('Nil Rated?');
 
     await act(async () => {
@@ -71,12 +71,18 @@ describe('AddMedicine Component', () => {
       renderComponent();
     });
 
-    const itemNameInput = screen.getByLabelText('Item Name');
-    const saleRateInput = screen.getByLabelText('Sale Rate');
+    const itemNameInput = screen.getByLabelText(/Item Name/i);
+    const qtyInput = screen.getByLabelText(/Quantity/i);
+    const batchInput = screen.getByLabelText(/Batch Number/i);
+    const expiryInput = screen.getByLabelText(/Expiry Date/i);
+    const saleRateInput = screen.getByLabelText(/Sale Rate/i);
     const submitBtn = screen.getByRole('button', { name: 'Add Medicine' });
 
     await act(async () => {
       fireEvent.change(itemNameInput, { target: { value: 'Paracetamol' } });
+      fireEvent.change(qtyInput, { target: { value: '20' } });
+      fireEvent.change(batchInput, { target: { value: 'BATCH01' } });
+      fireEvent.change(expiryInput, { target: { value: '12/28' } });
       fireEvent.change(saleRateInput, { target: { value: '10' } });
       fireEvent.click(submitBtn);
     });
@@ -86,7 +92,10 @@ describe('AddMedicine Component', () => {
         expect.stringContaining('/inventory/add'),
         expect.objectContaining({
           item_name: 'Paracetamol',
-          sale_rate: '10'
+          qty: 20,
+          batch_number: 'BATCH01',
+          expiry_date: '12/28',
+          sale_rate: 10
         }),
         expect.any(Object)
       );
@@ -96,26 +105,44 @@ describe('AddMedicine Component', () => {
     });
   });
 
+  it('blocks submission when required fields are empty or invalid', async () => {
+    renderComponent();
+
+    const submitBtn = screen.getByRole('button', { name: 'Add Medicine' });
+    fireEvent.click(submitBtn);
+
+    expect(axios.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Item Name/i), { target: { value: 'Paracetamol' } });
+    fireEvent.change(screen.getByLabelText(/Quantity/i), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText(/Batch Number/i), { target: { value: 'B1' } });
+    fireEvent.change(screen.getByLabelText(/Expiry Date/i), { target: { value: 'bad-date' } });
+    fireEvent.change(screen.getByLabelText(/Sale Rate/i), { target: { value: '0' } });
+    fireEvent.click(submitBtn);
+
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
   it('handles error during form submission', async () => {
     axios.post.mockRejectedValueOnce({ response: { data: { error: 'Failed to add medicine' } } });
 
-    await act(async () => {
-      renderComponent();
-    });
+    renderComponent();
 
-    const itemNameInput = screen.getByLabelText('Item Name');
+    const itemNameInput = screen.getByLabelText(/Item Name/i);
     const submitBtn = screen.getByRole('button', { name: 'Add Medicine' });
 
-    await act(async () => {
-      fireEvent.change(itemNameInput, { target: { value: 'Error Med' } });
-      fireEvent.click(submitBtn);
-    });
+    fireEvent.change(itemNameInput, { target: { value: 'Error Med' } });
+    fireEvent.change(screen.getByLabelText(/Quantity/i), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/Batch Number/i), { target: { value: 'B2' } });
+    fireEvent.change(screen.getByLabelText(/Expiry Date/i), { target: { value: '2028-12-31' } });
+    fireEvent.change(screen.getByLabelText(/Sale Rate/i), { target: { value: '15' } });
+    fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(axios.post).toHaveBeenCalled();
-      // Form should NOT be reset after failure
-      expect(itemNameInput.value).toBe('Error Med');
     });
+    // Form should NOT be reset after failure
+    expect(itemNameInput.value).toBe('Error Med');
   });
 
   it('handles logout', async () => {

@@ -244,53 +244,53 @@ export default function BillingStatus() {
     <Box>
       <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
-          <FormControl maxW="160px">
+          <FormControl id="billing-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
-            <Input size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
+            <Input id="billing-filter-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
           </FormControl>
-          <FormControl maxW="160px">
+          <FormControl id="billing-filter-end-date" maxW="160px">
             <FormLabel fontSize="xs">TO</FormLabel>
-            <Input size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
+            <Input id="billing-filter-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-status" maxW="150px">
             <FormLabel fontSize="xs">STATUS</FormLabel>
-            <Select size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
+            <Select id="billing-filter-status" name="status" size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
               <option value="all">All statuses</option>
               {Object.entries(BILL_STATUS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-category" maxW="150px">
             <FormLabel fontSize="xs">CATEGORY</FormLabel>
-            <Select size="sm" aria-label="Category" value={filters.category} onChange={setField('category')}>
+            <Select id="billing-filter-category" name="category" size="sm" aria-label="Category" value={filters.category} onChange={setField('category')}>
               <option value="all">All</option>
               <option value="medicine">Medicines</option>
               <option value="lab_test">Lab tests</option>
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-payment-mode" maxW="150px">
             <FormLabel fontSize="xs">PAYMENT MODE</FormLabel>
-            <Select size="sm" aria-label="Payment mode" value={filters.payment_mode} onChange={setField('payment_mode')}>
+            <Select id="billing-filter-payment-mode" name="payment_mode" size="sm" aria-label="Payment mode" value={filters.payment_mode} onChange={setField('payment_mode')}>
               <option value="all">Any</option>
               {options.payment_modes.map((m) => <option key={m} value={m}>{m}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="billing-filter-patient-type" maxW="150px">
             <FormLabel fontSize="xs">PATIENT TYPE</FormLabel>
-            <Select size="sm" aria-label="Patient type" value={filters.patient_type} onChange={setField('patient_type')}>
+            <Select id="billing-filter-patient-type" name="patient_type" size="sm" aria-label="Patient type" value={filters.patient_type} onChange={setField('patient_type')}>
               <option value="all">Any</option>
               {options.patient_types.map((t) => <option key={t} value={t}>{t}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="190px">
+          <FormControl id="billing-filter-doctor" maxW="190px">
             <FormLabel fontSize="xs">DOCTOR</FormLabel>
-            <Select size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
+            <Select id="billing-filter-doctor" name="doctor" size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
               <option value="all">All doctors</option>
               {options.doctors.map((d) => <option key={d} value={d}>{d}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="250px">
+          <FormControl id="billing-filter-query" maxW="250px">
             <FormLabel fontSize="xs">PATIENT NAME, ID OR INVOICE</FormLabel>
-            <Input size="sm" aria-label="Patient name, ID or invoice" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann, 2025H1120147P or INV-20261024-0001" />
+            <Input id="billing-filter-query" name="q" size="sm" aria-label="Patient name, ID or invoice" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann, 2025H1120147P or INV-20261024-0001" />
           </FormControl>
           <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
           <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>

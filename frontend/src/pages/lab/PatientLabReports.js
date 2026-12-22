@@ -13,7 +13,7 @@ import "jspdf-autotable";
 import { formatDateTimeIST, toTitleCase } from "../../utils/utils";
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
-import AppHeader from "../../components/AppHeader";
+import AppHeader, { formatStaffName } from "../../components/AppHeader";
 
 const PAGE_SIZE = 10;
 
@@ -342,6 +342,9 @@ export default function PatientLabReports() {
     }
   };
 
+  const username = localStorage.getItem("username") || "Lab Staff";
+  const displayName = toTitleCase(formatStaffName(username));
+
   if (loading) {
     return (
       <Flex justify="center" align="center" h="100vh">
@@ -352,7 +355,12 @@ export default function PatientLabReports() {
 
   return (
     <Flex direction="column" minH="100vh" bg="gray.50">
-      <AppHeader title="Lab Reports" />
+      <AppHeader
+        title="Lab Reports"
+        username={formatStaffName(username)}
+        displayName={displayName}
+        guideUrl="/guides/lab-staff.html"
+      />
       <Box p={6} maxW="1600px" mx="auto" w="100%" flex="1">
       <Flex justify="space-between" align="center" mb={6}>
         <Box>

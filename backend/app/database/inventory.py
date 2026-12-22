@@ -1,4 +1,6 @@
+import calendar
 import re
+from datetime import datetime, timezone
 from app.database.core import *
 from app.database.lab import load_lab_tests_from_config, get_test_price
 
@@ -29,7 +31,19 @@ def get_bill_history_patients(skip=0, limit=20, search_term="", start_date=None,
         if isinstance(doc.get("payment_date"), datetime):
             doc["payment_date"] = doc["payment_date"].isoformat()
         bill_list.append(doc)
-        
+
+    # Backfill uhid_no from patients for legacy bills created before uhid_no was stored on bill documents
+    missing_ids = list({d.get("institute_id") for d in bill_list if d.get("institute_id") and not d.get("uhid_no")})
+    if missing_ids:
+        uhid_map = {
+            p["institute_id"]: p["uhid_no"]
+            for p in patients.find({"institute_id": {"$in": missing_ids}}, {"institute_id": 1, "uhid_no": 1})
+            if p.get("uhid_no")
+        }
+        for doc in bill_list:
+            if not doc.get("uhid_no") and doc.get("institute_id") in uhid_map:
+                doc["uhid_no"] = uhid_map[doc["institute_id"]]
+
     return {
         "bills": bill_list,
         "total": total_count
@@ -182,6 +196,7 @@ def _build_bill_document(patient, items, category, invoice_no, now, sponsor_info
         "invoice_no": invoice_no,
         "payment_date": now,
         "institute_id": patient.get("institute_id"),
+        "uhid_no": patient.get("uhid_no"),
         "patient_name": patient.get("name"),
         "patient_type": p_type,
         "age": patient.get("date_of_birth"),
@@ -379,7 +394,52 @@ def generate_medicine_id():
         candidate += 1
     return f"MED{str(candidate).zfill(4)}"
 
-# Add a new medicine to the inventory. All fields are optional.
+def _parse_optional_iso_date(raw):
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, datetime):
+        return raw
+    return datetime.fromisoformat(str(raw).strip())
+
+
+def _parse_expiry_date(raw):
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, datetime):
+        return raw
+    s = str(raw).strip()
+    slash_match = re.match(r"^(\d{1,2})/(\d{2,4})$", s)
+    if slash_match:
+        month = int(slash_match.group(1))
+        year = int(slash_match.group(2))
+        if year < 100:
+            year += 2000
+        if not 1 <= month <= 12:
+            raise ValueError(f"Invalid expiry month: {s}")
+        last_day = calendar.monthrange(year, month)[1]
+        return datetime(year, month, last_day, 23, 59, 59, tzinfo=timezone.utc)
+    if re.match(r"^\d{4}-\d{2}$", s):
+        year, month = map(int, s.split("-"))
+        if not 1 <= month <= 12:
+            raise ValueError(f"Invalid expiry month: {s}")
+        last_day = calendar.monthrange(year, month)[1]
+        return datetime(year, month, last_day, 23, 59, 59, tzinfo=timezone.utc)
+    return datetime.fromisoformat(s)
+
+
+def _to_optional_float(val):
+    if val is None or val == "":
+        return None
+    return float(val)
+
+
+def _to_optional_int(val):
+    if val is None or val == "":
+        return None
+    return int(float(val))
+
+
+# Add a new medicine to the inventory.
 def add_medicine(
     item_name=None,
     unit=None,
@@ -411,18 +471,18 @@ def add_medicine(
 ):
     medicine_id = generate_medicine_id()
     # Convert manufacture_date and expiry_date from string to datetime if provided
-    m_date = datetime.fromisoformat(manufacture_date) if manufacture_date else None
-    e_date = datetime.fromisoformat(expiry_date) if expiry_date else None
+    m_date = _parse_optional_iso_date(manufacture_date)
+    e_date = _parse_expiry_date(expiry_date)
     medicine = Medicine(
         medicine_id=medicine_id,
         item_name=item_name,
         unit=unit,
         unit_detail=unit_detail,
         item_no=item_no,
-        sale_rate=sale_rate,
+        sale_rate=_to_optional_float(sale_rate),
         hsn=hsn,
-        gst_rate=gst_rate,
-        cess=cess,
+        gst_rate=_to_optional_float(gst_rate),
+        cess=_to_optional_float(cess),
         gst_category=gst_category,
         nil_rated=nil_rated,
         non_gst_item=non_gst_item,
@@ -436,7 +496,7 @@ def add_medicine(
         ean_bar_code=ean_bar_code,
         no_med_rem=no_med_rem,
         linked_item_store=linked_item_store,
-        qty=qty,
+        qty=_to_optional_int(qty),
         medicine_type=medicine_type,
         manufacture_date=m_date,
         expiry_date=e_date,

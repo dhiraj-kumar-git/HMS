@@ -958,7 +958,7 @@ export default function DoctorsDashboard() {
                 <Text fontWeight="bold" fontSize="xs" color="blue.700" mb={2}>
                   Doctor's EMR Notes
                 </Text>
-                <EMRHistoryDisplay emrData={completionState.emrData} />
+                <EMRHistoryDisplay emrData={completionState.emrData} hidePendingLabAlert />
               </Box>
 
               {/* Right Column: Visual OPD Card / Prescription Slip Preview */}

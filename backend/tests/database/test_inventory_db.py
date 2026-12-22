@@ -263,3 +263,50 @@ def test_medicine_bill_item_gst_rounding_matches_tax_components():
     assert round(item["amount"] + item["cgst"] + item["sgst"], 2) == item["item_total"]
 
 
+def test_build_bill_document_persists_uhid_no():
+    bill = inv._build_bill_document(
+        patient={"institute_id": "2025H1120138P", "uhid_no": "UHID20260005", "name": "Test Patient"},
+        items=[{"item_total": 50.0}],
+        category="lab_test",
+        invoice_no="INV-1",
+        now=datetime(2026, 12, 22, tzinfo=timezone.utc),
+        sponsor_info=("Student", False, None, None, "Student"),
+        payment_mode="UPI",
+        doctor_name="Dr. Smith",
+    )
+    assert bill["uhid_no"] == "UHID20260005"
+
+
+def test_get_bill_history_patients_backfills_uhid_no(mocker):
+    mock_bills = mocker.patch("app.database.inventory.bills")
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_cursor = MagicMock()
+    mock_cursor.sort.return_value.skip.return_value.limit.return_value = [
+        {"_id": "b1", "institute_id": "2025H1120138P", "payment_date": datetime(2026, 12, 22, tzinfo=timezone.utc)}
+    ]
+    mock_bills.find.return_value = mock_cursor
+    mock_bills.count_documents.return_value = 1
+    mock_patients.find.return_value = [{"institute_id": "2025H1120138P", "uhid_no": "UHID20260099"}]
+
+    res = inv.get_bill_history_patients()
+    assert res["bills"][0]["uhid_no"] == "UHID20260099"
+
+
+def test_add_medicine_parses_mm_yy_expiry(mocker):
+    mocker.patch("app.database.inventory.generate_medicine_id", return_value="MED0099")
+    mock_inventory = mocker.patch("app.database.inventory.inventory")
+
+    res = inv.add_medicine(
+        item_name="Amoxicillin",
+        qty="25",
+        sale_rate="15.5",
+        batch_number="B-99",
+        expiry_date="02/28",
+    )
+    assert res == "MED0099"
+    inserted = mock_inventory.insert_one.call_args[0][0]
+    assert inserted["qty"] == 25
+    assert inserted["sale_rate"] == 15.5
+    assert inserted["expiry_date"].startswith("2028-02-29")
+
+

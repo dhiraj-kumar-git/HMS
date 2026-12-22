@@ -134,39 +134,39 @@ export default function AppointmentSearch() {
     <Box>
       <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
-          <FormControl maxW="160px">
+          <FormControl id="appt-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
-            <Input size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
+            <Input id="appt-filter-start-date" name="start_date" size="sm" type="date" aria-label="From date" value={filters.start_date} onChange={setField('start_date')} />
           </FormControl>
-          <FormControl maxW="160px">
+          <FormControl id="appt-filter-end-date" maxW="160px">
             <FormLabel fontSize="xs">TO</FormLabel>
-            <Input size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
+            <Input id="appt-filter-end-date" name="end_date" size="sm" type="date" aria-label="To date" value={filters.end_date} onChange={setField('end_date')} />
           </FormControl>
-          <FormControl maxW="160px">
+          <FormControl id="appt-filter-status" maxW="160px">
             <FormLabel fontSize="xs">STATUS</FormLabel>
-            <Select size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
+            <Select id="appt-filter-status" name="status" size="sm" aria-label="Status" value={filters.status} onChange={setField('status')}>
               <option value="all">All statuses</option>
               {Object.entries(STATUS).map(([key, info]) => <option key={key} value={key}>{info.label}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="200px">
+          <FormControl id="appt-filter-doctor" maxW="200px">
             <FormLabel fontSize="xs">DOCTOR</FormLabel>
-            <Select size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
+            <Select id="appt-filter-doctor" name="doctor" size="sm" aria-label="Doctor" value={filters.doctor} onChange={setField('doctor')}>
               <option value="all">All doctors</option>
               {doctors.map((d) => <option key={d.username} value={d.username}>{d.name}</option>)}
             </Select>
           </FormControl>
-          <FormControl maxW="150px">
+          <FormControl id="appt-filter-booked-by" maxW="150px">
             <FormLabel fontSize="xs">BOOKED BY</FormLabel>
-            <Select size="sm" aria-label="Booked by" value={filters.booked_by} onChange={setField('booked_by')}>
+            <Select id="appt-filter-booked-by" name="booked_by" size="sm" aria-label="Booked by" value={filters.booked_by} onChange={setField('booked_by')}>
               <option value="all">Anyone</option>
               <option value="patient">Patient</option>
               <option value="receptionist">Receptionist</option>
             </Select>
           </FormControl>
-          <FormControl maxW="240px">
+          <FormControl id="appt-filter-query" maxW="240px">
             <FormLabel fontSize="xs">PATIENT NAME OR ID</FormLabel>
-            <Input size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
+            <Input id="appt-filter-query" name="q" size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
           </FormControl>
           <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
           <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>

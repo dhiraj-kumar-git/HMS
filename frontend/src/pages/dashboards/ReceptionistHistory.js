@@ -98,7 +98,7 @@ export default function ReceptionistHistory() {
 
   return (
     <Flex direction="column" minH="100vh" bg="gray.50">
-      <AppHeader title="Receptionist Portal" />
+      <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
       <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
       <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
         <Heading size="md" mb={4}>Appointment History</Heading>

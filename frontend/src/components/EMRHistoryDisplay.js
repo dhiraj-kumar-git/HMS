@@ -41,7 +41,7 @@ const Field = ({ label, value, isDiagnosis }) => (
   </Box>
 );
 
-const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) => {
+const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false, hidePendingLabAlert = false }) => {
   const toast = useToast();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [emailTarget, setEmailTarget] = useState('');
@@ -218,7 +218,7 @@ const EMRHistoryDisplay = ({ emrData, legacyApp, hideCancelledAlert = false }) =
       (emrData?.plan?.investigations && emrData.plan.investigations.length > 0);
 
     if (labReports.length === 0) {
-      if (hasPrescribedTests) {
+      if (hasPrescribedTests && !hidePendingLabAlert) {
         return (
           <Box mt={3} p={4} bg="orange.50/50" borderRadius="2xl" border="1px solid" borderColor="orange.200" w="100%">
             <Alert status="info" variant="subtle" p={3} borderRadius="xl" colorScheme="orange">

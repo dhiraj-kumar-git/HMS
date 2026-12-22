@@ -212,11 +212,11 @@ function MedicalCounterDashboard() {
         const rate = med.sale_rate || 12.67;
         const qty = parseFloat(med.quantity) || 1.0;
         const gst_rate = med.gst_rate || 5.0;
-        const gross = rate * qty;
+        const gross = parseFloat((rate * qty).toFixed(2));
         const gst_amount = gross * (gst_rate / 100);
-        const cgst = gst_amount / 2;
-        const sgst = gst_amount / 2;
-        const item_total = gross + gst_amount;
+        const cgst = parseFloat((gst_amount / 2).toFixed(2));
+        const sgst = parseFloat((gst_amount / 2).toFixed(2));
+        const item_total = parseFloat((gross + cgst + sgst).toFixed(2));
 
         items.push({
           type: 'medicine',
@@ -236,9 +236,9 @@ function MedicalCounterDashboard() {
       }
     });
 
-    const total_unrounded = items.reduce((sum, item) => sum + item.item_total, 0);
+    const total_unrounded = parseFloat(items.reduce((sum, item) => sum + item.item_total, 0).toFixed(2));
     const total_rounded = Math.round(total_unrounded);
-    const round_off = total_rounded - total_unrounded;
+    const round_off = parseFloat((total_rounded - total_unrounded).toFixed(2));
 
     let reimbursed = 0;
     let self_paid = 0;
@@ -501,9 +501,9 @@ function MedicalCounterDashboard() {
     const labItems = bill.items.filter(item => item.type === 'lab_test');
 
     const getSubBillDetails = (items) => {
-      const total_unrounded = items.reduce((sum, item) => sum + item.item_total, 0);
+      const total_unrounded = parseFloat(items.reduce((sum, item) => sum + item.item_total, 0).toFixed(2));
       const total_rounded = Math.round(total_unrounded);
-      const round_off = total_rounded - total_unrounded;
+      const round_off = parseFloat((total_rounded - total_unrounded).toFixed(2));
 
       let reimbursed = 0;
       let self_paid = 0;
