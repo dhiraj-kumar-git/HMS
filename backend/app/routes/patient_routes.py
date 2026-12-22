@@ -276,18 +276,6 @@ def complete_consultation_route(visit_id):
         return jsonify({"message": "Consultation marked as completed"}), 200
     return jsonify({"error": "Failed to complete consultation"}), 400
 
-# Endpoint to fetch inactive (or completed) patients assigned to the doctor
-@patient_bp.route('/doctor/patients_inactive', methods=['GET'])
-@jwt_required()
-def get_inactive_patients():
-    claims = get_jwt()
-    if claims.get("role") != "doctor":
-        return jsonify({"error": "Unauthorized access"}), 403
-
-    doctor_username = get_jwt_identity()
-    patients_list = database.get_inactive_patients_by_doctor(doctor_username)
-    return jsonify(patients_list), 200
-
 @patient_bp.route('/api/public/add_dependant', methods=['POST'])
 def add_dependant_later():
     data = request.json
@@ -497,20 +485,26 @@ def bulk_register_staff_route():
 
     return jsonify(results), 200
 
-@patient_bp.route("/debug/s3")
-def debug_s3():
-    try:
-        buckets = s3.list_buckets()
-        return buckets
-    except Exception as e:
-        return {"error": str(e)}
-    
+S3_UPLOAD_ROLES = {"lab_staff", "admin"}
+
+
+def _is_valid_report_key(key):
+    """Ensure S3 keys stay inside the reports/ prefix without path traversal."""
+    if not isinstance(key, str) or not key.startswith("reports/"):
+        return False
+    if "\\" in key or ".." in key.split("/"):
+        return False
+    return not any(ord(ch) < 32 for ch in key)
+
+
 @patient_bp.route('/s3/upload-url', methods=['POST'])
 @jwt_required()
 def generate_upload_url():
-    data = request.json
-    instituteId = data.get("instituteId")
-    filename = data.get("filename")
+    if get_jwt().get("role") not in S3_UPLOAD_ROLES:
+        return jsonify({"error": "Unauthorized"}), 403
+
+    data = request.json or {}
+    filename = os.path.basename(str(data.get("filename") or "")).strip()
     content_type = data.get("content_type")
 
     if not filename or not content_type:
@@ -532,9 +526,14 @@ def generate_upload_url():
 @patient_bp.route('/s3/proxy-upload', methods=['PUT'])
 @jwt_required()
 def proxy_upload():
+    if get_jwt().get("role") not in S3_UPLOAD_ROLES:
+        return jsonify({"error": "Unauthorized"}), 403
+
     key = request.args.get('key')
     if not key:
         return jsonify({"error": "Missing key"}), 400
+    if not _is_valid_report_key(key):
+        return jsonify({"error": "Invalid key"}), 400
 
     try:
         s3.put_object(
@@ -549,7 +548,10 @@ def proxy_upload():
 @patient_bp.route('/s3/save-metadata', methods=['POST'])
 @jwt_required()
 def save_s3_metadata():
-    data = request.json
+    if get_jwt().get("role") not in S3_UPLOAD_ROLES:
+        return jsonify({"error": "Unauthorized"}), 403
+
+    data = request.json or {}
 
     institute_id = data.get("instituteId")
     key = data.get("key")
@@ -558,6 +560,8 @@ def save_s3_metadata():
 
     if not institute_id or not key or not filename:
         return jsonify({"error": "Missing fields"}), 400
+    if not _is_valid_report_key(key):
+        return jsonify({"error": "Invalid key"}), 400
 
     user = get_jwt_identity()
 
@@ -581,11 +585,13 @@ def save_s3_metadata():
 @patient_bp.route('/s3/view-url', methods=['POST'])
 @jwt_required(optional=True)
 def generate_view_url():
-    data = request.json
+    data = request.json or {}
     key = data.get("s3_key")
 
     if not key:
         return jsonify({"error": "Missing key"}), 400
+    if not _is_valid_report_key(key):
+        return jsonify({"error": "Invalid key"}), 400
 
     try:
         proxy_url = f"{request.host_url.rstrip('/')}/s3/proxy-download?key={key}"
@@ -599,6 +605,8 @@ def proxy_download():
     key = request.args.get('key')
     if not key:
         return jsonify({"error": "Missing key"}), 400
+    if not _is_valid_report_key(key):
+        return jsonify({"error": "Invalid key"}), 400
 
     try:
         response_obj = s3.get_object(Bucket=BUCKET, Key=key)
@@ -607,12 +615,16 @@ def proxy_download():
         if not mime_type:
             mime_type = 'application/octet-stream'
         filename = key.split('/')[-1]
-        return send_file(
+        response = send_file(
             io.BytesIO(file_data),
             mimetype=mime_type,
             as_attachment=False,
             download_name=filename
         )
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+        return response
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

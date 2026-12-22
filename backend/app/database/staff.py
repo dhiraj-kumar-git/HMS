@@ -1,9 +1,5 @@
-import hashlib
-import logging
 from app.database.core import *
 from app.database.auth import hash_password
-
-logger = logging.getLogger(__name__)
 
 def create_user(username, password, role, display_name, department=None, schedule=None):
     existing_user = users.find_one({"username": username})
@@ -58,22 +54,4 @@ def update_doctor_schedule(username, schedule_list):
 def get_doctors_name():
     doctors = db.users.find({"role": "doctor"})
     return {d["username"]: d.get("display_name", d["username"]) for d in doctors}
-
-
-def add_dummy_users():
-    dummy_users = [
-        {"username": "receptionist1", "password": "test123", "role": "receptionist", "display_name": "Receptionist 1"},
-        {"username": "doctor1", "password": "test123", "role": "doctor", "display_name": "Dr. Doctor Name", "department":"Sample","schedule":[{"duty_days":["Wednesday"],"start_time":"06:00 PM","end_time":"07:00 PM"},{"duty_days":["Friday"],"start_time":"08:00 PM","end_time":"09:00 PM"}]},
-        {"username": "medical_store1", "password": "test123", "role": "medical_store", "display_name": "Medical Store"},
-        {"username": "lab_staff1", "password": "test123", "role": "lab_staff", "display_name": "Lab Staff"},
-        {"username": "admin1", "password": "test123", "role": "admin", "display_name": "Admin"},
-    ]
-
-    for user in dummy_users:
-        # Generate the frontend-equivalent SHA256 hash first
-        sha256_pwd = hashlib.sha256(user["password"].encode('utf-8')).hexdigest()
-        if not create_user(user["username"], sha256_pwd, user["role"], user.get("display_name"), user.get("department"), user.get("schedule", [])):
-            logger.info("User %s already exists.", user['username'])
-        else:
-            logger.info("User %s created successfully.", user['username'])
 

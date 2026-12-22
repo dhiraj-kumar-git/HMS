@@ -849,27 +849,6 @@ def update_consultation_details(visit_id, doctor_username, prescription_data):
     )
     return result.matched_count > 0
 
-# Add a lab report to a patient
-def complete_patient(visit_id):
-    visit = visits.find_one({"visit_id": visit_id})
-    if not visit: return False
-    institute_id = visit.get("institute_id")
-    
-    patient = patients.find_one({"institute_id": institute_id})
-    if not patient: return False
-    
-    _finalize_visit(visit_id, mark_as_completed=True)
-
-    result = patients.update_one(
-        {"institute_id": institute_id},
-        {"$set": {
-            "workflow_status": "completed",
-            "bill_status": "none",
-            "lab_status": "none"
-        }}
-    )
-    return result.modified_count > 0
-
 # Set patient status to 'consultation'
 def consultation_patient(visit_id, doctor_username, has_labs, has_meds):
     visit = visits.find_one({"visit_id": visit_id})
@@ -934,23 +913,6 @@ def complete_consultation(visit_id, doctor_username=None):
         }}
     )
     return result.modified_count > 0
-
-# Get inactive patients assigned to a specific doctor (i.e. workflow_status not "active")
-def get_inactive_patients_by_doctor(doctor_username):
-    pipeline = [
-        {"$match": {"doctor_assigned": doctor_username, "workflow_status": {"$ne": "active"}}},
-        {
-            "$lookup": {
-                "from": "visits",
-                "localField": "institute_id",
-                "foreignField": "institute_id",
-                "as": "patient_visits"
-            }
-        },
-        COMPUTE_AGE_STAGE  # Derive age from date_of_birth at query time
-    ]
-    pts = list(patients.aggregate(pipeline))
-    return [_map_aggregated_patient(p) for p in pts]
 
 
 def get_active_pending_patients():

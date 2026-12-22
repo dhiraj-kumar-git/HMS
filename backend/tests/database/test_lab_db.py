@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import MagicMock
 from app.database.lab import (
     add_lab_report, get_lab_reports, get_lab_patients,
-    submit_lab_results, load_lab_tests_from_config, get_test_price
+    load_lab_tests_from_config, get_test_price
 )
 import app.database.lab as lab_db
 import json
@@ -32,17 +32,6 @@ def test_get_lab_patients(mocker):
     assert "upcoming" in res
     assert len(res["confirmed"]) == 1
     assert len(res["upcoming"]) == 1
-
-def test_submit_lab_results(mocker):
-    mock_patients = mocker.patch.object(lab_db, 'patients')
-    mock_visits = mocker.patch.object(lab_db, 'visits')
-    mocker.patch("app.database.lab._get_active_visit_id", return_value="v123")
-    
-    mock_patients.find_one.return_value = {"institute_id": "123"}
-    mock_patients.update_one.return_value.modified_count = 1
-    
-    res = submit_lab_results("123", [{"test": "Blood"}])
-    assert res is True
 
 def test_load_lab_tests_from_config_success(mocker):
     mocker.patch("builtins.open", mocker.mock_open(read_data='[{"test_name": "Blood"}]'))
@@ -84,49 +73,4 @@ def test_validate_and_complete_lab_report(mocker):
     success, msg = lab_db.validate_and_complete_lab_report("123", "v123")
     assert success is True
     assert "completed" in msg
-
-
-def test_migrate_legacy_lab_reports(mocker):
-    mock_visits = mocker.patch.object(lab_db, 'visits')
-    mocker.patch("app.database.lab.load_lab_tests_from_config", return_value=[
-        {"test_name": "CBC", "test_id": "CBC"},
-        {"test_name": "VITAMIN D3 25 OH TOTAL", "test_id": "VitD"}
-    ])
-
-    # Mock visit with combined results
-    mock_visits.find.return_value = [
-        {
-            "visit_id": "v123",
-            "lab_tests": [
-                {"lab_test": "CBC"},
-                {"lab_test": "VITAMIN D3 25 OH TOTAL"}
-            ],
-            "lab_reports": [
-                {
-                    "test_name": "CBC",
-                    "results": {
-                        "BLOOD Hb": {"value": "15"},
-                        "VITAMIN D3 25 OH TOTAL": {"value": "65"}
-                    }
-                }
-            ]
-        }
-    ]
-
-    lab_db.migrate_legacy_lab_reports()
-
-    # Verify that visits.update_one was called to update lab_reports
-    assert mock_visits.update_one.called
-    args, kwargs = mock_visits.update_one.call_args
-    assert args[0]["visit_id"] == "v123"
-    updated_reports = args[1]["$set"]["lab_reports"]
-
-    # It should have split the reports into 2: CBC and VITAMIN D3 25 OH TOTAL
-    assert len(updated_reports) == 2
-    assert updated_reports[0]["test_name"] == "CBC"
-    assert "BLOOD Hb" in updated_reports[0]["results"]
-    assert "VITAMIN D3 25 OH TOTAL" not in updated_reports[0]["results"]
-
-    assert updated_reports[1]["test_name"] == "VITAMIN D3 25 OH TOTAL"
-    assert "VITAMIN D3 25 OH TOTAL" in updated_reports[1]["results"]
 

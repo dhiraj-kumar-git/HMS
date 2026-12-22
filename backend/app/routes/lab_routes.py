@@ -179,25 +179,6 @@ def get_lab_patients():
     patients_list = database.get_lab_patients()
     return jsonify(patients_list), 200
 
-# Submit lab test results
-@lab_bp.route('/lab/submit_results', methods=['POST'])
-@jwt_required()
-def submit_lab_results():
-    claims = get_jwt()
-    if claims.get("role") != "lab_staff":
-        return jsonify({"error": "Unauthorized"}), 403
-
-    data = request.json
-    institute_id = data.get("institute_id")
-    results = data.get("results")
-    
-    if not institute_id or not results:
-        return jsonify({"error": "Missing required fields"}), 400
-
-    if database.submit_lab_results(institute_id, results):
-        return jsonify({"message": "Results submitted successfully"}), 200
-    return jsonify({"error": "Failed to submit results"}), 400
-
 
 @lab_bp.route('/lab/delete_report', methods=['DELETE'])
 @jwt_required()

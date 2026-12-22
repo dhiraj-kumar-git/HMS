@@ -53,14 +53,6 @@ def test_get_lab_patients_success(client, mocker, app):
     res = client.get("/lab/patients", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
 
-def test_submit_lab_results_success(client, mocker, app):
-    with app.app_context():
-        token = create_access_token(identity="lab1", additional_claims={"role": "lab_staff"})
-    mocker.patch("database.submit_lab_results", return_value=True)
-    payload = {"institute_id": "123", "results": [{"test": "Blood"}]}
-    res = client.post("/lab/submit_results", headers={"Authorization": f"Bearer {token}"}, json=payload)
-    assert res.status_code == 200
-
 def test_dropdown_labtests_no_cache(client, mocker, app):
     with app.app_context():
         token = create_access_token(identity="lab1", additional_claims={"role": "lab_staff"})

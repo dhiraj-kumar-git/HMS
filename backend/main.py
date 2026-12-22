@@ -22,7 +22,8 @@ def check_if_token_is_revoked(jwt_header, jwt_payload):
         token_in_redis = database.redis_client.get(f"blocklist_{jti}")
         return token_in_redis is not None
     return False
-CORS(app, supports_credentials=True, resources={r"/*": {"origins": "*"}})
+cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()]
+CORS(app, supports_credentials=True, resources={r"/*": {"origins": cors_origins}})
 
 from app.routes.auth_routes import auth_bp
 app.register_blueprint(auth_bp)
@@ -56,4 +57,5 @@ def health_check():
     return jsonify({"status": "ok", "message": "Backend is up and running"}), 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    debug_enabled = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host='0.0.0.0', port=5000, debug=debug_enabled)
