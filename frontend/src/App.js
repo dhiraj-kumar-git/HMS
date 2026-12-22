@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChakraProvider, extendTheme, Box, Flex, Text, Spinner, VStack } from '@chakra-ui/react';
+import { ChakraProvider, Box, Flex, Text, Spinner, VStack } from '@chakra-ui/react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom';
 import axios from 'axios';
 import BASE_URL from './utils/Config';
+import theme from './theme';
 
 import SidebarComponent from './components/Sidebar';
 import Login from './pages/auth/Login';
@@ -38,27 +39,6 @@ import PatientRegistration from './pages/patients/PatientRegistration';
 import StaffRegistration from './pages/staff/StaffRegistration';
 import PatientBooking from './pages/patients/PatientBooking';
 
-const theme = extendTheme({
-  fonts: {
-    heading: `'Inter', sans-serif`,
-    body: `'Inter', sans-serif`,
-  },
-  colors: {
-    brand: {
-      50: '#e3f2ff',
-      100: '#b3daff',
-      200: '#81c0ff',
-      300: '#4ea6ff',
-      400: '#1b8cff',
-      500: '#006fe6',
-      600: '#0053b4',
-      700: '#003782',
-      800: '#001c51',
-      900: '#000221',
-    },
-  },
-});
-
 // This component is rendered within the Router so that useLocation works.
 function getPageTitle(pathname) {
   if (pathname === '/login') return 'Staff Login — BITS MED-C';
@@ -83,7 +63,7 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
   const hideSidebar = !isLoggedIn || location.pathname === '/login' || isPortalRoute;
 
   return (
-    <Flex minH="100vh" w="100%" bg="gray.50">
+    <Flex minH="100vh" w="100%" bg="bg.canvas">
       {/* Render the sidebar only if the user is logged in, not on /login, and not when role is 'admin' (admin dashboard includes its own sidebar) */}
       {!hideSidebar && role !== 'admin' && (
         <SidebarComponent
@@ -406,9 +386,9 @@ function App() {
   if (loading || isLoggingOut) {
     return (
       <ChakraProvider theme={theme}>
-        <Flex minH="100vh" align="center" justify="center" bg="gray.50">
+        <Flex minH="100vh" align="center" justify="center" bg="bg.canvas">
           <VStack textAlign="center" spacing={4}>
-             <Spinner size="xl" color="brand.500" thickness="4px" speed="0.65s" />
+             <Spinner size="xl" color="brand.600" thickness="4px" speed="0.65s" />
              <Text fontSize="xl" fontWeight="medium" color="gray.600">
                {isLoggingOut ? "Logging out safely..." : "Loading system..."}
              </Text>
