@@ -17,26 +17,6 @@ jest.mock('react-router-dom', () => ({
 
 window.scrollTo = jest.fn();
 
-// Mock Multiselect to simplify testing
-jest.mock('multiselect-react-dropdown', () => {
-  return function MockMultiselect({ options, onSelect, placeholder }) {
-    return (
-      <div data-testid="mock-multiselect">
-        <span>{placeholder}</span>
-        {options.map((opt, i) => (
-          <button
-            key={i}
-            data-testid={`select-${opt.item_name || opt.test_name}`}
-            onClick={() => onSelect([opt])}
-          >
-            Select {opt.item_name || opt.test_name}
-          </button>
-        ))}
-      </div>
-    );
-  };
-});
-
 // Mock window URL methods for Blob handling in reports
 window.URL.createObjectURL = jest.fn();
 window.URL.revokeObjectURL = jest.fn();

@@ -45,9 +45,6 @@ import {
   GridItem,
 } from "@chakra-ui/react";
 import {
-  FiBell,
-  FiMail,
-  FiUser,
   FiLogOut,
   FiCopy,
   FiRefreshCw,
@@ -1417,18 +1414,6 @@ export default function LabTestDashboard() {
         position="relative"
       >
         <HStack spacing="4" position="absolute" right="4">
-          <IconButton
-            icon={<FiBell />}
-            aria-label="Notifications"
-            variant="ghost"
-            size="sm"
-          />
-          <IconButton
-            icon={<FiMail />}
-            aria-label="Messages"
-            variant="ghost"
-            size="sm"
-          />
           <Menu>
             <MenuButton
               as={Button}
@@ -1438,12 +1423,6 @@ export default function LabTestDashboard() {
               <Text fontWeight="medium">Welcome, {toTitleCase(username)}</Text>
             </MenuButton>
             <MenuList>
-              <MenuItem
-                icon={<FiUser />}
-                onClick={() => alert("Profile clicked!")}
-              >
-                Profile
-              </MenuItem>
               <MenuItem
                 icon={<FiBookOpen />}
                 onClick={() => window.open("/guides/lab-staff.html", "_blank", "noopener,noreferrer")}

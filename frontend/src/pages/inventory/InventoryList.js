@@ -14,7 +14,6 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
-  IconButton,
   HStack,
   Avatar,
   Button,
@@ -23,7 +22,7 @@ import {
   MenuList,
   MenuItem
 } from '@chakra-ui/react';
-import { FiSearch, FiBell, FiMail, FiUser, FiLogOut } from 'react-icons/fi';
+import { FiSearch, FiLogOut } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 
@@ -104,20 +103,6 @@ function InventoryList() {
         boxShadow="sm"
       >
         <HStack spacing={{ base: 2, md: 3 }}>
-          <IconButton 
-            icon={<FiBell size={18} />} 
-            variant="ghost" 
-            size="sm" 
-            aria-label="Notifications"
-            onClick={() => alert('Notifications')}
-          />
-          <IconButton 
-            icon={<FiMail size={18} />} 
-            variant="ghost" 
-            size="sm" 
-            aria-label="Messages"
-            onClick={() => alert('Messages')}
-          />
           <Menu>
             <MenuButton 
               as={Button} 
@@ -130,9 +115,6 @@ function InventoryList() {
               </Box>
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser size={16} />} onClick={() => alert('Profile clicked')}>
-                Profile
-              </MenuItem>
               <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>
                 Logout
               </MenuItem>

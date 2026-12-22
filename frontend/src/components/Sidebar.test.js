@@ -18,15 +18,10 @@ describe('SidebarComponent', () => {
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
   });
 
-  it('renders admin links when role is admin', () => {
+  it('does not render sidebar items for admin role (admin uses AdminDashboard sidebar)', () => {
     renderSidebar({ isLoggedIn: true, role: 'admin' });
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Create User')).toBeInTheDocument();
-    expect(screen.getByText('Users List')).toBeInTheDocument();
-    expect(screen.getByText('Patients List')).toBeInTheDocument();
-    expect(screen.getByText('Visiting Doctor Schedule')).toBeInTheDocument();
-    expect(screen.getByText('Appointments')).toBeInTheDocument();
-    expect(screen.getByText('Reports')).toBeInTheDocument();
+    expect(screen.getByText('BITS MED-C')).toBeInTheDocument();
+    expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
   });
 
   it('renders medical store links when role is medical_store', () => {

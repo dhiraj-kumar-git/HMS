@@ -21,7 +21,6 @@ import {
   InputGroup,
   InputLeftElement,
   useColorModeValue,
-  IconButton,
   Menu,
   MenuButton,
   MenuList,
@@ -40,9 +39,6 @@ import {
 
 import {
   FiSearch,
-  FiBell,
-  FiMail,
-  FiUser,
   FiLogOut,
   FiFileText,
 } from 'react-icons/fi';
@@ -292,20 +288,6 @@ export default function AllPatients({ onLogout }) {
         boxShadow="sm"
       >
         <HStack spacing={{ base: 2, md: 3 }}>
-          <IconButton
-            icon={<FiBell size={18} />}
-            variant="ghost"
-            size="sm"
-            aria-label="Notifications"
-            onClick={() => alert('Notifications')}
-          />
-          <IconButton
-            icon={<FiMail size={18} />}
-            variant="ghost"
-            size="sm"
-            aria-label="Messages"
-            onClick={() => alert('Messages')}
-          />
           <Menu>
             <MenuButton
               as={Button}
@@ -318,9 +300,6 @@ export default function AllPatients({ onLogout }) {
               </Text>
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser size={16} />} onClick={() => alert('Profile clicked')}>
-                Profile
-              </MenuItem>
               <MenuItem icon={<FiLogOut size={16} />} onClick={handleLogout}>
                 Logout
               </MenuItem>

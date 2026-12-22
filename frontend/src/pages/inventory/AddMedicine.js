@@ -10,7 +10,6 @@ import {
   Heading,
   VStack,
   Flex,
-  IconButton,
   HStack,
   Avatar,
   Menu,
@@ -21,7 +20,7 @@ import {
   useColorModeValue,
   Text
 } from '@chakra-ui/react';
-import { FiBell, FiMail, FiLogOut, FiUser } from 'react-icons/fi';
+import { FiLogOut } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 
@@ -157,20 +156,6 @@ function AddMedicine() {
         zIndex={1000}
       >
         <HStack spacing={{ base: '2', md: '3' }}>
-          <IconButton
-            icon={<FiBell size={18} />}
-            variant="ghost"
-            size="sm"
-            onClick={() => alert('Notifications')}
-            aria-label="Notifications"
-          />
-          <IconButton
-            icon={<FiMail size={18} />}
-            variant="ghost"
-            size="sm"
-            onClick={() => alert('Messages')}
-            aria-label="Messages"
-          />
           <Menu>
             <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="xs" name={loginUsername} />}>
               <Text fontWeight="medium" display={{ base: 'none', md: 'block' }} fontSize="sm">
@@ -178,9 +163,6 @@ function AddMedicine() {
               </Text>
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser size={16} />} onClick={() => alert('Profile clicked')}>
-                Profile
-              </MenuItem>
               <MenuItem icon={<FiLogOut size={16} />} onClick={handleLogout}>
                 Logout
               </MenuItem>

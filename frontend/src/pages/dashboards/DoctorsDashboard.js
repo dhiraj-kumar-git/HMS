@@ -36,9 +36,6 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import {
-  FiBell,
-  FiMail,
-  FiUser,
   FiLogOut,
   FiCopy,
   FiRefreshCw,
@@ -497,11 +494,12 @@ export default function DoctorsDashboard() {
 
   const handleLogout = async () => {
     try {
-      const username = localStorage.getItem("username");
       const token = localStorage.getItem("token");
-      if (username && token) {
+      const session_id = localStorage.getItem("session_id");
+      if (token && session_id) {
         await axios.post(
           `${BASE_URL}/logout`,
+          { session_id },
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -514,6 +512,8 @@ export default function DoctorsDashboard() {
       localStorage.removeItem("token");
       localStorage.removeItem("username");
       localStorage.removeItem("display_name");
+      localStorage.removeItem("role");
+      localStorage.removeItem("session_id");
       // Force full app reload on login page
       window.location.href = "/login";
     }
@@ -715,18 +715,6 @@ export default function DoctorsDashboard() {
           right="4"
           align="center"
         >
-          <IconButton
-            icon={<FiBell />}
-            aria-label="Notifications"
-            variant="ghost"
-            size="sm"
-          />
-          <IconButton
-            icon={<FiMail />}
-            aria-label="Messages"
-            variant="ghost"
-            size="sm"
-          />
           <Menu>
             <MenuButton
               as={Button}
@@ -738,12 +726,6 @@ export default function DoctorsDashboard() {
               </Text>
             </MenuButton>
             <MenuList>
-              <MenuItem
-                icon={<FiUser />}
-                onClick={() => alert("Profile clicked!")}
-              >
-                Profile
-              </MenuItem>
               <MenuItem
                 icon={<FiBookOpen />}
                 onClick={() => window.open("/guides/doctor.html", "_blank", "noopener,noreferrer")}

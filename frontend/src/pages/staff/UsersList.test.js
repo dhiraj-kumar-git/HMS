@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
+import CryptoJS from 'crypto-js';
 import UsersList from './UsersList';
 
 jest.mock('axios');
@@ -134,7 +135,7 @@ describe('UsersList Component', () => {
     await waitFor(() => {
       expect(axios.put).toHaveBeenCalledWith(
         expect.stringContaining('/update_password/admin1'),
-        { new_password: 'newpass123' },
+        { new_password: CryptoJS.SHA256('newpass123').toString(CryptoJS.enc.Hex) },
         expect.any(Object)
       );
     });

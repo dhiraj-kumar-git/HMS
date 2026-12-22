@@ -199,16 +199,6 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
             }
           />
           <Route
-            path="/receptionist/patient-history/:id"
-            element={
-              isLoggedIn && role === 'receptionist' ? (
-                <PatientHistory />
-              ) : (
-                <Navigate to="/login" />
-              )
-            }
-          />
-          <Route
             path="/receptionist/schedule"
             element={
               isLoggedIn && role === 'receptionist' ? (

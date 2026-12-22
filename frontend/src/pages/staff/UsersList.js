@@ -26,6 +26,7 @@ import {
 } from '@chakra-ui/react';
 import { FiTrash2, FiPlus, FiEdit, FiRefreshCw } from 'react-icons/fi';
 import axios from 'axios';
+import CryptoJS from 'crypto-js';
 import BASE_URL from '../../utils/Config';
 import { useNavigate } from 'react-router-dom';
 
@@ -87,9 +88,10 @@ export default function UsersList() {
     }
     try {
       const token = localStorage.getItem('token');
+      const hashedPassword = CryptoJS.SHA256(newPassword).toString(CryptoJS.enc.Hex);
       await axios.put(
         `${BASE_URL}/update_password/${selectedUser.username}`,
-        { new_password: newPassword },
+        { new_password: hashedPassword },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       toast({ title: 'Password updated successfully', status: 'success', duration: 3000, isClosable: true });

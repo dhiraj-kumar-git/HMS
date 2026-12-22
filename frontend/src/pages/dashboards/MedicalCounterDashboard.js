@@ -39,7 +39,7 @@ import {
   Checkbox,
   Image,
 } from '@chakra-ui/react';
-import { FiSearch, FiBell, FiMail, FiUser, FiLogOut, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiBookOpen } from 'react-icons/fi';
+import { FiSearch, FiLogOut, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiBookOpen } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
@@ -1317,28 +1317,11 @@ function MedicalCounterDashboard() {
           Medical Counter
         </Heading>
         <HStack spacing={4}>
-          <IconButton
-            icon={<FiBell size={18} />}
-            variant="ghost"
-            size="sm"
-            aria-label="Notifications"
-            onClick={() => alert('Notifications')}
-          />
-          <IconButton
-            icon={<FiMail size={18} />}
-            variant="ghost"
-            size="sm"
-            aria-label="Messages"
-            onClick={() => alert('Messages')}
-          />
           <Menu>
             <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="sm" name={loginUsername} />}>
               {loginUsername}
             </MenuButton>
             <MenuList>
-              <MenuItem icon={<FiUser size={16} />} onClick={() => alert('Profile clicked')}>
-                Profile
-              </MenuItem>
               <MenuItem
                 icon={<FiBookOpen size={16} />}
                 onClick={() => window.open('/guides/medical-store.html', '_blank', 'noopener,noreferrer')}

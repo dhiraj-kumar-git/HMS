@@ -4,7 +4,6 @@ import {
   Box,
   Flex,
   Text,
-  IconButton,
   Avatar,
   Input,
   InputGroup,
@@ -19,17 +18,13 @@ import {
 } from '@chakra-ui/react';
 import {
   FiSearch,
-  FiBell,
-  FiMail,
   FiHome,
   FiUserPlus,
   FiUsers,
   FiCalendar,
   FiFileText,
   FiCreditCard,
-  FiMail as FiMailbox,
   FiLogOut,
-  FiUser,
   FiUploadCloud,
   FiBookOpen,
 } from 'react-icons/fi';
@@ -106,7 +101,6 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
         <SidebarItem icon={FiCalendar} label="Appointments" to="/admin/appointments" />
         <SidebarItem icon={FiFileText} label="Reports" to="/admin/reports" />
         <SidebarItem icon={FiCreditCard} label="Billing" to="/admin/billing" />
-        <SidebarItem icon={FiMailbox} label="Mailbox" to="/admin/mailbox" />
         <Divider my="6" />
       </Box>
 
@@ -128,8 +122,6 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
             <Input placeholder="Search..." bg="gray.100" />
           </InputGroup>
           <HStack spacing={{ base: '3', md: '4' }}>
-            <IconButton icon={<FiBell />} variant="ghost" aria-label="Notifications" />
-            <IconButton icon={<FiMail />} variant="ghost" aria-label="Messages" />
             <Menu>
               <MenuButton
                 as={Button}
@@ -141,9 +133,6 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
                 </Text>
               </MenuButton>
               <MenuList>
-                <MenuItem icon={<FiUser />} onClick={() => alert('Profile clicked!')}>
-                  Profile
-                </MenuItem>
                 <MenuItem
                   icon={<FiBookOpen />}
                   onClick={() => window.open('/guides/admin.html', '_blank', 'noopener,noreferrer')}

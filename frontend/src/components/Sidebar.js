@@ -82,17 +82,6 @@ function SidebarComponent({ isLoggedIn, username, role, onLogout }) {
         </Box>
 
         {/* Sidebar Navigation Items */}
-        {isLoggedIn && role === "admin" && (
-          <>
-            <SidebarItem icon={FiHome} label="Dashboard" to="/admin" collapsed={collapsed} />
-            <SidebarItem icon={FiUserPlus} label="Create User" to="/admin/create-user" collapsed={collapsed} />
-            <SidebarItem icon={FiUsers} label="Users List" to="/admin/users-list" collapsed={collapsed} />
-            <SidebarItem icon={FiUsers} label="Patients List" to="/admin/patients-list" collapsed={collapsed} />
-            <SidebarItem icon={FiCalendar} label="Visiting Doctor Schedule" to="/admin/schedule" collapsed={collapsed} />
-            <SidebarItem icon={FiCalendar} label="Appointments" to="/admin/appointments" collapsed={collapsed} />
-            <SidebarItem icon={FiFileText} label="Reports" to="/admin/reports" collapsed={collapsed} />
-          </>
-        )}
         {isLoggedIn && role === "medical_store" && (
           <>
             <SidebarItem icon={FiHome} label="Dashboard" to="/medical_counter" collapsed={collapsed} />
