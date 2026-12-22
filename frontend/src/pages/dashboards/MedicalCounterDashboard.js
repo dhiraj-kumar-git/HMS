@@ -27,11 +27,6 @@ import {
   Th,
   Td,
   HStack,
-  Avatar,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   IconButton,
   Badge,
   Icon,
@@ -39,10 +34,11 @@ import {
   Checkbox,
   Image,
 } from '@chakra-ui/react';
-import { FiSearch, FiLogOut, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiBookOpen } from 'react-icons/fi';
+import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
+import AppHeader from '../../components/AppHeader';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
 
@@ -68,7 +64,6 @@ function MedicalCounterDashboard() {
   // Colors for styling
   const cardBg = useColorModeValue('white', 'gray.800');
   const modalBg = useColorModeValue('white', 'gray.700');
-  const headerBg = useColorModeValue('white', 'gray.800');
   const bodyBg = useColorModeValue('gray.50', 'gray.900');
   const tableHeaderBg = useColorModeValue('gray.100', 'gray.700');
   const modalFooterBg = useColorModeValue('gray.50', 'gray.800');
@@ -894,39 +889,15 @@ function MedicalCounterDashboard() {
 
   return (
     <Flex direction="column" minH="100vh" bg={bodyBg}>
-      {/* Header */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
+      <AppHeader
+        title="Medical Counter"
+        username={loginUsername}
+        onLogout={defaultLogout}
+        showWelcome={false}
+        guideUrl="/guides/medical-store.html"
+        buttonSize="sm"
         px={{ base: 4, md: 6 }}
-        align="center"
-        justify="space-between"
-        bg={headerBg}
-        boxShadow="sm"
-      >
-        <Heading size="lg" color="blue.800">
-          Medical Counter
-        </Heading>
-        <HStack spacing={4}>
-          <Menu>
-            <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="sm" name={loginUsername} />}>
-              {loginUsername}
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen size={16} />}
-                onClick={() => window.open('/guides/medical-store.html', '_blank', 'noopener,noreferrer')}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      />
 
       {/* Main Content */}
       <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>

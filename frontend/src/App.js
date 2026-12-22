@@ -60,8 +60,24 @@ const theme = extendTheme({
 });
 
 // This component is rendered within the Router so that useLocation works.
+function getPageTitle(pathname) {
+  if (pathname === '/login') return 'Staff Login — BITS MED-C';
+  if (pathname.startsWith('/portal')) return 'Patient Portal — BITS MED-C';
+  if (pathname.startsWith('/admin')) return 'Admin Dashboard — BITS MED-C';
+  if (pathname.startsWith('/receptionist')) return 'Receptionist Desk — BITS MED-C';
+  if (pathname.startsWith('/doctor')) return 'Doctor Console — BITS MED-C';
+  if (pathname.startsWith('/lab')) return 'Lab Portal — BITS MED-C';
+  if (pathname.startsWith('/medical_counter') || pathname.startsWith('/bill_history') || pathname.startsWith('/inventory') || pathname.startsWith('/add-medicine')) {
+    return 'Medical Store — BITS MED-C';
+  }
+  return 'BITS Pilani Medical Centre — HMS';
+}
+
 function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
   const location = useLocation();
+  useEffect(() => {
+    document.title = getPageTitle(location.pathname);
+  }, [location.pathname]);
   // Hide the sidebar if the user is not logged in, if the route is login, or if navigating the public portal
   const isPortalRoute = location.pathname.startsWith('/portal');
   const hideSidebar = !isLoggedIn || location.pathname === '/login' || isPortalRoute;

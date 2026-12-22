@@ -6,7 +6,6 @@ import {
   Text,
   Input,
   Button,
-  Avatar,
   Heading,
   useToast,
   Spinner,
@@ -19,11 +18,6 @@ import {
   ModalBody,
   ModalFooter,
   useDisclosure,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  HStack,
   Table,
   Thead,
   Tbody,
@@ -36,13 +30,12 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import {
-  FiLogOut,
   FiCopy,
   FiRefreshCw,
   FiSearch,
   FiCheckCircle,
-  FiBookOpen,
 } from "react-icons/fi";
+import AppHeader from "../../components/AppHeader";
 import axios from "axios";
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import EMRForm from '../../components/EMRForm';
@@ -698,47 +691,13 @@ export default function DoctorsDashboard() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        position="relative"
-      >
-        <HStack
-          spacing={{ base: "3", md: "4" }}
-          position="absolute"
-          right="4"
-          align="center"
-        >
-          <Menu>
-            <MenuButton
-              as={Button}
-              variant="ghost"
-              rightIcon={<Avatar size="sm" name={displayName || username} ml="2" />}
-            >
-              <Text fontWeight="medium" mr="2">
-                Welcome, {displayName || username}
-              </Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen />}
-                onClick={() => window.open("/guides/doctor.html", "_blank", "noopener,noreferrer")}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Doctor Dashboard"
+        username={username}
+        displayName={displayName}
+        onLogout={handleLogout}
+        guideUrl="/guides/doctor.html"
+      />
 
       {/* MAIN */}
       <Box

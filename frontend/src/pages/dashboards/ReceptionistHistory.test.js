@@ -43,6 +43,7 @@ describe('ReceptionistHistory Component', () => {
     renderComponent();
 
     // Loading state initially
+    expect(screen.getByText('Receptionist Portal')).toBeInTheDocument();
     expect(screen.getByText('Appointment History')).toBeInTheDocument();
 
     // Data rendered

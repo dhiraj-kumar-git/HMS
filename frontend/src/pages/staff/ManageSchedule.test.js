@@ -68,6 +68,7 @@ describe('ManageSchedule Component', () => {
     // Check if Monday is checked
     const monCheckbox = screen.getByLabelText('Mon');
     expect(monCheckbox).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Remove shift 1' })).toBeInTheDocument();
   });
 
   it('handles empty schedule state for new doctor', async () => {

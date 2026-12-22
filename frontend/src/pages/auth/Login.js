@@ -111,63 +111,78 @@ function Login({ onLogin }) {
             </Text>
           )}
 
-          <Stack spacing="4">
-            {/* Username Field */}
-            <FormControl isInvalid={fieldErrors.username}>
-              <InputGroup>
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FaUser} color="gray.400" />
-                </InputLeftElement>
-                <Input
-                  placeholder="Username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  bg="gray.100"
-                />
-              </InputGroup>
-              {fieldErrors.username && (
-                <FormErrorMessage>{fieldErrors.username}</FormErrorMessage>
-              )}
-            </FormControl>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleLogin();
+            }}
+          >
+            <Stack spacing="4">
+              {/* Username Field */}
+              <FormControl isInvalid={fieldErrors.username}>
+                <InputGroup>
+                  <InputLeftElement pointerEvents="none">
+                    <Icon as={FaUser} color="gray.400" />
+                  </InputLeftElement>
+                  <Input
+                    id="login-username"
+                    name="username"
+                    autoComplete="username"
+                    placeholder="Username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    bg="gray.100"
+                  />
+                </InputGroup>
+                {fieldErrors.username && (
+                  <FormErrorMessage>{fieldErrors.username}</FormErrorMessage>
+                )}
+              </FormControl>
 
-            {/* Password Field */}
-            <FormControl isInvalid={fieldErrors.password}>
-              <InputGroup>
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FaLock} color="gray.400" />
-                </InputLeftElement>
-                <Input
-                  placeholder="Password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  bg="gray.100"
-                />
-              </InputGroup>
-              {fieldErrors.password && (
-                <FormErrorMessage>{fieldErrors.password}</FormErrorMessage>
-              )}
-            </FormControl>
+              {/* Password Field */}
+              <FormControl isInvalid={fieldErrors.password}>
+                <InputGroup>
+                  <InputLeftElement pointerEvents="none">
+                    <Icon as={FaLock} color="gray.400" />
+                  </InputLeftElement>
+                  <Input
+                    id="login-password"
+                    name="password"
+                    autoComplete="current-password"
+                    placeholder="Password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    bg="gray.100"
+                  />
+                </InputGroup>
+                {fieldErrors.password && (
+                  <FormErrorMessage>{fieldErrors.password}</FormErrorMessage>
+                )}
+              </FormControl>
 
-            <Button
-              colorScheme="brand"
-              size="lg"
-              onClick={handleLogin}
-              isLoading={loading}
-            >
-              Login
-            </Button>
+              <Button
+                type="submit"
+                colorScheme="brand"
+                size="lg"
+                isLoading={loading}
+              >
+                Login
+              </Button>
+            </Stack>
+          </form>
 
-            <Button
-              variant="ghost"
-              colorScheme="gray"
-              size="sm"
-              onClick={() => navigate('/portal')}
-              mt={4}
-            >
-              Back to Patient Portal
-            </Button>
-          </Stack>
+          <Button
+            type="button"
+            variant="ghost"
+            colorScheme="gray"
+            size="sm"
+            w="full"
+            onClick={() => navigate('/portal')}
+            mt={4}
+          >
+            Back to Patient Portal
+          </Button>
         </Box>
       </Flex>
     </Flex>

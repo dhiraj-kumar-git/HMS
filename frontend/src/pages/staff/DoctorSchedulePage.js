@@ -11,6 +11,7 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
+import AppHeader from "../../components/AppHeader";
 
 export default function DoctorSchedulePage() {
   const navigate = useNavigate();
@@ -94,7 +95,9 @@ export default function DoctorSchedulePage() {
   );
 
   return (
-    <Box p={6} bg="gray.50" minH="100vh">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      {localStorage.getItem("token") && <AppHeader title="Doctor Schedule" />}
+      <Box p={6} flex="1">
       <Flex justify="space-between" align="center" mb={6}>
         <Heading>Visiting Doctor Schedule</Heading>
         <HStack spacing={3}>
@@ -217,6 +220,7 @@ export default function DoctorSchedulePage() {
           </Button>
         </Box>
       )}
-    </Box>
+      </Box>
+    </Flex>
   );
 }

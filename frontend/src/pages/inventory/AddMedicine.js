@@ -10,19 +10,12 @@ import {
   Heading,
   VStack,
   Flex,
-  HStack,
-  Avatar,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   useToast,
   useColorModeValue,
-  Text
 } from '@chakra-ui/react';
-import { FiLogOut } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
+import AppHeader from '../../components/AppHeader';
 
 function AddMedicine() {
   // Initial form state for adding medicine
@@ -133,43 +126,22 @@ function AddMedicine() {
     window.location.href = '/login';
   };
 
-  // Define header height and colors for consistency.
-  const headerHeight = 64;
+  // Define theme colors for consistency.
   const bgColor = useColorModeValue('gray.50', 'gray.700');
   const cardBg = useColorModeValue('white', 'gray.800');
 
   return (
     <Flex direction="column" minH="100vh" bg={bgColor}>
-      {/* Sticky Header Section */}
-      <Flex
-        as="header"
-        position="sticky"
-        top="0"
-        left="0"
-        w="100%"
-        h={`${headerHeight}px`}
-        px={{ base: '2', md: '3' }}
-        align="center"
-        justify="flex-end"
-        bg="white"
-        boxShadow="sm"
-        zIndex={1000}
-      >
-        <HStack spacing={{ base: '2', md: '3' }}>
-          <Menu>
-            <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="xs" name={loginUsername} />}>
-              <Text fontWeight="medium" display={{ base: 'none', md: 'block' }} fontSize="sm">
-                {loginUsername}
-              </Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem icon={<FiLogOut size={16} />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Medical Store - Add Medicine"
+        username={loginUsername}
+        onLogout={handleLogout}
+        showWelcome={false}
+        sticky
+        avatarSize="xs"
+        buttonSize="sm"
+        px={{ base: 2, md: 3 }}
+      />
 
       {/* Main Content Container */}
       <Box as="main" flex="1" p={{ base: '4', md: '6' }}>

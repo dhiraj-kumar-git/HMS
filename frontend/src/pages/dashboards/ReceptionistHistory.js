@@ -27,6 +27,7 @@ import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 import PrescriptionModal from '../../components/PrescriptionModal';
+import AppHeader from '../../components/AppHeader';
 
 export default function ReceptionistHistory() {
   const [queue, setQueue] = useState([]);
@@ -96,7 +97,9 @@ export default function ReceptionistHistory() {
   const totalPages = Math.ceil(queue.length / ITEMS_PER_PAGE);
 
   return (
-    <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      <AppHeader title="Receptionist Portal" />
+      <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
       <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
         <Heading size="md" mb={4}>Appointment History</Heading>
         <VStack spacing={4} align="stretch">
@@ -267,6 +270,7 @@ export default function ReceptionistHistory() {
           prescriptionData={printData}
         />
       )}
-    </Box>
+      </Box>
+    </Flex>
   );
 }

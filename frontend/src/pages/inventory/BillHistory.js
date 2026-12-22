@@ -3,12 +3,13 @@ import {
     Box, Flex, Heading, Text, Button, Spinner, Grid, useToast, useColorModeValue,
     Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton,
     useDisclosure, Divider, Input, InputGroup, InputLeftElement, Table, Thead, Tbody, Tr, Th, Td,
-    HStack, Avatar, Menu, MenuButton, MenuList, MenuItem, IconButton, Stat, StatLabel, StatNumber, StatHelpText, Image
+    HStack, IconButton, Stat, StatLabel, StatNumber, StatHelpText, Image
 } from '@chakra-ui/react';
-import { FiSearch, FiLogOut, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail } from 'react-icons/fi';
+import { FiSearch, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
+import AppHeader from '../../components/AppHeader';
 import { formatDateIST, toTitleCase, numberToWords, generateHtmlReceipt, buildPrintableReceiptHtml, calculateAge, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 
 function BillHistory() {
@@ -523,20 +524,15 @@ function BillHistory() {
 
     return (
         <Flex h="100vh" direction="column">
-            {/* Header */}
-            <Flex as="header" align="center" justify="space-between" bg="white" p={4} borderBottom="1px solid" borderColor="gray.200" boxShadow="sm">
-                <Heading size="md" color="blue.700">Medical Store Dashboard - Bill History</Heading>
-                <HStack spacing={4}>
-                    <Menu>
-                        <MenuButton as={Button} variant="ghost" size="sm" rightIcon={<Avatar size="sm" name={loginUsername} />}>
-                            {loginUsername}
-                        </MenuButton>
-                        <MenuList>
-                            <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>Logout</MenuItem>
-                        </MenuList>
-                    </Menu>
-                </HStack>
-            </Flex>
+            <AppHeader
+                title="Medical Store Dashboard - Bill History"
+                username={loginUsername}
+                onLogout={defaultLogout}
+                showWelcome={false}
+                buttonSize="sm"
+                px={4}
+                borderBottom
+            />
 
             <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
                 <Box w="full" maxW="1200px" mx="auto" bg={cardBg} boxShadow="md" borderRadius="lg" p={{ base: 4, md: 6 }}>

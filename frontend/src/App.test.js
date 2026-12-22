@@ -25,5 +25,7 @@ describe('App Component', () => {
     await waitFor(() => {
       expect(screen.getByText(/Clinic Staff Login/i)).toBeInTheDocument();
     });
+    expect(document.title).toBe('Patient Portal — BITS MED-C');
+    expect(screen.getAllByRole('region', { name: 'Notifications-top' })).toHaveLength(1);
   });
 });

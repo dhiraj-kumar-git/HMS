@@ -31,6 +31,7 @@ describe('ManageLeaves Component', () => {
 
   it('renders components and fetches doctors', async () => {
     renderComponent();
+    expect(screen.getByText('Receptionist Portal')).toBeInTheDocument();
     expect(screen.getByText('Manage Doctor Leaves')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText('Dr. House (General)')).toBeInTheDocument();

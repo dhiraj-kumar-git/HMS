@@ -1,68 +1,18 @@
 import React from "react";
-import { Box, Flex, Heading, Text, HStack, Menu, MenuButton, MenuList, MenuItem, Button, Avatar } from "@chakra-ui/react";
-import { FiLogOut, FiBookOpen } from "react-icons/fi";
-import axios from "axios";
-import BASE_URL from "../../utils/Config";
+import { Box, Flex, Heading } from "@chakra-ui/react";
 import ReceptionistQueue from "./ReceptionistQueue";
+import AppHeader from "../../components/AppHeader";
 
 export default function ReceptionistDashboard() {
   const username = localStorage.getItem("username");
 
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const session_id = localStorage.getItem("session_id");
-      if (token && session_id) {
-        await axios.post(
-          `${BASE_URL}/logout`,
-          { session_id },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      }
-    } catch (err) {
-      console.error("Logout failed:", err);
-    } finally {
-      localStorage.removeItem("token");
-      localStorage.removeItem("username");
-      localStorage.removeItem("role");
-      localStorage.removeItem("session_id");
-      window.location.href = "/login";
-    }
-  };
-
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        justify="space-between"
-      >
-        <Heading size="md" color="blue.800">
-          Receptionist Dashboard
-        </Heading>
-        <HStack spacing="4">
-          <Menu>
-            <MenuButton as={Button} variant="ghost" rightIcon={<Avatar size="sm" name={username} />}>
-              <Text fontWeight="medium">Welcome, {username}</Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen />}
-                onClick={() => window.open("/guides/receptionist.html", "_blank", "noopener,noreferrer")}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>Logout</MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Receptionist Dashboard"
+        username={username}
+        guideUrl="/guides/receptionist.html"
+      />
 
       {/* Main Content Area */}
       <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">

@@ -4,7 +4,6 @@ import {
   Flex,
   Text,
   Button,
-  Avatar,
   Heading,
   useToast,
   Spinner,
@@ -21,10 +20,6 @@ import {
   VStack,
   InputGroup,
   InputLeftElement,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   Table,
   Thead,
   Tbody,
@@ -45,16 +40,15 @@ import {
   GridItem,
 } from "@chakra-ui/react";
 import {
-  FiLogOut,
   FiCopy,
   FiRefreshCw,
   FiChevronLeft,
   FiChevronRight,
   FiCheckCircle,
   FiSearch,
-  FiBookOpen,
   FiMail,
 } from "react-icons/fi";
+import AppHeader, { formatStaffName } from "../../components/AppHeader";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -833,40 +827,13 @@ export default function LabTestDashboard() {
 
   return (
     <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
-      {/* HEADER */}
-      <Flex
-        as="header"
-        w="100%"
-        h="64px"
-        bg="white"
-        boxShadow="sm"
-        align="center"
-        px="4"
-        position="relative"
-      >
-        <HStack spacing="4" position="absolute" right="4">
-          <Menu>
-            <MenuButton
-              as={Button}
-              variant="ghost"
-              rightIcon={<Avatar size="sm" name={toTitleCase(username)} />}
-            >
-              <Text fontWeight="medium">Welcome, {toTitleCase(username)}</Text>
-            </MenuButton>
-            <MenuList>
-              <MenuItem
-                icon={<FiBookOpen />}
-                onClick={() => window.open("/guides/lab-staff.html", "_blank", "noopener,noreferrer")}
-              >
-                User Guide
-              </MenuItem>
-              <MenuItem icon={<FiLogOut />} onClick={handleLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Lab Orders & Results"
+        username={formatStaffName(username)}
+        displayName={toTitleCase(formatStaffName(username))}
+        onLogout={handleLogout}
+        guideUrl="/guides/lab-staff.html"
+      />
 
       {/* MAIN */}
       <Box

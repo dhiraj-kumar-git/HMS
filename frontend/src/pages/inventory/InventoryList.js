@@ -14,17 +14,11 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
-  HStack,
-  Avatar,
-  Button,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem
 } from '@chakra-ui/react';
-import { FiSearch, FiLogOut } from 'react-icons/fi';
+import { FiSearch } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
+import AppHeader from '../../components/AppHeader';
 
 function InventoryList() {
   const [inventory, setInventory] = useState([]);
@@ -91,37 +85,15 @@ function InventoryList() {
 
   return (
     <Flex direction="column" minH="100vh" bg="gray.50">
-      {/* Header (same as in AllPatients.js) */}
-      <Flex 
-        as="header" 
-        w="100%" 
-        h="64px" 
-        px={{ base: 2, md: 3 }} 
-        align="center" 
-        justify="flex-end" 
-        bg="white" 
-        boxShadow="sm"
-      >
-        <HStack spacing={{ base: 2, md: 3 }}>
-          <Menu>
-            <MenuButton 
-              as={Button} 
-              variant="ghost" 
-              size="sm" 
-              rightIcon={<Avatar size="xs" name={loginUsername} />}
-            >
-              <Box display={{ base: 'none', md: 'block' }} fontSize="sm" fontWeight="medium">
-                {loginUsername}
-              </Box>
-            </MenuButton>
-            <MenuList>
-              <MenuItem icon={<FiLogOut size={16} />} onClick={defaultLogout}>
-                Logout
-              </MenuItem>
-            </MenuList>
-          </Menu>
-        </HStack>
-      </Flex>
+      <AppHeader
+        title="Medical Store - Inventory"
+        username={loginUsername}
+        onLogout={defaultLogout}
+        showWelcome={false}
+        avatarSize="xs"
+        buttonSize="sm"
+        px={{ base: 2, md: 3 }}
+      />
 
       {/* Main Content */}
       <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>

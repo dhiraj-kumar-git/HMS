@@ -13,6 +13,7 @@ import "jspdf-autotable";
 import { formatDateTimeIST, toTitleCase } from "../../utils/utils";
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
+import AppHeader from "../../components/AppHeader";
 
 const PAGE_SIZE = 10;
 
@@ -347,7 +348,9 @@ export default function PatientLabReports() {
   }
 
   return (
-    <Box p={6} maxW="1600px" mx="auto" w="100%">
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      <AppHeader title="Lab Reports" />
+      <Box p={6} maxW="1600px" mx="auto" w="100%" flex="1">
       <Flex justify="space-between" align="center" mb={6}>
         <Box>
           <Heading size="lg" color="blue.900" fontWeight="bold">Patient Lab Reports History</Heading>
@@ -681,6 +684,7 @@ export default function PatientLabReports() {
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Box>
+      </Box>
+    </Flex>
   );
 }

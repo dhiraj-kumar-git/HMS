@@ -5,6 +5,7 @@ import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import PrescriptionSlip from '../../components/PrescriptionSlip';
+import AppHeader from '../../components/AppHeader';
 
 import {
   Box,
@@ -85,7 +86,9 @@ export default function PatientHistory() {
   }
 
   return (
-    <Box p={6}>
+    <Flex direction="column" minH="100vh" bg="gray.50">
+      {localStorage.getItem('token') && <AppHeader title="Patient EMR History" />}
+      <Box p={6} flex="1">
       {/* 🔷 Header */}
       <Flex justify="space-between" align="center" mb={6}>
         <Heading size="lg">Patient History</Heading>
@@ -166,6 +169,7 @@ export default function PatientHistory() {
           <Text>No history available</Text>
         )}
       </Box>
-    </Box>
+      </Box>
+    </Flex>
   );
 }

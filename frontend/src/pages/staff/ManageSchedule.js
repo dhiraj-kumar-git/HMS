@@ -252,7 +252,7 @@ export default function ManageSchedule() {
               <Box key={idx} p="3" border="1px dashed" borderColor="gray.300" borderRadius="md">
                 <Flex justify="space-between" align="center" mb="3">
                   <Text fontSize="sm" fontWeight="semibold" color="gray.600">Shift {idx + 1}</Text>
-                  <IconButton size="xs" colorScheme="red" icon={<FiTrash2 />} onClick={() => {
+                  <IconButton size="xs" colorScheme="red" aria-label={`Remove shift ${idx + 1}`} icon={<FiTrash2 />} onClick={() => {
                       const updated = [...scheduleState];
                       updated.splice(idx, 1);
                       setScheduleState(updated);
