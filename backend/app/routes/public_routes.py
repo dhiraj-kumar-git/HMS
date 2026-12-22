@@ -21,23 +21,6 @@ def generate_otp():
     """A random OTP between OTP_MIN and OTP_MAX (1000-9999), from the secure generator."""
     return str(OTP_MIN + secrets.randbelow(OTP_MAX - OTP_MIN + 1))
 
-
-def strip_public_patient_emr(patient):
-    if not patient:
-        return
-    for k in ["prescriptions", "prescription_details", "remarks", "prescription_summary", 
-              "prescription_remarks_summary", "lab_test_summary", "diagnosis_note", 
-              "prescriptions_draft", "prescription_details_draft", "lab_tests_draft", 
-              "remarks_draft", "emr_data"]:
-        patient.pop(k, None)
-    if "appointments" in patient:
-        for appt in patient["appointments"]:
-            for k in ["emr_data", "prescriptions", "prescription_details", "remarks", 
-                      "prescription_summary", "prescription_remarks_summary", "lab_test_summary", 
-                      "diagnosis_note", "prescriptions_draft", "prescription_details_draft", 
-                      "lab_tests_draft", "remarks_draft"]:
-                appt.pop(k, None)
-
 public_bp = Blueprint('public', __name__)
 
 
@@ -242,7 +225,7 @@ def public_verify_patient():
 
     if is_receptionist:
         patient_copy = dict(patient)
-        strip_public_patient_emr(patient_copy)
+        database.strip_emr_fields(patient_copy)
         return jsonify(patient_copy), 200
         
     email = patient.get("email")
@@ -299,7 +282,7 @@ def public_verify_otp():
 
     patient_copy = dict(patient)
     if is_receptionist:
-        strip_public_patient_emr(patient_copy)
+        database.strip_emr_fields(patient_copy)
         
     return jsonify({
         "message": "OTP verified successfully", 

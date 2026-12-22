@@ -210,134 +210,151 @@ def get_stable_medicine_details(visit_id, med_name):
     return sale_rate, gst_rate, batch_number, expiry_date
 
 
+_PATIENT_EMR_KEYS = (
+    "prescriptions", "prescription_details", "remarks", "prescription_summary",
+    "prescription_remarks_summary", "lab_test_summary", "diagnosis_note",
+    "prescriptions_draft", "prescription_details_draft", "lab_tests_draft",
+    "remarks_draft", "emr_data",
+)
+_APPT_EMR_KEYS = (
+    "emr_data", "prescriptions", "prescription_details", "remarks",
+    "prescription_summary", "prescription_remarks_summary", "lab_test_summary",
+    "diagnosis_note", "prescriptions_draft", "prescription_details_draft",
+    "lab_tests_draft", "remarks_draft",
+)
+
+
+def strip_emr_fields(patient):
+    """Remove clinical EMR and prescription fields before returning patient data to non-clinical callers."""
+    if not patient:
+        return
+    for key in _PATIENT_EMR_KEYS:
+        patient.pop(key, None)
+    for appt in patient.get("appointments") or []:
+        for key in _APPT_EMR_KEYS:
+            appt.pop(key, None)
+
+
+def _derive_age_from_dob(dob):
+    """Return whole-year age from a datetime/date/ISO string, or None if unparseable."""
+    if isinstance(dob, (datetime, date)):
+        dob_date = dob.date() if isinstance(dob, datetime) else dob
+        now = datetime.now(timezone.utc).date()
+        return now.year - dob_date.year - ((now.month, now.day) < (dob_date.month, dob_date.day))
+    if isinstance(dob, str):
+        try:
+            from dateutil.parser import parse
+            dob_parsed = parse(dob)
+            now = datetime.now(timezone.utc)
+            return now.year - dob_parsed.year - ((now.month, now.day) < (dob_parsed.month, dob_parsed.day))
+        except (ValueError, TypeError) as exc:
+            logger.warning("Failed to parse string date_of_birth '%s': %s", dob, exc)
+    return None
+
+
+def _enrich_prescription_items(raw_items, visit_id):
+    """Normalize prescription entries into dicts enriched with rate, GST, batch, and expiry."""
+    enriched = []
+    for item in raw_items or []:
+        if isinstance(item, str):
+            p_dict = {"drug": item}
+        elif isinstance(item, dict):
+            p_dict = dict(item)
+        else:
+            continue
+        p_name = p_dict.get("drug") or p_dict.get("note") or ""
+        rate, gst, batch, expiry = get_stable_medicine_details(visit_id, p_name)
+        p_dict["sale_rate"] = rate
+        p_dict["gst_rate"] = gst
+        p_dict["batch_number"] = batch
+        p_dict["expiry_date"] = expiry
+        enriched.append(p_dict)
+    return enriched
+
+
+def _compute_visit_statuses(visit, is_root=False):
+    """Compute (bill_status, lab_status, workflow_status) for a visit."""
+    has_labs = len(visit.get("lab_tests", [])) > 0
+    has_prescriptions = len(visit.get("prescriptions", [])) > 0
+    has_invoice = bool(visit.get("invoice_no"))
+    visit_status = visit.get("status", "upcoming")
+
+    if visit_status == "cancelled" and (has_labs or has_prescriptions):
+        v_bill = "cancelled"
+    elif has_invoice:
+        v_bill = "paid"
+    elif visit_status == "completed" and (has_labs or has_prescriptions):
+        v_bill = "pending"
+    else:
+        v_bill = "none"
+
+    if not has_labs:
+        v_lab = "none"
+    elif visit_status == "cancelled":
+        v_lab = "cancelled"
+    else:
+        labs_pending = any(lt.get("status") == "pending" for lt in visit.get("lab_tests", []))
+        v_lab = "pending" if labs_pending else "completed"
+
+    if visit_status == "completed":
+        if has_invoice:
+            v_workflow = "lab test pending" if (has_labs and v_lab == "pending") else "completed"
+        else:
+            v_workflow = "consultation completed" if (has_labs or has_prescriptions) else "completed"
+    elif is_root:
+        if visit_status in ("upcoming", "booked", "confirmed", "checked_in"):
+            v_workflow = visit_status
+        elif visit_status == "consultation":
+            v_workflow = "lab test pending" if (has_labs and v_lab == "pending") else "consultation"
+        else:
+            v_workflow = visit_status
+    else:
+        v_workflow = "active" if visit_status == "upcoming" else visit_status
+
+    return v_bill, v_lab, v_workflow
+
+
 def _map_aggregated_patient(patient, active_doctor_username=None):
     if not patient:
         return None
     if "_id" in patient:
         patient["_id"] = str(patient["_id"])
-    
-    # Calculate age dynamically from date_of_birth
+
     if "date_of_birth" in patient:
-        dob = patient["date_of_birth"]
-        if isinstance(dob, (datetime, date)):
-            dob_date = dob.date() if isinstance(dob, datetime) else dob
-            now = datetime.now(timezone.utc).date()
-            patient["age"] = now.year - dob_date.year - ((now.month, now.day) < (dob_date.month, dob_date.day))
-        elif isinstance(dob, str):
-            try:
-                from dateutil.parser import parse
-                dob_parsed = parse(dob)
-                now = datetime.now(timezone.utc)
-                patient["age"] = now.year - dob_parsed.year - ((now.month, now.day) < (dob_parsed.month, dob_parsed.day))
-            except (ValueError, TypeError) as exc:
-                logger.warning("Failed to parse string date_of_birth '%s': %s", dob, exc)
+        derived_age = _derive_age_from_dob(patient["date_of_birth"])
+        if derived_age is not None:
+            patient["age"] = derived_age
 
     # Convert datetime objects to ISO strings for JSON safety
     for key in ["registration_time", "date_of_birth"]:
         if key in patient and isinstance(patient[key], (datetime, date)):
             patient[key] = patient[key].isoformat()
-    
-    patient_visits = patient.pop("patient_visits", [])
-    patient_visits = sorted(patient_visits, key=lambda x: x.get("booked_at", ""))
-    
+
+    patient_visits = sorted(patient.pop("patient_visits", []), key=lambda x: x.get("booked_at", ""))
+
     patient["appointments"] = []
     patient["prescriptions"] = []
     patient["prescription_details"] = []
     patient["lab_tests"] = []
     patient["lab_reports"] = []
     patient["remarks"] = []
-    
+
     any_bill_pending = False
     any_lab_pending = False
-    
+
     for v in patient_visits:
         visit_id = v.get("visit_id")
-        
-        # Enrich prescriptions in place
-        raw_pres = v.get("prescriptions", [])
-        enriched_pres = []
-        for p in raw_pres:
-            if isinstance(p, str):
-                p_dict = {"drug": p}
-            elif isinstance(p, dict):
-                p_dict = dict(p)
-            else:
-                continue
-            p_name = p_dict.get("drug") or p_dict.get("note") or ""
-            rate, gst, batch, expiry = get_stable_medicine_details(visit_id, p_name)
-            p_dict["sale_rate"] = rate
-            p_dict["gst_rate"] = gst
-            p_dict["batch_number"] = batch
-            p_dict["expiry_date"] = expiry
-            enriched_pres.append(p_dict)
-        v["prescriptions"] = enriched_pres
-        
-        # Do the same for prescription_details
-        raw_details = v.get("prescription_details", [])
-        enriched_details = []
-        for p in raw_details:
-            if isinstance(p, str):
-                p_dict = {"drug": p}
-            elif isinstance(p, dict):
-                p_dict = dict(p)
-            else:
-                continue
-            p_name = p_dict.get("drug") or p_dict.get("note") or ""
-            rate, gst, batch, expiry = get_stable_medicine_details(visit_id, p_name)
-            p_dict["sale_rate"] = rate
-            p_dict["gst_rate"] = gst
-            p_dict["batch_number"] = batch
-            p_dict["expiry_date"] = expiry
-            enriched_details.append(p_dict)
-        v["prescription_details"] = enriched_details
+        v["prescriptions"] = _enrich_prescription_items(v.get("prescriptions", []), visit_id)
+        v["prescription_details"] = _enrich_prescription_items(v.get("prescription_details", []), visit_id)
 
-        has_labs = len(v.get("lab_tests", [])) > 0
-        has_prescriptions = len(v.get("prescriptions", [])) > 0
-        has_invoice = bool(v.get("invoice_no"))
-        visit_status = v.get("status", "upcoming")
-        
-        # Calculate bill status
-        if visit_status == "cancelled" and (has_labs or has_prescriptions):
-            v_bill = "cancelled"
-        elif has_invoice:
-            v_bill = "paid"
-        elif visit_status == "completed" and (has_labs or has_prescriptions):
-            v_bill = "pending"
+        v_bill, v_lab, v_workflow = _compute_visit_statuses(v, is_root=False)
+        if v_bill == "pending":
             any_bill_pending = True
-        else:
-            v_bill = "none"
-            
-        # Calculate lab status
-        if has_labs:
-            if visit_status == "cancelled":
-                v_lab = "cancelled"
-            else:
-                labs_pending = any(lt.get("status") == "pending" for lt in v.get("lab_tests", []))
-                v_lab = "pending" if labs_pending else "completed"
-                if labs_pending:
-                    any_lab_pending = True
-        else:
-            v_lab = "none"
-            
-        # Calculate workflow status
-        if visit_status == "upcoming":
-            v_workflow = "active"
-        elif visit_status == "completed":
-            if has_invoice:
-                if has_labs and v_lab == "pending":
-                    v_workflow = "lab test pending"
-                else:
-                    v_workflow = "completed"
-            else:
-                if has_labs or has_prescriptions:
-                    v_workflow = "consultation completed"
-                else:
-                    v_workflow = "completed"
-        else:
-            v_workflow = visit_status
+        if v_lab == "pending":
+            any_lab_pending = True
 
         patient["appointments"].append({
-            "visit_id": v.get("visit_id"),
+            "visit_id": visit_id,
             "doctor_username": v.get("doctor_username"),
             "doctor_name": v.get("doctor_name", v.get("doctor_username")),
             "status": v.get("status"),
@@ -366,64 +383,19 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
             latest_visit = doctor_visits[-1] if doctor_visits else patient_visits[-1]
         else:
             latest_visit = patient_visits[-1]
-            
+
         patient["prescriptions"] = latest_visit.get("prescriptions", [])
         patient["prescription_details"] = latest_visit.get("prescription_details", [])
         patient["lab_tests"] = latest_visit.get("lab_tests", [])
         patient["lab_reports"] = latest_visit.get("lab_reports", [])
         patient["remarks"] = latest_visit.get("remarks", [])
-        
-        # Override root statuses with the calculated statuses of the active visit
-        # We need to recalculate them for the specific latest_visit since they were local variables in the loop above
-        has_labs = len(latest_visit.get("lab_tests", [])) > 0
-        has_prescriptions = len(latest_visit.get("prescriptions", [])) > 0
-        has_invoice = bool(latest_visit.get("invoice_no"))
-        visit_status = latest_visit.get("status", "upcoming")
-        
-        if visit_status == "cancelled" and (has_labs or has_prescriptions):
-            v_bill = "cancelled"
-        elif has_invoice:
-            v_bill = "paid"
-        elif visit_status == "completed" and (has_labs or has_prescriptions):
-            v_bill = "pending"
-        else:
-            v_bill = "none"
-            
-        if has_labs:
-            if visit_status == "cancelled":
-                v_lab = "cancelled"
-            else:
-                labs_pending = any(lt.get("status") == "pending" for lt in latest_visit.get("lab_tests", []))
-                v_lab = "pending" if labs_pending else "completed"
-        else:
-            v_lab = "none"
-            
-        if visit_status in ["upcoming", "booked", "confirmed", "checked_in"]:
-            v_workflow = visit_status
-        elif visit_status == "consultation":
-            if has_labs and v_lab == "pending":
-                v_workflow = "lab test pending"
-            else:
-                v_workflow = "consultation"
-        elif visit_status == "completed":
-            if has_invoice:
-                if has_labs and v_lab == "pending":
-                    v_workflow = "lab test pending"
-                else:
-                    v_workflow = "completed"
-            else:
-                if has_labs or has_prescriptions:
-                    v_workflow = "consultation completed"
-                else:
-                    v_workflow = "completed"
-        else:
-            v_workflow = visit_status
-            
+
+        v_bill, v_lab, v_workflow = _compute_visit_statuses(latest_visit, is_root=True)
         patient["workflow_status"] = v_workflow
         patient["bill_status"] = "pending" if any_bill_pending else v_bill
         patient["lab_status"] = "pending" if any_lab_pending else v_lab
         patient["doctor_assigned"] = latest_visit.get("doctor_username")
-        
+
     return patient
 
 
