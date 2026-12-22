@@ -1,7 +1,11 @@
+import json
+import logging
+import os
+import re
 from app.database.core import *
 from app.database.patients import _map_aggregated_patient, _get_active_visit_id
-import json
-import os
+
+logger = logging.getLogger(__name__)
 
 def add_lab_report(institute_id, visit_id, report_details, auto_complete=False):
     if visit_id:
@@ -217,8 +221,8 @@ def load_lab_tests_from_config():
     try:
         with open(os.path.join(os.path.dirname(__file__), "..", "..", "data", "labtests_config.json"), "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception as e:
-        import traceback; traceback.print_exc()
+    except Exception:
+        logger.exception("Error loading lab tests from config")
         return []
 
 
@@ -251,8 +255,6 @@ def validate_and_complete_lab_report(institute_id, visit_id):
     draft = visit.get("lab_results_draft", {})
 
     config_list = load_lab_tests_from_config()
-
-    import re
 
     # 1. Identify all prescribed group tests and gather all covered component/sub-field names
     prescribed_group_configs = []
@@ -453,7 +455,6 @@ def migrate_legacy_lab_reports():
     Scans all visits with lab_reports in the database and cleans up any combined results
     so that every prescribed lab test has its own separate entry under the correct test_name.
     """
-    import re
     config_list = load_lab_tests_from_config()
     all_visits = list(visits.find({"lab_reports.results": {"$exists": True}}))
 

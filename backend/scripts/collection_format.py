@@ -1,6 +1,6 @@
 from dataclasses import dataclass, asdict, field
 from typing import Optional
-from datetime import datetime, date, timezone
+from datetime import datetime, timezone
 
 @dataclass
 class Patient:

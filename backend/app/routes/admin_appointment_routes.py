@@ -1,7 +1,9 @@
+import logging
 from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt
 import database
 
+logger = logging.getLogger(__name__)
 admin_appointments_bp = Blueprint('admin_appointments', __name__)
 
 
@@ -21,7 +23,7 @@ def admin_todays_appointments():
     try:
         return jsonify(database.get_todays_appointments()), 200
     except Exception as e:
-        print(f"Error loading today's appointments: {e}")
+        logger.exception("Error loading today's appointments: %s", e)
         return jsonify({"error": "Could not load today's appointments"}), 500
 
 
@@ -42,7 +44,7 @@ def admin_search_appointments():
         result["filters"] = filters
         return jsonify(result), 200
     except Exception as e:
-        print(f"Error searching appointments: {e}")
+        logger.exception("Error searching appointments: %s", e)
         return jsonify({"error": "Could not search appointments"}), 500
 
 
@@ -61,7 +63,7 @@ def admin_export_appointments():
         rows, truncated = database.export_appointments(filters)
         body = database.appointments_to_csv(rows)
     except Exception as e:
-        print(f"Error exporting appointments: {e}")
+        logger.exception("Error exporting appointments: %s", e)
         return jsonify({"error": "Could not export appointments"}), 500
     filename = f"appointments_{filters['start_date']}_to_{filters['end_date']}.csv"
     return Response(body, mimetype="text/csv", headers={
@@ -81,7 +83,7 @@ def admin_appointment_doctors():
     try:
         return jsonify(database.list_appointment_doctors()), 200
     except Exception as e:
-        print(f"Error listing doctors: {e}")
+        logger.exception("Error listing doctors: %s", e)
         return jsonify({"error": "Could not load doctors"}), 500
 
 
@@ -99,5 +101,5 @@ def admin_appointment_analytics():
     try:
         return jsonify(database.get_appointment_analytics(start_date, end_date)), 200
     except Exception as e:
-        print(f"Error building appointment analytics: {e}")
+        logger.exception("Error building appointment analytics: %s", e)
         return jsonify({"error": "Could not load the analytics"}), 500

@@ -5,10 +5,13 @@ only for money, pending and cancelled bills only counted), so the Dashboard cann
 is computed on its own: if one fails the others are still returned and the failed one is named in `errors`.
 Only numbers and a short list of new patients (name, ID, type, date) leave the database.
 """
+import logging
 from app.database.core import *
-from app.database.appointments_admin import IST, normalize_status, today_ist, _time_range
+from app.database.appointments_admin import normalize_status, today_ist, _time_range
 from app.database import billing_admin as _billing
 from app.database import lab_reports_admin as _lab
+
+logger = logging.getLogger(__name__)
 
 TREND_DAYS = 14
 LOOKBACK_DAYS = 30
@@ -141,7 +144,7 @@ def get_admin_dashboard(now=None):
         try:
             return fn(*args)
         except Exception as e:             # one broken section must not blank the page
-            print(f"Dashboard section '{name}' failed: {e}")
+            logger.warning("Dashboard section '%s' failed: %s", name, e)
             errors.append(name)
             return None
 

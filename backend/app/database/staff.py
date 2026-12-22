@@ -1,5 +1,9 @@
+import hashlib
+import logging
 from app.database.core import *
 from app.database.auth import hash_password
+
+logger = logging.getLogger(__name__)
 
 def create_user(username, password, role, display_name, department=None, schedule=None):
     existing_user = users.find_one({"username": username})
@@ -52,14 +56,8 @@ def update_doctor_schedule(username, schedule_list):
 # Get all patients (Admin only)
 
 def get_doctors_name():
-
-    for d in db.users.find({"role": "doctor"}):
-        print(d)
-
     doctors = db.users.find({"role": "doctor"})
     return {d["username"]: d.get("display_name", d["username"]) for d in doctors}
-
-import hashlib
 
 
 def add_dummy_users():
@@ -75,9 +73,7 @@ def add_dummy_users():
         # Generate the frontend-equivalent SHA256 hash first
         sha256_pwd = hashlib.sha256(user["password"].encode('utf-8')).hexdigest()
         if not create_user(user["username"], sha256_pwd, user["role"], user.get("display_name"), user.get("department"), user.get("schedule", [])):
-            print(f"User {user['username']} already exists.")
+            logger.info("User %s already exists.", user['username'])
         else:
-            print(f"User {user['username']} created successfully.")
-
-import json
+            logger.info("User %s created successfully.", user['username'])
 

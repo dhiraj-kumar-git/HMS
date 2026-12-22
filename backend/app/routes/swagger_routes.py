@@ -1,4 +1,4 @@
-from flask import Blueprint, send_from_directory, jsonify
+from flask import Blueprint, send_from_directory
 from flask_swagger_ui import get_swaggerui_blueprint
 import os
 

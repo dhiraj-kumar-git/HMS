@@ -1,6 +1,10 @@
+import hashlib
+import logging
 import re
 import secrets
 from app.database.core import *
+
+logger = logging.getLogger(__name__)
 def get_all_patients(skip=0, limit=0):
     pipeline = []
     if skip > 0:
@@ -60,7 +64,7 @@ def register_patient(patient_data):
                 # Fallback to ISO format
                 patient_data["date_of_birth"] = datetime.fromisoformat(dob.replace("Z", "+00:00"))
             except ValueError:
-                print(f"Warning: Could not parse date_of_birth '{dob}' as date.")
+                logger.warning("Could not parse date_of_birth '%s' as date.", dob)
     
     # Note: patient_data from main.py might have legacy arrays. Ensure they are stripped or just ignore since we don't query them.
     for k in ["appointments", "prescriptions", "lab_tests", "remarks", "prescription_details", "lab_results"]:
@@ -82,8 +86,8 @@ def update_dependant(institute_id, updated_data):
     if dob and isinstance(dob, str):
         try:
             updated_data["date_of_birth"] = datetime.strptime(dob, "%Y-%m-%d")
-        except ValueError:
-            pass
+        except ValueError as exc:
+            logger.warning("Could not parse dependant date_of_birth '%s': %s", dob, exc)
 
     # Prevent MongoDB from throwing "modifying immutable field" errors
     updated_data.pop("_id", None)
@@ -173,8 +177,6 @@ def book_appointment(institute_id, doctor_username, doctor_name, appointment_tim
     return result.matched_count > 0
 
 
-import hashlib
-
 def get_stable_medicine_details(visit_id, med_name):
     # Try looking up in inventory collection
     med_doc = inventory.find_one({"item_name": med_name})
@@ -227,8 +229,8 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
                 dob_parsed = parse(dob)
                 now = datetime.now(timezone.utc)
                 patient["age"] = now.year - dob_parsed.year - ((now.month, now.day) < (dob_parsed.month, dob_parsed.day))
-            except:
-                pass
+            except (ValueError, TypeError) as exc:
+                logger.warning("Failed to parse string date_of_birth '%s': %s", dob, exc)
 
     # Convert datetime objects to ISO strings for JSON safety
     for key in ["registration_time", "date_of_birth"]:

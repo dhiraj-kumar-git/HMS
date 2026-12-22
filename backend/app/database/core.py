@@ -1,14 +1,16 @@
-from datetime import datetime, date, timezone, timedelta, timezone
+from datetime import datetime, date, timezone, timedelta
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError
 from dotenv import load_dotenv
+import logging
 import os
 import uuid
 import bcrypt
 import redis
-from scripts.collection_format import Patient, Visit, User, Medicine
+from scripts.collection_format import Visit, User, Medicine
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 # MongoDB connection setup
 MONGO_URI = os.getenv("MONGO_URI")
@@ -22,9 +24,9 @@ try:
     # Look for docker container named 'redis' 
     redis_client = redis.Redis(host='redis', port=6379, db=0, decode_responses=True)
     redis_client.ping()
-    print("Successfully connected to Redis cache.")
+    logger.info("Successfully connected to Redis cache.")
 except (redis.ConnectionError, redis.TimeoutError):
-    print("Warning: Redis container not found or offline. Caching disabled.")
+    logger.warning("Redis container not found or offline. Caching disabled.")
     redis_client = None
 
 # Database and collections
@@ -67,20 +69,20 @@ try:
     bills.create_index("payment_date")
     leaves.create_index([("doctor_username", 1), ("start_date", 1), ("end_date", 1)])
 except Exception as e:
-    print(f"Error creating indexes: {e}")
+    logger.error("Error creating indexes: %s", e)
 
 # Invoice numbers must be unique; kept separate so legacy duplicate data cannot block the indexes above
 try:
     bills.create_index("invoice_no", unique=True)
 except Exception as e:
-    print(f"Error creating invoice_no unique index (resolve duplicate invoice numbers, then restart): {e}")
+    logger.error("Error creating invoice_no unique index (resolve duplicate invoice numbers, then restart): %s", e)
 
 # Records in lab_view_access delete themselves when expires_at passes
 try:
     lab_view_access.create_index("expires_at", expireAfterSeconds=0)
     lab_view_access.create_index([("kind", 1), ("username", 1)])
 except Exception as e:
-    print(f"Error creating lab_view_access indexes: {e}")
+    logger.error("Error creating lab_view_access indexes: %s", e)
 
 # ---------------------------------------------------------------------------
 # COMPUTE_AGE_STAGE — MongoDB aggregation stage that derives 'age' at query

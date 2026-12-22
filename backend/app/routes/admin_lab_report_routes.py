@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 
 from flask import Blueprint, Response, jsonify, request, send_file
@@ -6,6 +7,7 @@ from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 import database
 from app.s3_client import s3, BUCKET
 
+logger = logging.getLogger(__name__)
 admin_lab_reports_bp = Blueprint('admin_lab_reports', __name__)
 
 
@@ -39,7 +41,7 @@ def admin_search_lab_orders():
         result["filters"] = filters
         return jsonify(result), 200
     except Exception as e:
-        print(f"Error searching lab orders: {e}")
+        logger.exception("Error searching lab orders: %s", e)
         return jsonify({"error": "Could not load the lab reports"}), 500
 
 
@@ -58,7 +60,7 @@ def admin_export_lab_orders():
         rows, truncated = database.export_lab_orders(filters)
         body = database.lab_orders_to_csv(rows)
     except Exception as e:
-        print(f"Error exporting lab orders: {e}")
+        logger.exception("Error exporting lab orders: %s", e)
         return jsonify({"error": "Could not export the lab reports"}), 500
     filename = f"lab_reports_{filters['start_date']}_to_{filters['end_date']}.csv"
     return Response(body, mimetype="text/csv", headers={
@@ -78,7 +80,7 @@ def admin_lab_order_doctors():
     try:
         return jsonify(database.list_lab_order_doctors()), 200
     except Exception as e:
-        print(f"Error listing doctors: {e}")
+        logger.exception("Error listing doctors: %s", e)
         return jsonify({"error": "Could not load doctors"}), 500
 
 
@@ -97,7 +99,7 @@ def admin_unlock_lab_results():
     try:
         outcome, expires_at = database.attempt_lab_view_unlock(get_jwt_identity(), get_jwt().get("session_id"), password)
     except Exception as e:
-        print(f"Error unlocking lab results: {e}")
+        logger.exception("Error unlocking lab results: %s", e)
         return jsonify({"error": "Could not check the password"}), 500
     if outcome == "locked_out":
         return jsonify({"error": "Too many wrong passwords. Please try again in 15 minutes.", "code": "TOO_MANY_ATTEMPTS"}), 429
@@ -117,7 +119,7 @@ def admin_lock_lab_results():
     try:
         database.lock_lab_view(get_jwt_identity(), get_jwt().get("session_id"))
     except Exception as e:
-        print(f"Error locking lab results: {e}")
+        logger.exception("Error locking lab results: %s", e)
         return jsonify({"error": "Could not lock"}), 500
     return jsonify({"locked": True}), 200
 
@@ -132,7 +134,7 @@ def admin_lab_order_details(visit_id):
     try:
         details = database.get_lab_order_details(visit_id)
     except Exception as e:
-        print(f"Error loading lab order details: {e}")
+        logger.exception("Error loading lab order details: %s", e)
         return jsonify({"error": "Could not load the lab report"}), 500
     if not details:
         return jsonify({"error": "Lab order not found"}), 404
@@ -158,7 +160,7 @@ def admin_lab_report_file(visit_id, index):
     try:
         data = s3.get_object(Bucket=BUCKET, Key=key)["Body"].read()
     except Exception as e:
-        print(f"Error reading report file: {e}")
+        logger.exception("Error reading report file: %s", e)
         return jsonify({"error": "Could not open the report file"}), 500
     extension = os.path.splitext(key)[1].lower()
     mimetype = INLINE_TYPES.get(extension)

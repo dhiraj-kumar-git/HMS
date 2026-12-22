@@ -1,7 +1,9 @@
+import logging
 from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 import database
 
+logger = logging.getLogger(__name__)
 admin_billing_bp = Blueprint('admin_billing', __name__)
 
 
@@ -28,7 +30,7 @@ def admin_search_billing():
         result["filters"] = filters
         return jsonify(result), 200
     except Exception as e:
-        print(f"Error searching billing: {e}")
+        logger.exception("Error searching billing: %s", e)
         return jsonify({"error": "Could not load the billing information"}), 500
 
 
@@ -47,7 +49,7 @@ def admin_export_billing():
         rows, truncated = database.export_billing(filters)
         body = database.billing_to_csv(rows)
     except Exception as e:
-        print(f"Error exporting billing: {e}")
+        logger.exception("Error exporting billing: %s", e)
         return jsonify({"error": "Could not export the billing information"}), 500
     filename = f"billing_{filters['start_date']}_to_{filters['end_date']}.csv"
     return Response(body, mimetype="text/csv", headers={
@@ -67,7 +69,7 @@ def admin_billing_filters():
     try:
         return jsonify(database.list_billing_filter_options()), 200
     except Exception as e:
-        print(f"Error loading billing filter options: {e}")
+        logger.exception("Error loading billing filter options: %s", e)
         return jsonify({"error": "Could not load the filter options"}), 500
 
 
@@ -83,7 +85,7 @@ def admin_billing_details(kind, key):
     try:
         details = database.get_billing_details(kind, key)
     except Exception as e:
-        print(f"Error loading billing details: {e}")
+        logger.exception("Error loading billing details: %s", e)
         return jsonify({"error": "Could not load the bill"}), 500
     if not details:
         return jsonify({"error": "Bill not found"}), 404
@@ -106,7 +108,7 @@ def admin_billing_analytics():
     try:
         response = jsonify(database.get_billing_analytics(start_date, end_date))
     except Exception as e:
-        print(f"Error building billing analytics: {e}")
+        logger.exception("Error building billing analytics: %s", e)
         return jsonify({"error": "Could not load the billing analytics"}), 500
     response.headers["Cache-Control"] = "no-store"
     return response, 200

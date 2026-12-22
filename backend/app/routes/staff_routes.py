@@ -1,16 +1,6 @@
-from flask import Blueprint, request, jsonify, send_from_directory, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt
 import database
-import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
-import uuid
-from datetime import datetime
-import pandas as pd
-import json
-from app.s3_client import s3, BUCKET
 
 staff_bp = Blueprint('staff', __name__)
 

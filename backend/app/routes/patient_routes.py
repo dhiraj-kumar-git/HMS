@@ -1,24 +1,17 @@
-from flask import Blueprint, request, jsonify, send_from_directory, current_app, send_file
+from datetime import datetime, timezone
+import io
+import logging
+import mimetypes
+import os
+import uuid
+import pandas as pd
+from flask import Blueprint, request, jsonify, send_from_directory, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 import database
-import io
-import mimetypes
 from database import get_doctors_name, generate_relation_id
-import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
-import uuid
-from datetime import datetime
-import pandas as pd
-import json
-from app.s3_client import s3, BUCKET, get_public_s3_url, generate_presigned_url
-SMTP_SERVER = 'smtp.gmail.com'
-SMTP_PORT = 587
-EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
-EMAIL_PASSWORD = os.getenv('EMAIL_PASSWORD')
+from app.s3_client import s3, BUCKET
 
+logger = logging.getLogger(__name__)
 patient_bp = Blueprint('patient', __name__)
 
 
@@ -38,7 +31,6 @@ def register_patient():
         doctors_map = get_doctors_name()
         doctor_name = doctors_map.get(doctor_username, doctor_username)
         data["doctor_name"] = doctor_name
-        print("Doctors Map:", doctors_map)
 
     name = data.get("name")
     date_of_birth = data.get("date_of_birth")
@@ -53,8 +45,6 @@ def register_patient():
         institute_id = institute_id.upper()
 
     if patient_type == "Temporary" and not institute_id:
-        import uuid
-        from datetime import datetime
         # Generate a unique pseudo-ID for temporary guests
         institute_id = f"TEMP-{datetime.now().strftime('%d%m%Y')}-{uuid.uuid4().hex[:2].upper()}"
 
@@ -385,7 +375,6 @@ def download_bulk_template():
     claims = get_jwt()
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
-    from flask import send_from_directory
     return send_from_directory(
         directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data"),
         path="student_bulk_registration_template.xlsx",
@@ -420,7 +409,6 @@ def bulk_register_patients_route():
         return jsonify({"error": "File size exceeds the 5 MB limit"}), 400
 
     try:
-        import pandas as pd
         if file.filename.lower().endswith('.csv'):
             stream = io.StringIO(file.stream.read().decode("utf-8"))
             df = pd.read_csv(stream, comment='#', dtype=str, keep_default_na=False)
@@ -451,7 +439,6 @@ def download_bulk_staff_template():
     claims = get_jwt()
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
-    from flask import send_from_directory
     return send_from_directory(
         directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data"),
         path="staff_bulk_registration_template.xlsx",
@@ -485,7 +472,6 @@ def bulk_register_staff_route():
         return jsonify({"error": "File size exceeds the 5 MB limit"}), 400
 
     try:
-        import pandas as pd
         if file.filename.lower().endswith('.csv'):
             stream = io.StringIO(file.stream.read().decode("utf-8"))
             df = pd.read_csv(stream, comment='#', dtype=str, keep_default_na=False)
@@ -580,7 +566,7 @@ def save_s3_metadata():
         "file_name": filename,
         "s3_key": key,
         "uploaded_by": user,
-        "uploaded_at": datetime.utcnow()
+        "uploaded_at": datetime.now(timezone.utc)
     }
 
     try:
@@ -638,7 +624,6 @@ def get_receptionist_appointments():
         return jsonify({"error": "Unauthorized"}), 403
 
     try:
-        import database
         start_date = request.args.get("start_date")
         end_date = request.args.get("end_date")
         status_filter = request.args.get("status")
@@ -665,7 +650,6 @@ def update_appointment_status_route(visit_id):
         return jsonify({"error": "Status is required"}), 400
 
     try:
-        import database
         visit = database.visits.find_one({"visit_id": visit_id})
         if not visit:
             return jsonify({"error": "Visit not found"}), 404
@@ -683,7 +667,6 @@ def update_appointment_status_route(visit_id):
                         patient_name = patient.get("name", "Patient")
                         doctor_name = visit.get("doctor_name") or visit.get("doctor_username") or "Doctor"
 
-                        from datetime import datetime
                         raw_time = visit.get("time")
                         formatted_time = str(raw_time)
                         if isinstance(raw_time, datetime):
@@ -692,8 +675,8 @@ def update_appointment_status_route(visit_id):
                             try:
                                 dt = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
                                 formatted_time = dt.strftime("%d-%b-%Y %I:%M %p")
-                            except Exception:
-                                pass
+                            except ValueError as exc:
+                                logger.debug("Could not parse appointment time '%s': %s", raw_time, exc)
 
                         subject = "Appointment Confirmed - BITS Pilani Medical Center"
                         body = (
@@ -736,7 +719,6 @@ def receptionist_book_appointment():
         return jsonify({"error": "Missing required fields"}), 400
         
     try:
-        import database
         from app.routes.public_routes import validate_appointment_slot
         
         patient = database.get_patient_by_id(institute_id)

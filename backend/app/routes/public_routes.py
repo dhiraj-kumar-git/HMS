@@ -1,10 +1,14 @@
-from flask import Blueprint, request, jsonify, send_from_directory, current_app
-from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt, verify_jwt_in_request
-import database
-import time
-import random
+from datetime import datetime, timezone, timedelta
+import json
+import logging
 import secrets
+import time
+from flask import Blueprint, request, jsonify, current_app
+from flask_jwt_extended import get_jwt, verify_jwt_in_request
+import database
 from app.routes.lab_routes import send_email
+
+logger = logging.getLogger(__name__)
 
 # The portal and the staff-registration screens accept exactly this many digits, so every OTP must have them.
 OTP_LENGTH = 4
@@ -33,20 +37,6 @@ def strip_public_patient_emr(patient):
                       "diagnosis_note", "prescriptions_draft", "prescription_details_draft", 
                       "lab_tests_draft", "remarks_draft"]:
                 appt.pop(k, None)
-import os
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.application import MIMEApplication
-import uuid
-from datetime import datetime
-import pandas as pd
-import json
-from app.s3_client import s3, BUCKET
-SMTP_SERVER = 'smtp.gmail.com'
-SMTP_PORT = 587
-EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
-EMAIL_PASSWORD = os.getenv('EMAIL_PASSWORD')
 
 public_bp = Blueprint('public', __name__)
 
@@ -62,7 +52,7 @@ def public_get_doctors():
         cached_doctors = database.redis_client.get("public_doctors_list")
         if cached_doctors:
             ms = (time.time() - t0) * 1000
-            print(f"[REDIS CACHE] /api/public/doctors served in {ms:.3f} ms", flush=True)
+            logger.debug("[REDIS CACHE] /api/public/doctors served in %.3f ms", ms)
             return cached_doctors, 200, {'Content-Type': 'application/json'}
 
     # 2. Fetch natively if not cached or if redis is offline
@@ -75,7 +65,7 @@ def public_get_doctors():
         database.redis_client.setex("public_doctors_list", 43200, result_json)
         
     ms = (time.time() - t0) * 1000
-    print(f"[MONGODB FETCH] /api/public/doctors served in {ms:.3f} ms", flush=True)
+    logger.debug("[MONGODB FETCH] /api/public/doctors served in %.3f ms", ms)
     return result_json, 200, {'Content-Type': 'application/json'}
 
 @public_bp.route('/api/public/register', methods=['POST'])
@@ -120,40 +110,6 @@ def public_register_patient():
 
 # ---- STAFF & FAMILY REGISTRATION ENDPOINTS ----
 
-def generate_relation_id(psrn_id, relation, existing_family):
-    rel = str(relation).strip().upper()
-    prefix = "OTHER"
-    if "SON" in rel: prefix = "SON"
-    elif "DAUGHTER" in rel: prefix = "DAUGHTER"
-    elif "SPOUSE" in rel or "WIFE" in rel or "HUSBAND" in rel: prefix = "SPOUSE"
-    elif "FATHER-IN-LAW" in rel: prefix = "FIL"
-    elif "MOTHER-IN-LAW" in rel: prefix = "MIL"
-    elif "FATHER" in rel: prefix = "FATHER"
-    elif "MOTHER" in rel: prefix = "MOTHER"
-    
-    always_number = prefix in ["SON", "DAUGHTER", "OTHER"]
-    
-    existing_ids = [f.get("institute_id", "") for f in existing_family if f.get("institute_id", "").startswith(f"{psrn_id}-{prefix}")]
-    
-    if not existing_ids:
-        return f"{psrn_id}-{prefix}1" if always_number else f"{psrn_id}-{prefix}"
-        
-    max_idx = 0
-    unnumbered_exists = False
-    
-    for eid in existing_ids:
-        suffix = eid[len(f"{psrn_id}-{prefix}"):]
-        if suffix == "":
-            unnumbered_exists = True
-        elif suffix.isdigit():
-            max_idx = max(max_idx, int(suffix))
-            
-    if max_idx == 0 and unnumbered_exists:
-        max_idx = 1
-        
-    next_idx = max_idx + 1
-    return f"{psrn_id}-{prefix}{next_idx}"
-
 @public_bp.route('/api/public/register_staff', methods=['POST'])
 def public_register_staff():
     data = request.json
@@ -189,7 +145,7 @@ def public_register_staff():
     # Register Dependants sequentially
     current_family = []
     for dep in dependants:
-        dep_id = generate_relation_id(psrn_id, dep.get("relation", "Other"), current_family)
+        dep_id = database.generate_relation_id(psrn_id, dep.get("relation", "Other"), current_family)
         dep_data = {
             "name": dep.get("name"),
             "date_of_birth": dep.get("date_of_birth"),
@@ -281,8 +237,8 @@ def public_verify_patient():
         claims = get_jwt()
         if claims and claims.get("role") == "receptionist":
             is_receptionist = True
-    except:
-        pass
+    except Exception as exc:
+        logger.debug("Optional JWT check skipped in public_verify_patient: %s", exc)
 
     if is_receptionist:
         patient_copy = dict(patient)
@@ -301,7 +257,7 @@ def public_verify_patient():
     try:
         user, domain = email.split('@')
         masked_email = user[0] + "***@" + domain
-    except:
+    except ValueError:
         masked_email = "your registered email"
         
     subject = "Your BITS Medical Centre OTP"
@@ -338,8 +294,8 @@ def public_verify_otp():
         claims = get_jwt()
         if claims and claims.get("role") == "receptionist":
             is_receptionist = True
-    except:
-        pass
+    except Exception as exc:
+        logger.debug("Optional JWT check skipped in public_verify_otp: %s", exc)
 
     patient_copy = dict(patient)
     if is_receptionist:
@@ -388,7 +344,7 @@ def public_doctor_availability(doctor_username):
                     
                 full_slots.append(slot_time)
             except IndexError:
-                pass
+                logger.debug("Could not extract HH:MM from time string '%s'", time_str)
                 
     return jsonify({"full_slots": full_slots}), 200
 
@@ -397,7 +353,6 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
         institute_id = institute_id.upper()
 
     # Block past dates in IST (UTC+5:30)
-    from datetime import datetime, timezone, timedelta
     ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
     today_ist = ist_now.date()
     
@@ -408,12 +363,11 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             app_date_str = appointment_time.split(" ")[0]
         
         app_date = datetime.strptime(app_date_str, "%Y-%m-%d").date()
-        from flask import current_app
         is_testing = current_app.config.get("TESTING", False)
         if not is_testing and app_date < today_ist:
             return False, (jsonify({"error": "Cannot book appointments in the past."}), 400)
     except Exception as e:
-        print("Error validating past date:", str(e))
+        logger.warning("Error validating past date: %s", e)
 
     # Check if doctor is on leave
     try:
@@ -432,7 +386,7 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             doc_name = doctor.get("display_name") if doctor else doctor_username
             return False, (jsonify({"error": f"Doctor {doc_name} is on leave on this day."}), 400)
     except Exception as e:
-        print("Error validating doctor leave:", str(e))
+        logger.warning("Error validating doctor leave: %s", e)
 
     active_statuses = ["upcoming", "booked", "confirmed", "checked_in", "consultation", "Upcoming", "Consultation"]
     
@@ -492,7 +446,6 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             
         # Determine day of week
         try:
-            from datetime import datetime
             date_obj = datetime.strptime(date_str, "%Y-%m-%d")
             day_name = date_obj.strftime("%A")
             
@@ -512,7 +465,6 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
                     if time_counts.get(slot_str, 0) < 3:
                         has_available_slot = True
                         break
-                    from datetime import timedelta
                     curr_time += timedelta(minutes=10)
             else:
                 # If no shift found but they're trying to book, assume there's availability we can't calculate
@@ -521,7 +473,7 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             if not has_available_slot:
                 return False, (jsonify({"error": "Doctor is not available for appointments on the selected day as all appointment slots are fully booked."}), 409)
         except Exception as e:
-            print("Error calculating daily schedule availability:", str(e))
+            logger.warning("Error calculating daily schedule availability: %s", e)
             
         return False, (jsonify({"error": "The selected appointment slot is fully booked and is no longer available."}), 409)
         

@@ -432,26 +432,6 @@ def cancel_bill(institute_id, visit_id=None):
 
     return {"success": True}
 
-# def add_lab_test(psr_no, lab_test, doctor_username):
-#     # Define reference ranges based on test type
-#     reference_ranges = {
-#         "Blood Sugar": "70-100 mg/dL (Fasting)",
-#         "Hemoglobin": "13.5-17.5 g/dL",
-#         "Cholesterol": "<200 mg/dL"
-#     }
-    
-#     test_with_range = {
-#         "test_name": lab_test,
-#         "reference_range": reference_ranges.get(lab_test, "N/A"),
-#         "ordered_by": doctor_username,
-#         "result": ""
-#     }
-    
-#     result = patients.update_one(
-#         {"psr_no": psr_no},
-#         {"$push": {"lab_tests": test_with_range}}
-#     )
-#     return result.modified_count > 0
 # ---- INVENTORY MANAGEMENT FUNCTIONS ----
 
 # Generate a unique medicine ID (e.g., MED0001)
