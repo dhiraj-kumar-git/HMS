@@ -76,7 +76,7 @@ const PatientRegistration = () => {
     };
  
     try {
-      const response = await axios.post(`${BASE_URL}/api/public/register`, submissionData);
+      const response = await axios.post(`${BASE_URL}/public/register`, submissionData);
       toast({
         title: "Registration Successful",
         description: `Your Institute ID is ${response.data.institute_id}. Directing to portal...`,

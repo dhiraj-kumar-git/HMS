@@ -41,6 +41,8 @@ describe('AddMedicine Component', () => {
     });
 
     await screen.findByText('Add Medicine', { selector: 'h2' });
+    expect(screen.getByText(/Basic Information & Stock/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pricing, Units & GST/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Item Name')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Medicine' })).toBeInTheDocument();
   });

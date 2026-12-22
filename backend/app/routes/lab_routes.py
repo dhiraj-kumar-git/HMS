@@ -24,7 +24,7 @@ lab_bp = Blueprint('lab', __name__)
 
 
 # Save lab report for a patient (Lab staff only)
-@lab_bp.route('/lab/save_report', methods=['POST'])
+@lab_bp.route('/api/lab/save_report', methods=['POST'])
 @jwt_required()
 def save_lab_report():
     claims = get_jwt()
@@ -49,7 +49,7 @@ def save_lab_report():
         return jsonify({"error": "Failed to save report draft"}), 400
 
 
-@lab_bp.route('/lab/complete_patient_report', methods=['POST'])
+@lab_bp.route('/api/lab/complete_patient_report', methods=['POST'])
 @jwt_required()
 def complete_patient_report():
     claims = get_jwt()
@@ -71,7 +71,7 @@ def complete_patient_report():
     else:
         return jsonify({"error": message}), 400
 
-@lab_bp.route('/lab/save_draft', methods=['POST'])
+@lab_bp.route('/api/lab/save_draft', methods=['POST'])
 @jwt_required()
 def save_lab_draft():
     claims = get_jwt()
@@ -95,7 +95,7 @@ def save_lab_draft():
         return jsonify({"error": "Failed to save draft"}), 400
 
 # Get all the lab reports for patients (Lab staff only)
-@lab_bp.route('/lab/reports', methods=['GET'])
+@lab_bp.route('/api/lab/reports', methods=['GET'])
 @jwt_required()
 def get_lab_reports():
     claims = get_jwt()
@@ -134,7 +134,7 @@ def send_email(recipient_email, subject, body, attachment_path=None):
         logger.error("Error sending mail: %s", e)
         raise e
 
-@lab_bp.route('/lab/send_email', methods=['POST'])
+@lab_bp.route('/api/lab/send_email', methods=['POST'])
 @jwt_required()
 def lab_send_email():
     try:
@@ -169,7 +169,7 @@ def lab_send_email():
         return jsonify({"error": str(e)}), 500
 
 # Get patients with Paid bills and Active status
-@lab_bp.route('/lab/patients', methods=['GET'])
+@lab_bp.route('/api/lab/patients', methods=['GET'])
 @jwt_required()
 def get_lab_patients():
     claims = get_jwt()
@@ -180,7 +180,7 @@ def get_lab_patients():
     return jsonify(patients_list), 200
 
 
-@lab_bp.route('/lab/delete_report', methods=['DELETE'])
+@lab_bp.route('/api/lab/delete_report', methods=['DELETE'])
 @jwt_required()
 def delete_lab_report_route():
     claims = get_jwt()
@@ -208,7 +208,7 @@ def delete_lab_report_route():
 
 
 # Updated dropdown endpoint to return lab tests using the JSON config file.
-@lab_bp.route('/dropdown/labtests', methods=['GET'])
+@lab_bp.route('/api/dropdown/labtests', methods=['GET'])
 @jwt_required()
 def dropdown_labtests():
     t0 = time.time()

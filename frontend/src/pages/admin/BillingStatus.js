@@ -144,7 +144,7 @@ export default function BillingStatus() {
     setFormError('');
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/search`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/search`, {
         headers: authHeaders(),
         params: { ...toParams(f), page, limit: PAGE_SIZE },
       });
@@ -163,7 +163,7 @@ export default function BillingStatus() {
     runSearch(filters, 1);
     (async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/api/admin/billing/filters`, { headers: authHeaders() });
+        const res = await axios.get(`${BASE_URL}/admin/billing/filters`, { headers: authHeaders() });
         setOptions({ doctors: res.data?.doctors || [], payment_modes: res.data?.payment_modes || [], patient_types: res.data?.patient_types || [] });
       } catch {
         /* the drop-downs just keep their "All" choice */
@@ -194,7 +194,7 @@ export default function BillingStatus() {
     setExporting(true);
     setExportNote(null);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/export`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/export`, {
         headers: authHeaders(),
         params: toParams(applied.current),
         responseType: 'blob',

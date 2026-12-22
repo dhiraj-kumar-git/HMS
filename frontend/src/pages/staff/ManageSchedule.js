@@ -44,7 +44,7 @@ export default function ManageSchedule() {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+        const response = await axios.get(`${BASE_URL}/public/doctors`);
         setDoctors(response.data);
       } catch (err) {
         console.error("Error fetching doctors", err);
@@ -181,7 +181,7 @@ export default function ManageSchedule() {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.put(`${BASE_URL}/api/update_doctor/${selectedDoctor}`, { 
+      await axios.put(`${BASE_URL}/update_doctor/${selectedDoctor}`, { 
         schedule: finalSchedule
       }, {
         headers: { Authorization: `Bearer ${token}` },

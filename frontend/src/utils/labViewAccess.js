@@ -38,7 +38,7 @@ export const clearLabViewUnlock = () => {
 };
 
 export const unlockLabView = async (password) => {
-  const res = await axios.post(`${BASE_URL}/api/admin/lab-reports/unlock`, { password: hashPassword(password) }, { headers: authHeaders() });
+  const res = await axios.post(`${BASE_URL}/admin/lab-reports/unlock`, { password: hashPassword(password) }, { headers: authHeaders() });
   const until = Date.now() + (res.data?.expires_in || 600) * 1000;   // counted from now, so a wrong PC clock cannot stretch it
   setUnlockedUntil(until);
   return until;
@@ -48,24 +48,24 @@ export const lockLabView = async () => {
   const headers = authHeaders();
   clearLabViewUnlock();
   try {
-    await axios.post(`${BASE_URL}/api/admin/lab-reports/lock`, {}, { headers });
+    await axios.post(`${BASE_URL}/admin/lab-reports/lock`, {}, { headers });
   } catch {
     /* best effort: the window ends by itself within 10 minutes */
   }
 };
 
 export const fetchLabDetails = async (visitId) => {
-  const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/${encodeURIComponent(visitId)}/details`, { headers: authHeaders() });
+  const res = await axios.get(`${BASE_URL}/admin/lab-reports/${encodeURIComponent(visitId)}/details`, { headers: authHeaders() });
   return res.data;
 };
 
 export const fetchBillDetails = async (kind, key) => {
-  const res = await axios.get(`${BASE_URL}/api/admin/billing/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/details`, { headers: authHeaders() });
+  const res = await axios.get(`${BASE_URL}/admin/billing/${encodeURIComponent(kind)}/${encodeURIComponent(key)}/details`, { headers: authHeaders() });
   return res.data;
 };
 
 export const openLabFile = async (visitId, index) => {
-  const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/${encodeURIComponent(visitId)}/file/${index}`, {
+  const res = await axios.get(`${BASE_URL}/admin/lab-reports/${encodeURIComponent(visitId)}/file/${index}`, {
     headers: authHeaders(),
     responseType: 'blob',
   });

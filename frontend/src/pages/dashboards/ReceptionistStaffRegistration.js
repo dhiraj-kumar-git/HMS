@@ -142,7 +142,7 @@ const ReceptionistStaffRegistration = () => {
     }
     setVerifying(true);
     try {
-      await axios.post(`${BASE_URL}/api/public/verify`, { institute_id: existingPsrn });
+      await axios.post(`${BASE_URL}/public/verify`, { institute_id: existingPsrn });
       // Bypass OTP for receptionist
       setIsVerified(true);
       checkExistingDependants();
@@ -166,7 +166,7 @@ const ReceptionistStaffRegistration = () => {
     setFetchingDependants(true);
     setHasFetched(false);
     try {
-      const response = await axios.get(`${BASE_URL}/api/family/${existingPsrn}`);
+      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`);
       const dependantsOnly = response.data.filter(f => f.patient_type === 'Dependant');
       setExistingDependants(dependantsOnly);
       setHasFetched(true);
@@ -188,7 +188,7 @@ const ReceptionistStaffRegistration = () => {
     if (!dependantToDelete) return;
     setDeleteLoading(true);
     try {
-      await axios.delete(`${BASE_URL}/api/family/dependant/${dependantToDelete.institute_id}`);
+      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`);
       toast({ title: "Dependant Deleted", status: "success", duration: 2000, isClosable: true });
       checkExistingDependants();
       setDeleteConfirmModalOpen(false);
@@ -220,7 +220,7 @@ const ReceptionistStaffRegistration = () => {
     e.preventDefault();
     setEditingLoading(true);
     try {
-      await axios.put(`${BASE_URL}/api/family/dependant/${editingDependant.institute_id}`, editingDependant);
+      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant);
       toast({ title: "Dependant Updated", status: "success", duration: 2000, isClosable: true });
       setIsEditModalOpen(false);
       checkExistingDependants();
@@ -275,7 +275,7 @@ const ReceptionistStaffRegistration = () => {
     }));
 
     try {
-      await axios.post(`${BASE_URL}/api/public/register_staff`, {
+      await axios.post(`${BASE_URL}/public/register_staff`, {
         primary,
         dependants: processedDependants
       });
@@ -289,7 +289,7 @@ const ReceptionistStaffRegistration = () => {
       });
       
       try {
-        const familyRes = await axios.get(`${BASE_URL}/api/family/${primary.psrn_id}`);
+        const familyRes = await axios.get(`${BASE_URL}/family/${primary.psrn_id}`);
         setRegisteredPatients(familyRes.data);
         if (familyRes.data.length > 0) {
           setSelectedBookingPatientId(familyRes.data[0].institute_id);
@@ -330,7 +330,7 @@ const ReceptionistStaffRegistration = () => {
     };
 
     try {
-      const response = await axios.post(`${BASE_URL}/api/public/add_dependant`, {
+      const response = await axios.post(`${BASE_URL}/public/add_dependant`, {
         psrn_id: existingPsrn,
         dependant: processedDep
       });

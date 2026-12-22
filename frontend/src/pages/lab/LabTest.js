@@ -1196,7 +1196,7 @@ export default function LabTestDashboard() {
               </Flex>
             ) : (
               <Box bg="white" borderRadius="lg" boxShadow="md" p={4}>
-                <Accordion allowMultiple defaultIndex={process.env.NODE_ENV === "test" ? tests.map((_, i) => i) : []}>
+                <Accordion allowMultiple defaultIndex={tests.length <= 3 || process.env.NODE_ENV === "test" ? tests.map((_, i) => i) : [0]}>
                   {tests.map((test, idx) => {
                     const reportFile = selectedPatient?.lab_reports?.find(
                       r => r.test_name && r.test_name.toLowerCase() === test.lab_test.toLowerCase()

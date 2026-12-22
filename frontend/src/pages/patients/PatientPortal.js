@@ -77,7 +77,7 @@ const PatientPortal = () => {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+        const response = await axios.get(`${BASE_URL}/public/doctors`);
         const newSchedule = {
           Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
         };

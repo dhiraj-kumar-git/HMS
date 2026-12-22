@@ -52,7 +52,7 @@ export default function ManageLeaves() {
       setDoctors(docsRes.data);
 
       // Fetch leaves
-      const leavesRes = await axios.get(`${BASE_URL}/api/receptionist/leaves`, { headers });
+      const leavesRes = await axios.get(`${BASE_URL}/receptionist/leaves`, { headers });
       setLeaves(leavesRes.data);
     } catch (err) {
       toast({
@@ -88,7 +88,7 @@ export default function ManageLeaves() {
     try {
       const token = localStorage.getItem("token");
       await axios.post(
-        `${BASE_URL}/api/receptionist/leaves`,
+        `${BASE_URL}/receptionist/leaves`,
         {
           doctor_username: selectedDoctor,
           start_date: startDate,
@@ -134,7 +134,7 @@ export default function ManageLeaves() {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`${BASE_URL}/api/receptionist/leaves/${leaveId}`, {
+      await axios.delete(`${BASE_URL}/receptionist/leaves/${leaveId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

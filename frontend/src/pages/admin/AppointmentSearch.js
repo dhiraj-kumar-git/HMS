@@ -54,7 +54,7 @@ export default function AppointmentSearch() {
     setFormError('');
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/appointments/search`, {
+      const res = await axios.get(`${BASE_URL}/admin/appointments/search`, {
         headers: authHeaders(),
         params: { ...toParams(f), page, limit: PAGE_SIZE },
       });
@@ -73,7 +73,7 @@ export default function AppointmentSearch() {
     runSearch(filters, 1);
     (async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/api/admin/appointments/doctors`, { headers: authHeaders() });
+        const res = await axios.get(`${BASE_URL}/admin/appointments/doctors`, { headers: authHeaders() });
         setDoctors(Array.isArray(res.data) ? res.data : []);
       } catch {
         setDoctors([]);   // the doctor filter just stays on "All doctors"
@@ -98,7 +98,7 @@ export default function AppointmentSearch() {
     setExporting(true);
     setExportNote(null);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/appointments/export`, {
+      const res = await axios.get(`${BASE_URL}/admin/appointments/export`, {
         headers: authHeaders(),
         params: toParams(applied.current),
         responseType: 'blob',

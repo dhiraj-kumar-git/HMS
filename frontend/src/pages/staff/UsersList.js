@@ -38,6 +38,7 @@ export default function UsersList() {
   const toast = useToast();
   const navigate = useNavigate();
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const currentUsername = localStorage.getItem('username');
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,6 +62,10 @@ export default function UsersList() {
   }, [fetchUsers]);
 
   const handleDelete = async (username) => {
+    if (username && currentUsername && username === currentUsername) {
+      toast({ title: 'You cannot delete your own account.', status: 'warning', duration: 3000, isClosable: true });
+      return;
+    }
     if (!window.confirm(`Delete user "${username}"?`)) return;
     try {
       const token = localStorage.getItem('token');
@@ -71,7 +76,13 @@ export default function UsersList() {
       fetchUsers();
     } catch (err) {
       console.error(err);
-      toast({ title: 'Error deleting user', status: 'error', duration: 3000, isClosable: true });
+      toast({
+        title: 'Error deleting user',
+        description: err.response?.data?.error,
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
     }
   };
 
@@ -159,9 +170,18 @@ export default function UsersList() {
             </Tr>
           </Thead>
           <Tbody>
-            {currentUsers.map(user => (
+            {currentUsers.map(user => {
+              const isSelf = Boolean(currentUsername && user.username === currentUsername);
+              return (
               <Tr key={user.username} _hover={{ bg: 'gray.50' }}>
-                <Td>{user.username}</Td>
+                <Td>
+                  {user.username}
+                  {isSelf && (
+                    <Badge ml={2} colorScheme="blue" fontSize="9px">
+                      You
+                    </Badge>
+                  )}
+                </Td>
                 <Td>
                   <Badge
                     fontSize="10px"
@@ -191,12 +211,15 @@ export default function UsersList() {
                     colorScheme="red"
                     variant="ghost"
                     size="sm"
-                    aria-label="Delete user"
+                    aria-label={isSelf ? 'Cannot delete own account' : 'Delete user'}
+                    title={isSelf ? 'You cannot delete your own account' : 'Delete user'}
+                    isDisabled={isSelf}
                     onClick={() => handleDelete(user.username)}
                   />
                 </Td>
               </Tr>
-            ))}
+              );
+            })}
             {currentUsers.length === 0 && (
               <Tr>
                 <Td colSpan={4} textAlign="center" py="6" color="gray.400">

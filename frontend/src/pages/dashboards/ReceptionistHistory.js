@@ -50,7 +50,7 @@ export default function ReceptionistHistory() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${BASE_URL}/api/receptionist/queue`, {
+      const res = await axios.get(`${BASE_URL}/receptionist/queue`, {
         headers: { Authorization: `Bearer ${token}` },
         params: {
           start_date: startDate,

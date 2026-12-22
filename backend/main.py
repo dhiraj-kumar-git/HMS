@@ -53,6 +53,7 @@ app.register_blueprint(swaggerui_blueprint)
 
 
 @app.route('/health', methods=['GET'])
+@app.route('/api/health', methods=['GET'])
 def health_check():
     return jsonify({"status": "ok", "message": "Backend is up and running"}), 200
 

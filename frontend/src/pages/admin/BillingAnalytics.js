@@ -142,7 +142,7 @@ export default function BillingAnalytics() {
   const load = useCallback(async (r) => {
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/billing/analytics`, {
+      const res = await axios.get(`${BASE_URL}/admin/billing/analytics`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         params: { start_date: r.start_date, end_date: r.end_date },
       });

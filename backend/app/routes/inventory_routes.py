@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 inventory_bp = Blueprint('inventory', __name__)
 
 
-@inventory_bp.route('/pay_bill', methods=['POST'])
+@inventory_bp.route('/api/pay_bill', methods=['POST'])
 @jwt_required()
 def pay_bill_route():
     claims = get_jwt()
@@ -33,7 +33,7 @@ def pay_bill_route():
     else:
         return jsonify({"error": "Failed to pay bill"}), 400
 
-@inventory_bp.route('/cancel_bill', methods=['POST'])
+@inventory_bp.route('/api/cancel_bill', methods=['POST'])
 @jwt_required()
 def cancel_bill_route():
     claims = get_jwt()
@@ -52,7 +52,7 @@ def cancel_bill_route():
     else:
         return jsonify({"error": "Failed to cancel bill"}), 400
 
-@inventory_bp.route('/medical_store/bills', methods=['GET'])
+@inventory_bp.route('/api/medical_store/bills', methods=['GET'])
 @jwt_required()
 def get_bills_history():
     claims = get_jwt()
@@ -82,7 +82,7 @@ def get_bills_history():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
-@inventory_bp.route('/medical_store/bills/stats', methods=['GET'])
+@inventory_bp.route('/api/medical_store/bills/stats', methods=['GET'])
 @jwt_required()
 def get_bills_stats():
     claims = get_jwt()
@@ -108,7 +108,7 @@ def get_bills_stats():
 # -------------------- INVENTORY ENDPOINTS --------------------
 
 # Endpoint for a medical_store user to add a new medicine item
-@inventory_bp.route('/inventory/add', methods=['POST'])
+@inventory_bp.route('/api/inventory/add', methods=['POST'])
 @jwt_required()
 def add_medicine_route():
     claims = get_jwt()
@@ -152,7 +152,7 @@ def add_medicine_route():
     return jsonify({"error": "Failed to add medicine"}), 400
 
 # Endpoint to fetch all inventory items (accessible by medical_store and admin)
-@inventory_bp.route('/inventory', methods=['GET'])
+@inventory_bp.route('/api/inventory', methods=['GET'])
 @jwt_required()
 def get_inventory_route():
     claims = get_jwt()
@@ -177,7 +177,7 @@ def load_medicines_from_config():
 # -------------------- Dropdown Endpoints --------------------
 
 # Endpoint to return medicines from the inventory.
-@inventory_bp.route('/dropdown/medicines', methods=['GET'])
+@inventory_bp.route('/api/dropdown/medicines', methods=['GET'])
 @jwt_required()
 def dropdown_medicines():
     t0 = time.time()

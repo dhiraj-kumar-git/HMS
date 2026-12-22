@@ -4,11 +4,15 @@ import {
   Button,
   FormControl,
   FormLabel,
+  FormHelperText,
   Input,
   Checkbox,
   Textarea,
   Heading,
   VStack,
+  SimpleGrid,
+  Divider,
+  Text,
   Flex,
   useToast,
   useColorModeValue,
@@ -160,125 +164,151 @@ function AddMedicine() {
             Add Medicine
           </Heading>
           <form onSubmit={handleSubmit}>
-            <VStack spacing={4} align="stretch">
-              <FormControl>
-                <FormLabel>Item Name</FormLabel>
-                <Input name="item_name" value={formData.item_name} onChange={handleChange} placeholder="Item Name" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Unit</FormLabel>
-                <Input name="unit" value={formData.unit} onChange={handleChange} placeholder="Unit" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Unit Detail</FormLabel>
-                <Input name="unit_detail" value={formData.unit_detail} onChange={handleChange} placeholder="Unit Detail" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Item No</FormLabel>
-                <Input name="item_no" value={formData.item_no} onChange={handleChange} placeholder="Item Number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Sale Rate</FormLabel>
-                <Input name="sale_rate" value={formData.sale_rate} onChange={handleChange} placeholder="Sale Rate" type="number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>HSN</FormLabel>
-                <Input name="hsn" value={formData.hsn} onChange={handleChange} placeholder="HSN" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>GST Rate</FormLabel>
-                <Input name="gst_rate" value={formData.gst_rate} onChange={handleChange} placeholder="GST Rate" type="number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Cess</FormLabel>
-                <Input name="cess" value={formData.cess} onChange={handleChange} placeholder="Cess" type="number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>GST Category</FormLabel>
-                <Input name="gst_category" value={formData.gst_category} onChange={handleChange} placeholder="GST Category" />
-              </FormControl>
-              <FormControl>
-                <Checkbox name="nil_rated" isChecked={formData.nil_rated} onChange={handleChange}>
-                  Nil Rated?
-                </Checkbox>
-              </FormControl>
-              <FormControl>
-                <Checkbox name="non_gst_item" isChecked={formData.non_gst_item} onChange={handleChange}>
-                  Non GST Item?
-                </Checkbox>
-              </FormControl>
-              <FormControl>
-                <Checkbox name="for_web" isChecked={formData.for_web} onChange={handleChange}>
-                  For Web?
-                </Checkbox>
-              </FormControl>
-              <FormControl>
-                <FormLabel>Manufacturer</FormLabel>
-                <Input name="manufacturer" value={formData.manufacturer} onChange={handleChange} placeholder="Manufacturer" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Location</FormLabel>
-                <Input name="location" value={formData.location} onChange={handleChange} placeholder="Location" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Schedule</FormLabel>
-                <Input name="schedule" value={formData.schedule} onChange={handleChange} placeholder="Schedule" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Main Image 1</FormLabel>
-                <Input name="main_image1" value={formData.main_image1} onChange={handleChange} placeholder="Main Image 1 URL" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Main Image 2</FormLabel>
-                <Input name="main_image2" value={formData.main_image2} onChange={handleChange} placeholder="Main Image 2 URL" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Detail</FormLabel>
-                <Textarea name="detail" value={formData.detail} onChange={handleChange} placeholder="Detail" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>EAN/Bar Code</FormLabel>
-                <Input name="ean_bar_code" value={formData.ean_bar_code} onChange={handleChange} placeholder="EAN/Bar Code" />
-              </FormControl>
-              <FormControl>
-                <Checkbox name="no_med_rem" isChecked={formData.no_med_rem} onChange={handleChange}>
-                  No Med Rem?
-                </Checkbox>
-              </FormControl>
-              <FormControl>
-                <FormLabel>Linked Item (Store)</FormLabel>
-                <Input name="linked_item_store" value={formData.linked_item_store} onChange={handleChange} placeholder="Linked Item" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Quantity</FormLabel>
-                <Input name="qty" value={formData.qty} onChange={handleChange} placeholder="Quantity" type="number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Medicine Type</FormLabel>
-                <Input
-                  name="medicine_type"
-                  value={formData.medicine_type}
-                  onChange={handleChange}
-                  placeholder="e.g. Narcotics, Psychotropics"
-                />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Manufacture Date</FormLabel>
-                <Input name="manufacture_date" value={formData.manufacture_date} onChange={handleChange} placeholder="YYYY-MM-DD" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Expiry Date</FormLabel>
-                <Input name="expiry_date" value={formData.expiry_date} onChange={handleChange} placeholder="YYYY-MM-DD" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Batch Number</FormLabel>
-                <Input name="batch_number" value={formData.batch_number} onChange={handleChange} placeholder="Batch Number" />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Storage Conditions</FormLabel>
-                <Input name="storage_conditions" value={formData.storage_conditions} onChange={handleChange} placeholder="Storage Conditions" />
-              </FormControl>
-              <Button colorScheme="blue" type="submit" width="full">
+            <VStack spacing={6} align="stretch">
+              <Box>
+                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                  Basic Information &amp; Stock
+                </Text>
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                  <FormControl>
+                    <FormLabel>Item Name</FormLabel>
+                    <Input name="item_name" value={formData.item_name} onChange={handleChange} placeholder="Item Name" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Manufacturer</FormLabel>
+                    <Input name="manufacturer" value={formData.manufacturer} onChange={handleChange} placeholder="Manufacturer" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Medicine Type</FormLabel>
+                    <Input
+                      name="medicine_type"
+                      value={formData.medicine_type}
+                      onChange={handleChange}
+                      placeholder="e.g. Narcotics, Psychotropics"
+                    />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Quantity</FormLabel>
+                    <Input name="qty" value={formData.qty} onChange={handleChange} placeholder="Quantity" type="number" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Batch Number</FormLabel>
+                    <Input name="batch_number" value={formData.batch_number} onChange={handleChange} placeholder="Batch Number" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Location</FormLabel>
+                    <Input name="location" value={formData.location} onChange={handleChange} placeholder="Rack / Shelf" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Manufacture Date</FormLabel>
+                    <Input name="manufacture_date" value={formData.manufacture_date} onChange={handleChange} placeholder="YYYY-MM-DD" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Expiry Date</FormLabel>
+                    <Input name="expiry_date" value={formData.expiry_date} onChange={handleChange} placeholder="MM/YY or YYYY-MM-DD" />
+                    <FormHelperText>Format: MM/YY or YYYY-MM-DD</FormHelperText>
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Schedule</FormLabel>
+                    <Input name="schedule" value={formData.schedule} onChange={handleChange} placeholder="Schedule" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Storage Conditions</FormLabel>
+                    <Input name="storage_conditions" value={formData.storage_conditions} onChange={handleChange} placeholder="Storage Conditions" />
+                  </FormControl>
+                </SimpleGrid>
+              </Box>
+
+              <Divider />
+
+              <Box>
+                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                  Pricing, Units &amp; GST
+                </Text>
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                  <FormControl>
+                    <FormLabel>Sale Rate</FormLabel>
+                    <Input name="sale_rate" value={formData.sale_rate} onChange={handleChange} placeholder="Sale Rate" type="number" step="0.01" />
+                    <FormHelperText>Price per unit/pack in ₹</FormHelperText>
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Unit</FormLabel>
+                    <Input name="unit" value={formData.unit} onChange={handleChange} placeholder="e.g. Strip, Bottle, Tablet" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Unit Detail</FormLabel>
+                    <Input name="unit_detail" value={formData.unit_detail} onChange={handleChange} placeholder="e.g. 10 Tablets / Strip" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>HSN</FormLabel>
+                    <Input name="hsn" value={formData.hsn} onChange={handleChange} placeholder="HSN" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>GST Rate</FormLabel>
+                    <Input name="gst_rate" value={formData.gst_rate} onChange={handleChange} placeholder="GST Rate (%)" type="number" step="0.01" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Cess</FormLabel>
+                    <Input name="cess" value={formData.cess} onChange={handleChange} placeholder="Cess" type="number" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>GST Category</FormLabel>
+                    <Input name="gst_category" value={formData.gst_category} onChange={handleChange} placeholder="GST Category" />
+                  </FormControl>
+                  <Flex align="center" gap={6} pt={{ md: 6 }}>
+                    <Checkbox name="nil_rated" isChecked={formData.nil_rated} onChange={handleChange}>
+                      Nil Rated?
+                    </Checkbox>
+                    <Checkbox name="non_gst_item" isChecked={formData.non_gst_item} onChange={handleChange}>
+                      Non GST Item?
+                    </Checkbox>
+                  </Flex>
+                </SimpleGrid>
+              </Box>
+
+              <Divider />
+
+              <Box>
+                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
+                  Additional Catalog Details
+                </Text>
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                  <FormControl>
+                    <FormLabel>Item No</FormLabel>
+                    <Input name="item_no" value={formData.item_no} onChange={handleChange} placeholder="Item Number" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>EAN/Bar Code</FormLabel>
+                    <Input name="ean_bar_code" value={formData.ean_bar_code} onChange={handleChange} placeholder="EAN/Bar Code" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Linked Item (Store)</FormLabel>
+                    <Input name="linked_item_store" value={formData.linked_item_store} onChange={handleChange} placeholder="Linked Item" />
+                  </FormControl>
+                  <Flex align="center" gap={6} pt={{ md: 6 }}>
+                    <Checkbox name="for_web" isChecked={formData.for_web} onChange={handleChange}>
+                      For Web?
+                    </Checkbox>
+                    <Checkbox name="no_med_rem" isChecked={formData.no_med_rem} onChange={handleChange}>
+                      No Med Rem?
+                    </Checkbox>
+                  </Flex>
+                  <FormControl>
+                    <FormLabel>Main Image 1</FormLabel>
+                    <Input name="main_image1" value={formData.main_image1} onChange={handleChange} placeholder="Main Image 1 URL" />
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Main Image 2</FormLabel>
+                    <Input name="main_image2" value={formData.main_image2} onChange={handleChange} placeholder="Main Image 2 URL" />
+                  </FormControl>
+                </SimpleGrid>
+                <FormControl mt={4}>
+                  <FormLabel>Detail</FormLabel>
+                  <Textarea name="detail" value={formData.detail} onChange={handleChange} placeholder="Detail" />
+                </FormControl>
+              </Box>
+
+              <Button colorScheme="blue" type="submit" width="full" size="lg">
                 Add Medicine
               </Button>
             </VStack>

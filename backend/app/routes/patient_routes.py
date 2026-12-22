@@ -16,7 +16,7 @@ patient_bp = Blueprint('patient', __name__)
 
 
 # Protected route to add a patient (only accessible by receptionists)
-@patient_bp.route('/register_patient', methods=['POST'])
+@patient_bp.route('/api/register_patient', methods=['POST'])
 @jwt_required()
 def register_patient():
     claims = get_jwt()
@@ -102,7 +102,7 @@ def register_patient():
     return jsonify({"message": "Patient registered successfully", "institute_id": result_id}), 201
 
 # Protected route to fetch patient details
-@patient_bp.route('/get_patient/<institute_id>', methods=['GET'])
+@patient_bp.route('/api/get_patient/<institute_id>', methods=['GET'])
 @jwt_required()
 def get_patient(institute_id):
     patient = database.get_patient_by_id(institute_id)
@@ -121,7 +121,7 @@ def get_patient(institute_id):
     return jsonify({"error": "Patient not found"}), 404
 
 # Get list of all patients (Admin only)
-@patient_bp.route('/patients', methods=['GET'])
+@patient_bp.route('/api/patients', methods=['GET'])
 @jwt_required()
 def get_patients():
     claims = get_jwt()
@@ -143,7 +143,7 @@ def get_patients():
     return jsonify(patients_list), 200
 
 
-@patient_bp.route('/doctor/all_patients', methods=['GET'])
+@patient_bp.route('/api/doctor/all_patients', methods=['GET'])
 @jwt_required()
 def get_all_patients_for_doctor():
     claims = get_jwt()
@@ -171,7 +171,7 @@ def get_all_patients_for_doctor():
     return jsonify(all_patients), 200
 
 
-@patient_bp.route('/doctor/search_past_patients', methods=['GET'])
+@patient_bp.route('/api/doctor/search_past_patients', methods=['GET'])
 @jwt_required()
 def search_past_patients():
     claims = get_jwt()
@@ -200,7 +200,7 @@ def search_past_patients():
     return jsonify(results), 200
 
 # Endpoint to get patients assigned to the doctor
-@patient_bp.route('/doctor/patients', methods=['GET'])
+@patient_bp.route('/api/doctor/patients', methods=['GET'])
 @jwt_required()
 def get_doctor_patients():
     claims = get_jwt()
@@ -212,7 +212,7 @@ def get_doctor_patients():
     return jsonify(patients_list), 200
 
 # [NEW] Endpoint for doctor to overwrite all drafted consultation details at once
-@patient_bp.route('/doctor/save_consultation_details/<visit_id>', methods=['PUT'])
+@patient_bp.route('/api/doctor/save_consultation_details/<visit_id>', methods=['PUT'])
 @jwt_required()
 def save_consultation_details_route(visit_id):
     claims = get_jwt()
@@ -230,7 +230,7 @@ def save_consultation_details_route(visit_id):
 
 
 # Endpoint for doctor to confirm consultation details and update statuses
-@patient_bp.route('/doctor/save_consultation/<visit_id>', methods=['POST'])
+@patient_bp.route('/api/doctor/save_consultation/<visit_id>', methods=['POST'])
 @jwt_required()
 def save_consultation_route(visit_id):
     claims = get_jwt()
@@ -247,7 +247,7 @@ def save_consultation_route(visit_id):
         return jsonify({"message": "Consultation details saved"}), 200
     return jsonify({"error": "Failed to save consultation"}), 400
 
-@patient_bp.route('/doctor/complete_consultation/<visit_id>', methods=['POST'])
+@patient_bp.route('/api/doctor/complete_consultation/<visit_id>', methods=['POST'])
 @jwt_required()
 def complete_consultation_route(visit_id):
     claims = get_jwt()
@@ -340,7 +340,7 @@ def admin_archive_patient(institute_id):
 
 # ---- ADMIN BULK REGISTRATION ENDPOINTS ----
 
-@patient_bp.route('/admin/bulk_register/template', methods=['GET'])
+@patient_bp.route('/api/admin/bulk_register/template', methods=['GET'])
 @jwt_required()
 def download_bulk_template():
     """Serve the CSV template file for bulk student registration."""
@@ -355,7 +355,7 @@ def download_bulk_template():
     )
 
 
-@patient_bp.route('/admin/bulk_register', methods=['POST'])
+@patient_bp.route('/api/admin/bulk_register', methods=['POST'])
 @jwt_required()
 def bulk_register_patients_route():
     """
@@ -404,7 +404,7 @@ def bulk_register_patients_route():
 
     return jsonify(results), 200
 
-@patient_bp.route('/admin/bulk_register_staff/template', methods=['GET'])
+@patient_bp.route('/api/admin/bulk_register_staff/template', methods=['GET'])
 @jwt_required()
 def download_bulk_staff_template():
     """Serve the CSV/Excel template file for bulk staff and dependant registration."""
@@ -418,7 +418,7 @@ def download_bulk_staff_template():
         download_name="staff_bulk_registration_template.xlsx"
     )
 
-@patient_bp.route('/admin/bulk_register_staff', methods=['POST'])
+@patient_bp.route('/api/admin/bulk_register_staff', methods=['POST'])
 @jwt_required()
 def bulk_register_staff_route():
     """
@@ -481,7 +481,7 @@ def _is_valid_report_key(key):
     return not any(ord(ch) < 32 for ch in key)
 
 
-@patient_bp.route('/s3/upload-url', methods=['POST'])
+@patient_bp.route('/api/s3/upload-url', methods=['POST'])
 @jwt_required()
 def generate_upload_url():
     if get_jwt().get("role") not in S3_UPLOAD_ROLES:
@@ -507,7 +507,7 @@ def generate_upload_url():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@patient_bp.route('/s3/proxy-upload', methods=['PUT'])
+@patient_bp.route('/api/s3/proxy-upload', methods=['PUT'])
 @jwt_required()
 def proxy_upload():
     if get_jwt().get("role") not in S3_UPLOAD_ROLES:
@@ -529,7 +529,7 @@ def proxy_upload():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@patient_bp.route('/s3/save-metadata', methods=['POST'])
+@patient_bp.route('/api/s3/save-metadata', methods=['POST'])
 @jwt_required()
 def save_s3_metadata():
     if get_jwt().get("role") not in S3_UPLOAD_ROLES:
@@ -566,7 +566,7 @@ def save_s3_metadata():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@patient_bp.route('/s3/view-url', methods=['POST'])
+@patient_bp.route('/api/s3/view-url', methods=['POST'])
 @jwt_required(optional=True)
 def generate_view_url():
     data = request.json or {}
@@ -583,7 +583,7 @@ def generate_view_url():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@patient_bp.route('/s3/proxy-download', methods=['GET'])
+@patient_bp.route('/api/s3/proxy-download', methods=['GET'])
 @jwt_required(optional=True)
 def proxy_download():
     key = request.args.get('key')

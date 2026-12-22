@@ -165,7 +165,7 @@ export default function LabReportStatus() {
     setFormError('');
     setLoading(true);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/search`, {
+      const res = await axios.get(`${BASE_URL}/admin/lab-reports/search`, {
         headers: authHeaders(),
         params: { ...toParams(f), page, limit: PAGE_SIZE },
       });
@@ -184,7 +184,7 @@ export default function LabReportStatus() {
     runSearch(filters, 1);
     (async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/doctors`, { headers: authHeaders() });
+        const res = await axios.get(`${BASE_URL}/admin/lab-reports/doctors`, { headers: authHeaders() });
         setDoctors(Array.isArray(res.data) ? res.data : []);
       } catch {
         setDoctors([]);
@@ -215,7 +215,7 @@ export default function LabReportStatus() {
     setExporting(true);
     setExportNote(null);
     try {
-      const res = await axios.get(`${BASE_URL}/api/admin/lab-reports/export`, {
+      const res = await axios.get(`${BASE_URL}/admin/lab-reports/export`, {
         headers: authHeaders(),
         params: toParams(applied.current),
         responseType: 'blob',

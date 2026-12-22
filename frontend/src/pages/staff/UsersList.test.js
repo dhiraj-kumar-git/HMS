@@ -181,4 +181,19 @@ describe('UsersList Component', () => {
       expect(screen.getByText('user1')).toBeInTheDocument();
     });
   });
+
+  it('prevents logged-in admin from deleting their own account', async () => {
+    Storage.prototype.getItem = jest.fn((key) => (key === 'username' ? 'admin1' : 'fake-token'));
+    axios.get.mockResolvedValueOnce({ data: mockUsers });
+
+    renderComponent();
+
+    await screen.findByText('admin1');
+    expect(screen.getByText('You')).toBeInTheDocument();
+
+    const selfDeleteBtn = screen.getByRole('button', { name: 'Cannot delete own account' });
+    expect(selfDeleteBtn).toBeDisabled();
+    fireEvent.click(selfDeleteBtn);
+    expect(axios.delete).not.toHaveBeenCalled();
+  });
 });

@@ -14,11 +14,53 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
+  Badge,
+  Text,
 } from '@chakra-ui/react';
 import { FiSearch } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import AppHeader from '../../components/AppHeader';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function parseExpiryInfo(raw) {
+  if (!raw) return { label: '—', date: null };
+  const s = String(raw).trim();
+  const slashMatch = s.match(/^(\d{1,2})\/(\d{2,4})$/);
+  if (slashMatch) {
+    const month = parseInt(slashMatch[1], 10);
+    let year = parseInt(slashMatch[2], 10);
+    if (year < 100) year += 2000;
+    if (month >= 1 && month <= 12) {
+      return {
+        label: `${MONTHS[month - 1]} ${year}`,
+        date: new Date(year, month, 0, 23, 59, 59),
+      };
+    }
+  }
+  const isoMatch = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10);
+    const day = isoMatch[3] ? parseInt(isoMatch[3], 10) : null;
+    if (month >= 1 && month <= 12) {
+      const date = day ? new Date(year, month - 1, day, 23, 59, 59) : new Date(year, month, 0, 23, 59, 59);
+      const label = day ? `${String(day).padStart(2, '0')} ${MONTHS[month - 1]} ${year}` : `${MONTHS[month - 1]} ${year}`;
+      return { label, date };
+    }
+  }
+  return { label: s, date: null };
+}
+
+function getExpiryStatus(date) {
+  if (!date || isNaN(date.getTime())) return null;
+  const now = new Date();
+  if (date < now) return { text: 'Expired', color: 'red' };
+  const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+  if (date.getTime() - now.getTime() <= ninetyDaysMs) return { text: 'Expiring Soon', color: 'orange' };
+  return null;
+}
 
 function InventoryList() {
   const [inventory, setInventory] = useState([]);
@@ -130,22 +172,53 @@ function InventoryList() {
                   <Th>Medicine ID</Th>
                   <Th>Item Name</Th>
                   <Th>Manufacturer</Th>
-                  <Th>Sale Rate</Th>
+                  <Th>Sale Rate (₹)</Th>
                   <Th>Quantity</Th>
                   <Th>Expiry Date</Th>
                 </Tr>
               </Thead>
               <Tbody>
-                {filteredInventory.map((item, index) => (
-                  <Tr key={index} _hover={{ bg: "gray.50", cursor: "pointer" }}>
+                {filteredInventory.map((item, index) => {
+                  const qtyNum = Number(item.qty ?? 0);
+                  const expiry = parseExpiryInfo(item.expiry_date);
+                  const expiryBadge = getExpiryStatus(expiry.date);
+                  const unitNote = item.unit_detail || item.unit || 'per unit';
+
+                  return (
+                  <Tr key={item.medicine_id || index} _hover={{ bg: "gray.50" }}>
                     <Td>{item.medicine_id}</Td>
-                    <Td>{item.item_name}</Td>
+                    <Td fontWeight="medium">{item.item_name}</Td>
                     <Td>{item.manufacturer}</Td>
-                    <Td>{item.sale_rate}</Td>
-                    <Td>{item.qty}</Td>
-                    <Td>{item.expiry_date}</Td>
+                    <Td>
+                      <Text fontWeight="semibold">
+                        {item.sale_rate !== undefined && item.sale_rate !== null && item.sale_rate !== ''
+                          ? `₹${Number(item.sale_rate).toFixed(2)}`
+                          : '—'}
+                      </Text>
+                      <Text fontSize="xs" color="gray.500">{unitNote}</Text>
+                    </Td>
+                    <Td>
+                      <Flex align="center" gap={2} wrap="wrap">
+                        <Text>{item.qty}</Text>
+                        {qtyNum <= 0 && (
+                          <Badge colorScheme="red" fontSize="10px">Out of Stock</Badge>
+                        )}
+                        {qtyNum > 0 && qtyNum <= 10 && (
+                          <Badge colorScheme="orange" fontSize="10px">Low Stock</Badge>
+                        )}
+                      </Flex>
+                    </Td>
+                    <Td>
+                      <Flex align="center" gap={2} wrap="wrap">
+                        <Text>{expiry.label}</Text>
+                        {expiryBadge && (
+                          <Badge colorScheme={expiryBadge.color} fontSize="10px">{expiryBadge.text}</Badge>
+                        )}
+                      </Flex>
+                    </Td>
                   </Tr>
-                ))}
+                  );
+                })}
                 {filteredInventory.length === 0 && (
                   <Tr>
                     <Td colSpan={6} textAlign="center">

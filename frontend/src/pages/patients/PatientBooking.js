@@ -95,7 +95,7 @@ const PatientBooking = () => {
       return;
     }
     try {
-      const res = await axios.get(`${BASE_URL}/api/public/doctor-availability/${docUsername}?date=${dateStr}`);
+      const res = await axios.get(`${BASE_URL}/public/doctor-availability/${docUsername}?date=${dateStr}`);
       setFullSlots(res.data.full_slots || []);
     } catch (error) {
       console.error('Error fetching full slots', error);
@@ -146,7 +146,7 @@ const PatientBooking = () => {
 
   const fetchFamily = useCallback(async (psrn_id) => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/family/${psrn_id}`);
+      const response = await axios.get(`${BASE_URL}/family/${psrn_id}`);
       setFamilyMembers(response.data);
     } catch (err) {
       setFamilyMembers([]);
@@ -170,7 +170,7 @@ const PatientBooking = () => {
     try {
       const token = localStorage.getItem('token');
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const response = await axios.post(`${BASE_URL}/api/public/verify`, { institute_id: id }, { headers });
+      const response = await axios.post(`${BASE_URL}/public/verify`, { institute_id: id }, { headers });
       const userRole = localStorage.getItem('role');
       const isReceptionist = location.state?.skipOtp || userRole === 'receptionist';
       if (response.data.requires_otp && !isReceptionist) {
@@ -220,7 +220,7 @@ const PatientBooking = () => {
 
   const fetchDoctors = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/public/doctors`);
+      const response = await axios.get(`${BASE_URL}/public/doctors`);
       const visibleDoctors = Array.isArray(response.data)
         ? response.data.filter((d) => !/^demo_/i.test(d?.username || ''))
         : [];
@@ -232,7 +232,7 @@ const PatientBooking = () => {
 
   const fetchLeaves = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/api/public/leaves`);
+      const response = await axios.get(`${BASE_URL}/public/leaves`);
       setLeaves(response.data || []);
     } catch (e) {
       console.error("Failed to fetch leaves", e);
@@ -248,7 +248,7 @@ const PatientBooking = () => {
     try {
       const token = localStorage.getItem('token');
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const response = await axios.post(`${BASE_URL}/api/public/verify-otp`, {
+      const response = await axios.post(`${BASE_URL}/public/verify-otp`, {
         institute_id: instituteId,
         otp: otpInput
       }, { headers });
@@ -426,7 +426,7 @@ const PatientBooking = () => {
     // Check for active appointments first
     setBookingLoading(true);
     try {
-      const activeRes = await axios.get(`${BASE_URL}/api/public/check-active-appointments/${verifiedPatient.institute_id}`);
+      const activeRes = await axios.get(`${BASE_URL}/public/check-active-appointments/${verifiedPatient.institute_id}`);
       const appointments = activeRes.data.activeAppointments || activeRes.data.active_appointments || [];
 
       if (appointments.length >= 3) {
@@ -475,7 +475,7 @@ const PatientBooking = () => {
       const userRole = localStorage.getItem('role');
       const isReceptionist = location.state?.skipOtp || userRole === 'receptionist';
 
-      await axios.post(`${BASE_URL}/api/public/book-appointment`, {
+      await axios.post(`${BASE_URL}/public/book-appointment`, {
         institute_id: verifiedPatient.institute_id,
         doctor_username: bookingData.doctor_username,
         time: fullTime,
