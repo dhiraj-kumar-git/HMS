@@ -99,18 +99,18 @@ const PatientPortal = () => {
   const navigate = useNavigate();
   
   // Theme Color Configurations (Called at the top level of the component)
-  const bg = useColorModeValue('gray.50', 'gray.900');
+  const bg = useColorModeValue('bg.canvas', 'gray.900');
   const cardBg = useColorModeValue('white', 'gray.800');
   const textColor = useColorModeValue('gray.700', 'gray.200');
   const subTextColor = useColorModeValue('gray.600', 'gray.400');
-  const headingColor = useColorModeValue('teal.700', 'teal.300');
+  const headingColor = useColorModeValue('brand.800', 'brand.200');
   const borderColor = useColorModeValue('gray.200', 'gray.700');
   
-  const timingsBg = useColorModeValue('teal.50', 'rgba(49, 151, 149, 0.1)');
+  const timingsBg = useColorModeValue('brand.50', 'rgba(29, 91, 191, 0.12)');
   const emergencyBg = useColorModeValue('red.50', 'rgba(229, 62, 62, 0.1)');
-  const infoBg = useColorModeValue('gray.50', 'gray.700');
+  const infoBg = useColorModeValue('bg.subtle', 'gray.700');
   const noteBg = useColorModeValue('orange.50', 'rgba(221, 107, 32, 0.1)');
-  const accordionExpandedBg = useColorModeValue('teal.50', 'teal.800');
+  const accordionExpandedBg = useColorModeValue('brand.50', 'brand.800');
   const loginHoverBg = useColorModeValue('gray.100', 'gray.700');
   const noteTextColor = useColorModeValue('orange.800', 'orange.300');
 
@@ -268,7 +268,7 @@ const PatientPortal = () => {
           <Heading
             as="h1"
             size="lg"
-            bgGradient="linear(to-r, teal.600, blue.500)"
+            bgGradient="linear(to-r, brand.800, brand.600)"
             bgClip="text"
             fontWeight="extrabold"
             textAlign={{ base: 'center', sm: 'left' }}
@@ -282,13 +282,13 @@ const PatientPortal = () => {
           
           {/* Left Column: Hospital Information Board */}
           <GridItem>
-            <Card bg={cardBg} borderRadius="xl" shadow="md" border="1px solid" borderColor={borderColor}>
+            <Card bg={cardBg} borderRadius="xl" shadow="sm" border="1px solid" borderColor={borderColor} borderTop="3px solid" borderTopColor="bitsGold.500">
               <CardBody p={{ base: 3, md: 4 }}>
-                <Heading as="h2" size="sm" color={headingColor} mb={4} borderBottom="2px solid" pb={2} borderColor="teal.600">
+                <Heading as="h2" size="sm" color={headingColor} mb={4} borderBottom="2px solid" pb={2} borderColor="brand.600">
                   Medical Center Information Board
                 </Heading>
 
-                <Tabs isLazy variant="soft-rounded" colorScheme="teal" size="sm">
+                <Tabs isLazy variant="soft-rounded" colorScheme="brand" size="sm">
                   <TabList overflowX="auto" pb={1.5} gap={1}>
                     <Tab fontSize="xs" fontWeight="bold" px={3} py={1.5}>Timings & Emergency</Tab>
                     <Tab fontSize="xs" fontWeight="bold" px={3} py={1.5}>Doctor Roster</Tab>
@@ -302,13 +302,13 @@ const PatientPortal = () => {
                     <TabPanel p={0}>
                       <Stack spacing={4}>
                         {/* Timings */}
-                        <Box p={3} borderRadius="lg" bg={timingsBg} borderLeft="4px solid" borderColor="teal.600">
+                        <Box p={3} borderRadius="lg" bg={timingsBg} borderLeft="4px solid" borderColor="brand.600">
                           <HStack spacing={3}>
-                            <Icon as={FiClock} w={5} h={5} color="teal.600" />
+                            <Icon as={FiClock} w={5} h={5} color="brand.600" />
                             <Box>
-                              <Text fontWeight="bold" fontSize="sm" color="teal.800">Timings (OPD & Medical Store)</Text>
-                              <Heading size="xs" color="teal.700" mt={0.5}>24/7 Availability</Heading>
-                              <Text fontSize="10px" color="teal.600" mt={0.5} fontWeight="medium">
+                              <Text fontWeight="bold" fontSize="sm" color="brand.800">Timings (OPD & Medical Store)</Text>
+                              <Heading size="xs" color="brand.700" mt={0.5}>24/7 Availability</Heading>
+                              <Text fontSize="10px" color="brand.600" mt={0.5} fontWeight="medium">
                                 * Note: OPD & Medical Store remains closed on national holidays.
                               </Text>
                             </Box>
@@ -348,28 +348,28 @@ const PatientPortal = () => {
                           <Heading as="h4" size="xs" mb={2} color={headingColor}>Contact Extensions</Heading>
                           <SimpleGrid columns={{ base: 2, sm: 2 }} gap={2}>
                             <HStack p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Icon as={FiPhone} color="teal.600" w={3.5} h={3.5} />
+                              <Icon as={FiPhone} color="brand.600" w={3.5} h={3.5} />
                               <Box>
                                 <Text fontSize="9px" fontWeight="bold" color="gray.500">CHIEF MEDICAL OFFICER</Text>
                                 <Text fontSize="xs" fontWeight="semibold" color={textColor}>+91 1596 255 529</Text>
                               </Box>
                             </HStack>
                             <HStack p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Icon as={FiPhone} color="teal.600" w={3.5} h={3.5} />
+                              <Icon as={FiPhone} color="brand.600" w={3.5} h={3.5} />
                               <Box>
                                 <Text fontSize="9px" fontWeight="bold" color="gray.500">RECEPTION DESK</Text>
                                 <Text fontSize="xs" fontWeight="semibold" color={textColor}>+91 1596 255 525</Text>
                               </Box>
                             </HStack>
                             <HStack p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Icon as={FiPhone} color="teal.600" w={3.5} h={3.5} />
+                              <Icon as={FiPhone} color="brand.600" w={3.5} h={3.5} />
                               <Box>
                                 <Text fontSize="9px" fontWeight="bold" color="gray.500">LABORATORY</Text>
                                 <Text fontSize="xs" fontWeight="semibold" color={textColor}>+91 1596 255 527</Text>
                               </Box>
                             </HStack>
                             <HStack p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Icon as={FiPhone} color="teal.600" w={3.5} h={3.5} />
+                              <Icon as={FiPhone} color="brand.600" w={3.5} h={3.5} />
                               <Box>
                                 <Text fontSize="9px" fontWeight="bold" color="gray.500">MEDICAL STORE</Text>
                                 <Text fontSize="xs" fontWeight="semibold" color={textColor}>+91 1596 255 526</Text>
@@ -383,15 +383,15 @@ const PatientPortal = () => {
                         {/* Web Contacts */}
                         <HStack justify="space-between" flexWrap="wrap" gap={2}>
                           <HStack spacing={1}>
-                            <Icon as={FiMail} color="teal.600" w={3.5} h={3.5} />
+                            <Icon as={FiMail} color="brand.600" w={3.5} h={3.5} />
                             <Text fontSize="xs" color={subTextColor}>
-                              Email: <Link href="mailto:pic.medc@pilani.bits-pilani.ac.in" color="teal.600" fontWeight="bold">pic.medc@pilani.bits-pilani.ac.in</Link>
+                              Email: <Link href="mailto:pic.medc@pilani.bits-pilani.ac.in" color="brand.600" fontWeight="bold">pic.medc@pilani.bits-pilani.ac.in</Link>
                             </Text>
                           </HStack>
                           <HStack spacing={1}>
-                            <Icon as={FiGlobe} color="teal.600" w={3.5} h={3.5} />
+                            <Icon as={FiGlobe} color="brand.600" w={3.5} h={3.5} />
                             <Text fontSize="xs" color={subTextColor}>
-                              Web: <Link href="https://www.bits-pilani.ac.in/pilani/medical-center" target="_blank" color="teal.600" fontWeight="bold">bits-pilani.ac.in</Link>
+                              Web: <Link href="https://www.bits-pilani.ac.in/pilani/medical-center" target="_blank" color="brand.600" fontWeight="bold">bits-pilani.ac.in</Link>
                             </Text>
                           </HStack>
                         </HStack>
@@ -408,8 +408,8 @@ const PatientPortal = () => {
                             {fullTimeDoctors.map((doc, idx) => (
                               <Box key={idx} p={2} borderRadius="lg" border="1px solid" borderColor={borderColor} bg={infoBg}>
                                 <Text fontWeight="bold" fontSize="xs" color={textColor}>{doc.name}</Text>
-                                <Text fontSize="10px" color="teal.600" fontWeight="semibold" mt={0.5}>{doc.degrees}</Text>
-                                <Badge colorScheme="teal" variant="subtle" mt={1} borderRadius="md" px={1.5} py={0.2} fontSize="9px">
+                                <Text fontSize="10px" color="brand.600" fontWeight="semibold" mt={0.5}>{doc.degrees}</Text>
+                                <Badge colorScheme="brand" variant="subtle" mt={1} borderRadius="md" px={1.5} py={0.2} fontSize="9px">
                                   {doc.role}
                                 </Badge>
                               </Box>
@@ -453,11 +453,11 @@ const PatientPortal = () => {
                               return (
                                 <AccordionItem key={idx} border="1px solid" borderColor={borderColor} borderRadius="md" mb={1.5} overflow="hidden">
                                   <h2>
-                                    <AccordionButton py={1.5} _expanded={{ bg: accordionExpandedBg, color: 'teal.800' }}>
+                                    <AccordionButton py={1.5} _expanded={{ bg: accordionExpandedBg, color: 'brand.800' }}>
                                       <Box flex="1" textAlign="left" fontWeight="bold" fontSize="xs">
                                         {day}
                                       </Box>
-                                      <Badge colorScheme={dayDutyList.length > 0 ? 'teal' : 'gray'} mr={3} fontSize="9px">
+                                      <Badge colorScheme={dayDutyList.length > 0 ? 'brand' : 'gray'} mr={3} fontSize="9px">
                                         {dayDutyList.length} Doctors
                                       </Badge>
                                       <AccordionIcon w={4} h={4} />
@@ -505,7 +505,7 @@ const PatientPortal = () => {
                           <Text fontSize="10px" color="gray.500" mb={2.5} fontWeight="medium">
                             Diagnostics sample collection operates under certified technician supervisions.
                           </Text>
-                          <Box p={2} mb={3} borderRadius="md" bg="teal.50" color="teal.800" fontSize="10px" fontWeight="bold" borderLeft="4px solid" borderColor="teal.600">
+                          <Box p={2} mb={3} borderRadius="md" bg="brand.50" color="brand.800" fontSize="10px" fontWeight="bold" borderLeft="4px solid" borderColor="brand.600">
                             Sample Collection Hours: 8:00 AM - 12:00 PM
                           </Box>
 
@@ -513,7 +513,7 @@ const PatientPortal = () => {
                             <List spacing={1.5}>
                               {labServicesLeft.map((item, idx) => (
                                 <ListItem key={idx} fontSize="11px" color={textColor}>
-                                  <ListIcon as={FiCheckCircle} color="teal.600" w={3.5} h={3.5} />
+                                  <ListIcon as={FiCheckCircle} color="brand.600" w={3.5} h={3.5} />
                                   {item}
                                 </ListItem>
                               ))}
@@ -521,7 +521,7 @@ const PatientPortal = () => {
                             <List spacing={1.5}>
                               {labServicesRight.map((item, idx) => (
                                 <ListItem key={idx} fontSize="11px" color={textColor}>
-                                  <ListIcon as={FiCheckCircle} color="teal.600" w={3.5} h={3.5} />
+                                  <ListIcon as={FiCheckCircle} color="brand.600" w={3.5} h={3.5} />
                                   {item}
                                 </ListItem>
                               ))}
@@ -538,31 +538,31 @@ const PatientPortal = () => {
                           </Heading>
                           <SimpleGrid columns={{ base: 2, sm: 2 }} gap={2}>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">AMBULANCE SERVICES</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">AMBULANCE SERVICES</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>24/7 BLS & ALS Emergency Ambulance Dispatch</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">RADIOLOGY</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">RADIOLOGY</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Digital Chest/Orthopedic X-Ray Examinations</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">TREADMILL DIAGNOSTIC</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">TREADMILL DIAGNOSTIC</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Treadmed diagnostic monitoring (TMT)</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">CARDIAC MONITORING</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">CARDIAC MONITORING</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Electrocardiogram (ECG) reporting</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">PULMONARY</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">PULMONARY</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Spirometry breathing efficiency checks</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">DENTISTRY</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">DENTISTRY</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Dental clinical suites & Dental X-Ray scans</Text>
                             </Box>
                             <Box p={2} borderRadius="md" border="1px solid" borderColor={borderColor} gridColumn={{ sm: '1 / span 2' }}>
-                              <Text fontWeight="bold" fontSize="10px" color="teal.600">PHYSIOTHERAPY</Text>
+                              <Text fontWeight="bold" fontSize="10px" color="brand.600">PHYSIOTHERAPY</Text>
                               <Text fontSize="9px" color="gray.500" mt={0.5}>Daily clinic hours: 9:00 AM - 1:00 PM & 4:00 PM - 7:00 PM</Text>
                             </Box>
                           </SimpleGrid>
@@ -584,17 +584,19 @@ const PatientPortal = () => {
                 bg={cardBg}
                 p={{ base: 4, md: 5 }}
                 borderRadius="xl"
-                boxShadow="md"
+                boxShadow="sm"
                 w="100%"
                 direction="column"
                 justify="space-between"
                 transition="all 0.3s ease"
                 border="1px solid"
                 borderColor={borderColor}
+                borderTop="3px solid"
+                borderTopColor="brand.600"
                 _hover={{ transform: 'translateY(-3px)', boxShadow: 'lg' }}
               >
                 <Box>
-                  <Flex align="center" justify="center" bg="teal.600" w={12} h={12} borderRadius="xl" color="white" mb={4} mx="auto">
+                  <Flex align="center" justify="center" bg="brand.600" w={12} h={12} borderRadius="xl" color="white" mb={4} mx="auto">
                     <Icon as={FiCalendar} w={6} h={6} />
                   </Flex>
                   
@@ -610,15 +612,15 @@ const PatientPortal = () => {
                     <Heading as="h4" size="xs" color={textColor} mb={1.5}>Instructions:</Heading>
                     <List spacing={1.5}>
                       <ListItem fontSize="11px" color={subTextColor}>
-                        <ListIcon as={FiArrowRight} color="teal.600" />
+                        <ListIcon as={FiArrowRight} color="brand.600" />
                         Enter your ID and request verification.
                       </ListItem>
                       <ListItem fontSize="11px" color={subTextColor}>
-                        <ListIcon as={FiArrowRight} color="teal.600" />
+                        <ListIcon as={FiArrowRight} color="brand.600" />
                         Complete OTP verification sent to your registered email ID.
                       </ListItem>
                       <ListItem fontSize="11px" color={subTextColor}>
-                        <ListIcon as={FiArrowRight} color="teal.600" />
+                        <ListIcon as={FiArrowRight} color="brand.600" />
                         Pick a department, doctor, and slot to finish booking an appointment.
                       </ListItem>
                     </List>
@@ -633,12 +635,12 @@ const PatientPortal = () => {
 
                 <Button
                   size="md"
-                  colorScheme="teal"
+                  colorScheme="brand"
                   w="100%"
                   borderRadius="lg"
                   shadow="sm"
                   onClick={() => navigate('/portal/book-appointment')}
-                  _hover={{ bg: 'teal.600', shadow: 'md' }}
+                  _hover={{ bg: 'brand.700', shadow: 'md' }}
                 >
                   Login to Patient Portal
                 </Button>

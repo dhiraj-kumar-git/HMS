@@ -569,7 +569,7 @@ const PatientBooking = () => {
   }
 
   return (
-    <Flex minH="100vh" bg="gray.50" align="flex-start" justify="center" p={{ base: 4, md: 8 }}>
+    <Flex minH="100vh" bg="bg.canvas" align="flex-start" justify="center" p={{ base: 4, md: 8 }}>
       <style>
         {`
           @keyframes pulse-green {
@@ -580,11 +580,11 @@ const PatientBooking = () => {
           .pulsing-dot { animation: pulse-green 2s infinite; }
         `}
       </style>
-      <Box w="100%" maxW={verifiedPatient ? ((location.state?.skipOtp || localStorage.getItem('role') === 'receptionist' || !hasHistory) ? "800px" : "100%") : "500px"} bg="white" borderRadius={verifiedPatient ? "xl" : "2xl"} boxShadow="xl" p={{ base: 4, md: 6 }} transition="all 0.3s ease">
+      <Box w="100%" maxW={verifiedPatient ? ((location.state?.skipOtp || localStorage.getItem('role') === 'receptionist' || !hasHistory) ? "800px" : "100%") : "500px"} bg="white" borderRadius="2xl" border="1px solid" borderColor="gray.200" borderTop="4px solid" borderTopColor="bitsGold.500" boxShadow="lg" p={{ base: 4, md: 6 }} transition="all 0.3s ease">
         <Button
           leftIcon={<FiArrowLeft />}
           variant="ghost"
-          colorScheme="teal"
+          colorScheme="brand"
           mb={6}
           onClick={() => {
             const userRole = localStorage.getItem('role');
@@ -604,8 +604,8 @@ const PatientBooking = () => {
         </Button>
 
         <Flex align="center" mb={6}>
-          <Icon as={FiCalendar} w={8} h={8} color="teal.500" mr={3} />
-          <Heading as="h2" size="xl" color="gray.800">
+          <Icon as={FiCalendar} w={8} h={8} color="brand.600" mr={3} />
+          <Heading as="h2" size="xl" color="brand.800">
             {(location.state?.skipOtp || localStorage.getItem('role') === 'receptionist') ? 'Book Patient Appointment' : 'Patient Portal'}
           </Heading>
         </Flex>
@@ -621,12 +621,12 @@ const PatientBooking = () => {
                 placeholder="e.g. 2025H1120147P"
                 value={instituteId}
                 onChange={(e) => setInstituteId(e.target.value.toUpperCase().slice(0, 13))}
-                focusBorderColor="teal.500"
+                focusBorderColor="brand.500"
                 size="lg"
               />
             </FormControl>
             <Button
-              colorScheme="teal"
+              colorScheme="brand"
               size="lg"
               w="100%"
               borderRadius="xl"
@@ -641,12 +641,12 @@ const PatientBooking = () => {
             {bookingFlow === 'dashboard' && (() => {
               const leftColumnContent = (
                 <VStack spacing={4} align="stretch">
-                  <Flex align="center" p={3} bg="teal.50" borderRadius="lg" border="1px solid" borderColor="teal.200">
-                    <Icon as={FiCheckCircle} w={5} h={5} color="teal.500" mr={2.5} />
+                  <Flex align="center" p={3} bg="brand.50" borderRadius="lg" border="1px solid" borderColor="brand.200">
+                    <Icon as={FiCheckCircle} w={5} h={5} color="brand.600" mr={2.5} />
                     <Box>
-                      <Text fontSize="xs" color="teal.700" fontWeight="bold">Verified Patient</Text>
-                      <Text fontSize="md" color="teal.900" fontWeight="bold">{toTitleCase(verifiedPatient.name)}</Text>
-                      <Text fontSize="10px" color="teal.600">ID: {verifiedPatient.institute_id}</Text>
+                      <Text fontSize="xs" color="brand.700" fontWeight="bold">Verified Patient</Text>
+                      <Text fontSize="md" color="brand.900" fontWeight="bold">{toTitleCase(verifiedPatient.name)}</Text>
+                      <Text fontSize="10px" color="brand.600">ID: {verifiedPatient.institute_id}</Text>
                     </Box>
                   </Flex>
 
@@ -791,7 +791,7 @@ const PatientBooking = () => {
                                         <h2>
                                           <AccordionButton _expanded={{ bg: "gray.50" }} py={1.5} borderRadius="md">
                                             <Flex flex="1" justify="space-between" align="center">
-                                              <Text fontWeight="bold" fontSize="xs" color="teal.700">
+                                              <Text fontWeight="bold" fontSize="xs" color="brand.700">
                                                 OPD Card / Prescription Slip Preview
                                               </Text>
                                               <Flex align="center" gap={2}>
@@ -839,8 +839,8 @@ const PatientBooking = () => {
             })()}
 
             {bookingFlow === 'quick_confirm' && (
-              <Box bg="white" p={8} borderRadius="xl" border="1px solid" borderColor="teal.200" boxShadow="sm" maxW="600px" mx="auto">
-                <Heading size="md" color="teal.800" mb={6} textAlign="center">Immediate Booking Confirmation</Heading>
+              <Box bg="white" p={8} borderRadius="xl" border="1px solid" borderColor="brand.200" boxShadow="sm" maxW="600px" mx="auto">
+                <Heading size="md" color="brand.800" mb={6} textAlign="center">Immediate Booking Confirmation</Heading>
                 <form onSubmit={handleBooking}>
                   <VStack spacing={5} align="stretch">
                     <Box bg="gray.50" p={4} borderRadius="md" border="1px solid" borderColor="gray.200">
@@ -919,7 +919,7 @@ const PatientBooking = () => {
                       <Button
                         flex="2"
                         size="lg"
-                        colorScheme="teal"
+                        colorScheme="brand"
                         type="submit"
                         isLoading={bookingLoading}
                         isDisabled={!!(bookingData.doctor_username && bookingData.date && leaves.find(l => l.doctor_username === bookingData.doctor_username && bookingData.date >= l.start_date && bookingData.date <= l.end_date))}

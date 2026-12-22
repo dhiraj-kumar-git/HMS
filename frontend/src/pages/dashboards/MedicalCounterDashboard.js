@@ -1059,22 +1059,22 @@ function MedicalCounterDashboard() {
           size="5xl"
         >
           <ModalOverlay />
-          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden">
+          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden" borderTop="4px solid" borderTopColor="brand.600">
             {/* Modal Header with patient basic info */}
-            <Box bg="blue.800" color="white" p={4}>
+            <Box bg="brand.50" color="brand.800" p={4} borderBottom="1px solid" borderColor="gray.200">
               {selectedPatient && (
                 <Flex direction="column" align="center">
-                  <Heading size="md">
+                  <Heading size="md" color="brand.800">
                     {toTitleCase(selectedPatient.name || selectedPatient.patient_name || '')} (ID: {selectedPatient.institute_id})
                   </Heading>
-                  <Text fontSize="sm">Patient Type: {selectedPatient.patient_type} • Age: {calculateAge(selectedPatient.age)}</Text>
+                  <Text fontSize="sm" color="gray.600">Patient Type: {selectedPatient.patient_type} • Age: {calculateAge(selectedPatient.age)}</Text>
                   {(selectedPatient.consultation_completed_time || selectedPatient.booked_at) && (
-                    <Text fontSize="xs" mt={1}>Order Date: {formatDateTimeIST(selectedPatient.consultation_completed_time || selectedPatient.booked_at)}</Text>
+                    <Text fontSize="xs" color="gray.500" mt={1}>Order Date: {formatDateTimeIST(selectedPatient.consultation_completed_time || selectedPatient.booked_at)}</Text>
                   )}
                 </Flex>
               )}
             </Box>
-            <ModalCloseButton color="white" />
+            <ModalCloseButton />
             {/* Panelled Modal Body */}
             <ModalBody p={6} overflowY="auto">
               <Grid templateColumns={{ base: "1fr", lg: "0.7fr 1.3fr" }} gap={6} alignItems="start">

@@ -504,18 +504,18 @@ export default function PatientLabReports() {
       {/* DETAIL VIEW MODAL */}
       <Modal isOpen={isDetailOpen} onClose={handleCloseDetail} size="6xl" isCentered scrollBehavior="inside">
         <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
-        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl">
-          <ModalHeader bg="blue.600" color="white" py={5} px={6}>
+        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl" borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800" py={4} px={6}>
             <Flex justify="space-between" align="center">
               <Box>
                 <Text fontSize="lg" fontWeight="bold">{toTitleCase(selectedRow?.patientName)}</Text>
-                <Text fontSize="xs" fontWeight="medium" opacity={0.9} mt={0.5}>
+                <Text fontSize="xs" fontWeight="medium" color="gray.600" mt={0.5}>
                   Institute ID: {selectedRow?.instituteId} &middot; {selectedRow?.age} yrs &middot; {selectedRow?.gender}{selectedRow?.patientType ? ` \u00b7 ${toTitleCase(selectedRow.patientType)}` : ""}
                 </Text>
               </Box>
             </Flex>
           </ModalHeader>
-          <ModalCloseButton color="white" top="20px" right="20px" />
+          <ModalCloseButton top="16px" right="16px" />
 
           <ModalBody bg="gray.50" p={6}>
             {selectedRow && (

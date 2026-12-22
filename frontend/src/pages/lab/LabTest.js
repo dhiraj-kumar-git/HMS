@@ -1169,13 +1169,13 @@ export default function LabTestDashboard() {
       {/* PATIENT MODAL */}
       <Modal isOpen={isOpen} onClose={handleModalClose} size="4xl" isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="blue.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800">
             {selectedPatient
               ? `${toTitleCase(selectedPatient.name)} (ID: ${selectedPatient.institute_id})`
               : "Patient Details"}
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody bg="gray.50">
             {testsLoading ? (
               <Flex align="center" justify="center" h="200px">
@@ -1328,11 +1328,11 @@ export default function LabTestDashboard() {
       {/* UPLOAD LAB REPORT MODAL */}
       <Modal isOpen={isUploadOpen} onClose={onUploadClose} size="xl" isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="green.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800">
             Upload Lab Report
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody p={6}>
             {uploadPatient && (
               <Stack spacing={6}>
@@ -1563,11 +1563,11 @@ export default function LabTestDashboard() {
       {/* COMPLETE LAB REPORT CONFIRMATION MODAL */}
       <Modal isOpen={isCompleteOpen} onClose={onCompleteClose} size="6xl" isCentered scrollBehavior="inside">
         <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
-        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl">
-          <ModalHeader bg="green.600" color="white" py={5} px={6}>
+        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl" borderTop="4px solid" borderTopColor="green.500">
+          <ModalHeader bg="green.50" color="green.900" py={4} px={6}>
             Confirm Lab Test Report Completion
           </ModalHeader>
-          <ModalCloseButton color="white" top="20px" right="20px" />
+          <ModalCloseButton top="16px" right="16px" />
           <ModalBody bg="gray.50" p={6}>
             {selectedPatient && (
               <Grid templateColumns={{ base: "1fr", lg: "1.1fr 1.3fr" }} gap={6} alignItems="start">
@@ -1822,11 +1822,11 @@ export default function LabTestDashboard() {
       {/* DELETE CONFIRMATION MODAL */}
       <Modal isOpen={isDeleteConfirmOpen} onClose={onDeleteConfirmClose} isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="red.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="red.500">
+          <ModalHeader bg="red.50" color="red.800">
             Confirm File Deletion
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody py={6}>
             <Text>Are you sure you want to delete the uploaded report for <strong>{deleteTarget?.testName}</strong>?</Text>
             <Text fontSize="xs" color="gray.500" mt={2}>This action cannot be undone and will remove the file from storage.</Text>
@@ -1845,11 +1845,11 @@ export default function LabTestDashboard() {
       {/* SAVE REPORT DETAILS CONFIRMATION MODAL */}
       <Modal isOpen={isSaveConfirmOpen} onClose={onSaveConfirmClose} isCentered size="md">
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="yellow.500" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="orange.400">
+          <ModalHeader bg="orange.50" color="orange.900">
             Confirm Save Report Details
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody py={6}>
             {(() => {
               const { total, filled, unfilled } = getSaveReportSummary();

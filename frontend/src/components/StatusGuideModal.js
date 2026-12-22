@@ -23,10 +23,10 @@ const StatusGuideModal = ({ isOpen, onClose }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="lg">
       <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
-      <ModalContent borderRadius="xl" maxH="90vh">
-        <ModalHeader>
+      <ModalContent borderRadius="2xl" maxH="90vh" borderTop="4px solid" borderTopColor="brand.600">
+        <ModalHeader bg="brand.50" color="brand.800">
           <Flex align="center" gap={2}>
-            <Icon as={FiHelpCircle} color="blue.500" boxSize={5} />
+            <Icon as={FiHelpCircle} color="brand.600" boxSize={5} />
             Patients Status Guide
           </Flex>
         </ModalHeader>
