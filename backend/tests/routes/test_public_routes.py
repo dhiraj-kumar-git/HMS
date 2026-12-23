@@ -313,3 +313,35 @@ def test_public_book_appointment_receptionist_warning(client, mock_db, mocker):
     response = client.post("/api/public/book-appointment", json={"institute_id": "123", "doctor_username": "doc", "time": "2026-06-21T10:00", "booked_by": "receptionist"})
     assert response.status_code == 409
     assert "proceed?" in json.loads(response.data)["warning"]
+
+
+def test_public_book_appointment_day_full_12h_ampm_schedule(client, mock_db, mocker):
+    mock_db["get_patient_by_id"].return_value = {"account_status": "active"}
+    mocker.patch("database.users.find_one", return_value={
+        "display_name": "Dr. Test",
+        "schedule": [{"duty_days": ["Sunday"], "start_time": "09:00 AM", "end_time": "09:20 AM"}],
+    })
+    mocker.patch("database.visits.count_documents", side_effect=[0, 0, 3])
+    fake_appointments = [{"time": f"2026-06-21T{slot}"} for slot in ("09:00", "09:10", "09:20") for _ in range(3)]
+    mocker.patch("database.visits.find", return_value=fake_appointments)
+
+    response = client.post("/api/public/book-appointment", json={
+        "institute_id": "123",
+        "doctor_username": "doc",
+        "time": "2026-06-21T09:00",
+    })
+    assert response.status_code == 409
+    assert "Doctor is not available" in json.loads(response.data)["error"]
+
+
+def test_check_active_appointments_uppercases_and_includes_booked(client, mock_db, mocker):
+    mock_db["get_patient_by_id"].return_value = {"account_status": "active"}
+    mock_find = mocker.patch("database.visits.find", return_value=[{"doctor_username": "doc", "time": "2026-06-21T10:00", "status": "booked"}])
+
+    response = client.get("/api/public/check-active-appointments/abc123")
+    assert response.status_code == 200
+    assert len(json.loads(response.data)["active_appointments"]) == 1
+    query = mock_find.call_args[0][0]
+    assert query["institute_id"] == "ABC123"
+    assert "booked" in query["status"]["$in"]
+    assert "confirmed" in query["status"]["$in"]

@@ -293,8 +293,14 @@ def _compute_visit_statuses(visit, is_root=False):
     elif visit_status == "cancelled":
         v_lab = "cancelled"
     else:
-        labs_pending = any(lt.get("status") == "pending" for lt in visit.get("lab_tests", []))
-        v_lab = "pending" if labs_pending else "completed"
+        lab_list = visit.get("lab_tests", [])
+        labs_pending = any(lt.get("status") == "pending" for lt in lab_list)
+        if labs_pending:
+            v_lab = "pending"
+        elif lab_list and all(lt.get("status") == "cancelled" for lt in lab_list):
+            v_lab = "cancelled"
+        else:
+            v_lab = "completed"
 
     if visit_status == "completed":
         if has_invoice:
@@ -449,15 +455,18 @@ def get_receptionist_queue(start_date=None, end_date=None, status_filter=None):
         # Default to active statuses
         query["status"] = {"$in": ["booked", "confirmed"]}
 
-    # Date filtering (time field)
+    # Date filtering (time field) — use inclusive start_date and exclusive next day so both
+    # 'YYYY-MM-DD HH:MM' and 'YYYY-MM-DDTHH:MM' match on start_date and end_date.
     if start_date or end_date:
         time_query = {}
         if start_date:
-            # Match dates greater than or equal to start_date
-            time_query["$gte"] = f"{start_date}T00:00:00"
+            time_query["$gte"] = start_date
         if end_date:
-            # Match dates less than or equal to end_date
-            time_query["$lte"] = f"{end_date}T23:59:59"
+            try:
+                end_exclusive = (datetime.strptime(end_date[:10], "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+                time_query["$lt"] = end_exclusive
+            except ValueError:
+                time_query["$lte"] = f"{end_date}T23:59:59"
         if time_query:
             query["time"] = time_query
 
@@ -601,6 +610,8 @@ def get_patient_by_id(institute_id):
 
 # Retrieve family members by PSRN ID
 def get_family_by_psrn(psrn_id):
+    if psrn_id:
+        psrn_id = psrn_id.upper()
     pipeline = [
         {"$match": {
             "$or": [
@@ -851,7 +862,7 @@ def consultation_patient(visit_id, doctor_username, has_labs, has_meds):
     patient = patients.find_one({"institute_id": institute_id})
     if not patient: return False
     
-    lab_status = "active" if has_labs else "none"
+    lab_status = "pending" if has_labs else "none"
     bill_status = "pending" if (has_labs or has_meds) else "none"
     
     # Update visit summary so patient can see it in history immediately
@@ -886,15 +897,20 @@ def complete_consultation(visit_id, doctor_username=None):
     # Finalize the visit status to "completed" in the visits collection
     _finalize_visit(visit_id, mark_as_completed=True)
     
-    # Check if we can move straight to "completed" in the patients collection
-    # If bill is already paid (or none) and labs are already completed (or none)
-    bill_status = patient.get("bill_status", "none")
-    lab_status = patient.get("lab_status", "none")
-    
-    if bill_status in ["paid", "none"] and lab_status in ["completed", "none"]:
+    # Derive status from this visit's own clinical orders/invoice rather than stale patient root state
+    has_items = bool(
+        visit.get("lab_tests") or visit.get("prescriptions") or visit.get("prescription_details")
+    )
+    has_invoice = bool(visit.get("invoice_no"))
+    has_pending_labs = any(
+        isinstance(lt, dict) and lt.get("status") == "pending"
+        for lt in (visit.get("lab_tests") or [])
+    )
+
+    if not has_items:
         new_status = "completed"
-    elif bill_status == "paid" and lab_status == "pending":
-        new_status = "lab test pending"
+    elif has_invoice:
+        new_status = "lab test pending" if has_pending_labs else "completed"
     else:
         new_status = "consultation completed"
 
@@ -905,6 +921,9 @@ def complete_consultation(visit_id, doctor_username=None):
             "doctor_finalized": True
         }}
     )
+    matched = result.matched_count
+    if isinstance(matched, int):
+        return matched > 0
     return result.modified_count > 0
 
 
@@ -916,7 +935,7 @@ def get_active_pending_patients():
     pipeline = [
         {"$match": {
             "status": "completed",
-            "invoice_no": {"$exists": False},
+            "invoice_no": {"$in": [None, ""]},
             "$or": [
                 {"prescriptions.0": {"$exists": True}},
                 {"lab_tests.0": {"$exists": True}},
@@ -1010,9 +1029,10 @@ def _validate_and_parse_bulk_row(row):
 
     # Validate date_of_birth format (YYYY-MM-DD or DD-MM-YYYY)
     try:
+        raw_dob = row.get("date_of_birth")
         # pandas may parse the date already; handle both string and datetime
-        if hasattr(dob_str, 'date'):
-            dob = dob_str
+        if hasattr(raw_dob, 'date'):
+            dob = raw_dob
         else:
             # Try YYYY-MM-DD first
             try:
@@ -1125,10 +1145,11 @@ def bulk_register_patients(rows, admin_username):
     for i, row in enumerate(rows, start=2):  # Row 2 = first data row (row 1 = header)
         raw_id = str(row.get("institute_id", "")).strip()
         try:
-            # Within-file duplicate check
-            if raw_id in seen_ids_in_file:
+            # Within-file duplicate check (case-insensitive to match uppercase normalization)
+            seen_key = raw_id.upper()
+            if seen_key in seen_ids_in_file:
                 raise ValueError("Duplicate institute_id within the uploaded file")
-            seen_ids_in_file.add(raw_id)
+            seen_ids_in_file.add(seen_key)
 
             patient_data = _validate_and_parse_bulk_row(row)
             patient_data["imported_by"] = admin_username
@@ -1181,7 +1202,7 @@ def bulk_register_staff_and_dependants(rows, admin_username):
 
     # PASS 1: Register Primary Members
     for i, row in primary_rows:
-        raw_id = str(row.get("primary_psrn_id", "")).strip()
+        raw_id = str(row.get("primary_psrn_id", "")).strip().upper()
         if not raw_id:
             results["failed"] += 1
             results["errors"].append({"row": i, "institute_id": "(empty)", "reason": "Missing primary_psrn_id"})
@@ -1213,7 +1234,7 @@ def bulk_register_staff_and_dependants(rows, admin_username):
 
     # PASS 2: Register Dependants
     for i, row in dependant_rows:
-        raw_psrn = str(row.get("primary_psrn_id", "")).strip()
+        raw_psrn = str(row.get("primary_psrn_id", "")).strip().upper()
         if not raw_psrn:
             results["failed"] += 1
             results["errors"].append({"row": i, "institute_id": "(empty)", "reason": "Missing primary_psrn_id"})

@@ -34,7 +34,7 @@ def pay_bill_route():
     if result and result.get("success"):
         return jsonify({"message": "Bill paid successfully", "invoice_no": result.get("invoice_no")}), 200
     else:
-        return jsonify({"error": "Failed to pay bill"}), 400
+        return jsonify({"error": (result or {}).get("error") or "Failed to pay bill"}), 400
 
 @inventory_bp.route('/api/cancel_bill', methods=['POST'])
 @jwt_required()
@@ -53,7 +53,7 @@ def cancel_bill_route():
     if result and result.get("success"):
         return jsonify({"message": "Bill cancelled successfully"}), 200
     else:
-        return jsonify({"error": "Failed to cancel bill"}), 400
+        return jsonify({"error": (result or {}).get("error") or "Failed to cancel bill"}), 400
 
 @inventory_bp.route('/api/medical_store/bills', methods=['GET'])
 @jwt_required()

@@ -241,7 +241,37 @@ def _insert_bills_with_retry(bill_docs_to_insert, now, today_start, initial_coun
     raise RuntimeError("Could not allocate a unique invoice number")
 
 
+def _decrement_medicine_stock(billed_med_items):
+    """Best-effort atomic decrement of inventory quantities for billed medicines."""
+    for item in billed_med_items:
+        med_name = item.get("name")
+        qty_sold = item.get("quantity") or 0
+        if not med_name or qty_sold <= 0:
+            continue
+        batch = item.get("batch")
+        med_doc = None
+        if batch:
+            med_doc = inventory.find_one({"item_name": med_name, "batch_number": batch})
+        if not isinstance(med_doc, dict):
+            med_doc = inventory.find_one({"item_name": med_name})
+        if not isinstance(med_doc, dict):
+            continue
+        current_qty = med_doc.get("qty")
+        if not isinstance(current_qty, (int, float)) or current_qty <= 0:
+            continue
+        deduct = min(float(current_qty), float(qty_sold))
+        if deduct <= 0:
+            continue
+        inc_val = -int(deduct) if isinstance(current_qty, int) and deduct.is_integer() else -deduct
+        inventory.update_one(
+            {"_id": med_doc["_id"], "qty": {"$gte": deduct}},
+            {"$inc": {"qty": inc_val}},
+        )
+
+
 def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None, selected_medicines=None):
+    if institute_id:
+        institute_id = institute_id.upper()
     patient = patients.find_one({"institute_id": institute_id})
     if not patient:
         return {"success": False, "error": "Patient not found"}
@@ -269,6 +299,9 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
     med_items, final_medicines = _build_medicine_bill_items(
         medicines, selected_medicines, visit_id or (visit.get("visit_id") if visit else None)
     )
+
+    if not lab_items and not med_items:
+        return {"success": False, "error": "Select at least one medicine or lab test to bill"}
 
     now = datetime.now(timezone.utc)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -306,6 +339,8 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
 
     try:
         invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now, today_start, count)
+        if med_items:
+            _decrement_medicine_stock(med_items)
 
         has_labs = len(final_lab_tests) > 0
         current_workflow = patient.get("workflow_status", "active")
@@ -349,9 +384,19 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
 
 
 def cancel_bill(institute_id, visit_id=None):
+    if institute_id:
+        institute_id = institute_id.upper()
     patient = patients.find_one({"institute_id": institute_id})
     if not patient:
         return {"success": False, "error": "Patient not found"}
+
+    if visit_id:
+        visit = visits.find_one({"visit_id": visit_id})
+    else:
+        visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
+
+    if visit and visit.get("invoice_no"):
+        return {"success": False, "error": "Cannot cancel an already paid bill"}
         
     patients.update_one(
         {"institute_id": institute_id},
@@ -361,11 +406,6 @@ def cancel_bill(institute_id, visit_id=None):
             "lab_status": "cancelled",
         }}
     )
-
-    if visit_id:
-        visit = visits.find_one({"visit_id": visit_id})
-    else:
-        visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
 
     if visit:
         updated_lab_tests = visit.get("lab_tests", [])

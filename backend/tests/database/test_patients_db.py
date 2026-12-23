@@ -187,7 +187,7 @@ def test_get_active_pending_patients(mocker):
     pipeline = mock_visits.aggregate.call_args[0][0]
     match_stage = pipeline[0]["$match"]
     assert match_stage.get("status") == "completed"
-    assert match_stage.get("invoice_no") == {"$exists": False}
+    assert match_stage.get("invoice_no") == {"$in": [None, ""]}
 
 def test_bulk_register_patients(mocker):
     mocker.patch("app.database.patients.register_patient", return_value="123")
@@ -377,4 +377,64 @@ def test_bulk_register_patients_already_in_db(mocker):
     assert res["success"] == 0
     assert res["failed"] == 1
     assert "Already registered in database" in res["errors"][0]["reason"]
+
+
+def test_consultation_and_complete_visit_state_fixes(mocker):
+    mock_visits = mocker.patch.object(patients_db, "visits")
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mocker.patch("app.database.patients._finalize_visit")
+    mock_patients.update_one.return_value.matched_count = 1
+    mock_patients.update_one.return_value.modified_count = 0
+
+    # consultation_patient uses 'pending' instead of 'active'
+    mock_visits.find_one.return_value = {"visit_id": "v1", "institute_id": "I1"}
+    mock_patients.find_one.return_value = {"institute_id": "I1"}
+    assert patients_db.consultation_patient("v1", "doc1", has_labs=True, has_meds=True) is True
+    assert mock_patients.update_one.call_args[0][1]["$set"]["lab_status"] == "pending"
+
+    # complete_consultation ignores stale patient root status and is idempotent when modified_count == 0
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "institute_id": "I1",
+        "lab_tests": [{"lab_test": "CBC", "status": "pending"}],
+    }
+    mock_patients.find_one.return_value = {"institute_id": "I1", "bill_status": "paid", "lab_status": "completed"}
+    assert patients_db.complete_consultation("v1") is True
+    assert mock_patients.update_one.call_args[0][1]["$set"]["workflow_status"] == "consultation completed"
+
+
+def test_compute_visit_statuses_all_cancelled_labs():
+    v_bill, v_lab, _ = patients_db._compute_visit_statuses({
+        "status": "completed",
+        "invoice_no": "INV-1",
+        "lab_tests": [{"lab_test": "CBC", "status": "cancelled"}],
+    })
+    assert v_bill == "paid"
+    assert v_lab == "cancelled"
+
+
+def test_receptionist_queue_date_range_accepts_space_timestamps(mocker):
+    mock_visits = mocker.patch.object(patients_db, "visits")
+    mock_visits.aggregate.return_value = []
+    patients_db.get_receptionist_queue(start_date="2026-06-01", end_date="2026-06-30")
+    match = mock_visits.aggregate.call_args[0][0][0]["$match"]
+    assert match["time"] == {"$gte": "2026-06-01", "$lt": "2026-07-01"}
+
+
+def test_family_and_bulk_uppercase_normalization(mocker):
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mock_patients.aggregate.return_value = []
+    patients_db.get_family_by_psrn("psrn123")
+    match = mock_patients.aggregate.call_args[0][0][0]["$match"]
+    assert {"institute_id": "PSRN123"} in match["$or"]
+
+    mocker.patch("app.database.patients.register_patient", return_value="PSRN1")
+    mock_patients.find_one.return_value = None
+    rows = [
+        {"primary_psrn_id": "psrn1", "name": "Staff", "date_of_birth": "1980-01-01", "gender": "M", "patient_type": "Faculty", "email": "s@b.com", "contact_no": "9876543210", "address": "Campus"},
+        {"primary_psrn_id": "psrn1", "name": "Child", "date_of_birth": "2010-01-01", "gender": "M", "patient_type": "Dependant", "relation": "Son"},
+    ]
+    res = bulk_register_staff_and_dependants(rows, "admin")
+    assert res["success"] == 2
+    assert res["failed"] == 0
 

@@ -350,6 +350,18 @@ def public_doctor_availability(doctor_username):
                 
     return jsonify({"full_slots": full_slots}), 200
 
+def _parse_shift_time(raw_time):
+    """Parse 24h ('09:00') or 12h ('09:00 AM') shift time into (hour, minute)."""
+    text = str(raw_time or "").strip()
+    for fmt in ("%H:%M", "%I:%M %p", "%I:%M%p"):
+        try:
+            dt = datetime.strptime(text, fmt)
+            return dt.hour, dt.minute
+        except ValueError:
+            continue
+    raise ValueError(f"Unrecognized shift time format: {raw_time!r}")
+
+
 def validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by):
     if institute_id:
         institute_id = institute_id.upper()
@@ -451,23 +463,26 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             date_obj = datetime.strptime(date_str, "%Y-%m-%d")
             day_name = date_obj.strftime("%A")
             
-            # Find the shift
-            shift = next((s for s in doctor.get("schedule", []) if day_name in s.get("duty_days", [])), None)
+            # Find all shifts on this weekday (supports morning + evening shifts and 12h/24h formats)
+            shifts = [s for s in (doctor or {}).get("schedule", []) if day_name in s.get("duty_days", [])]
             has_available_slot = False
             
-            if shift:
-                start_h, start_m = map(int, shift["start_time"].split(":"))
-                end_h, end_m = map(int, shift["end_time"].split(":"))
-                
-                curr_time = datetime(2000, 1, 1, start_h, start_m)
-                end_time = datetime(2000, 1, 1, end_h, end_m)
-                
-                while curr_time <= end_time:
-                    slot_str = f"{date_str}T{curr_time.strftime('%H:%M')}"
-                    if time_counts.get(slot_str, 0) < 3:
-                        has_available_slot = True
+            if shifts:
+                for shift in shifts:
+                    start_h, start_m = _parse_shift_time(shift.get("start_time"))
+                    end_h, end_m = _parse_shift_time(shift.get("end_time"))
+                    
+                    curr_time = datetime(2000, 1, 1, start_h, start_m)
+                    end_time = datetime(2000, 1, 1, end_h, end_m)
+                    
+                    while curr_time <= end_time:
+                        slot_str = f"{date_str}T{curr_time.strftime('%H:%M')}"
+                        if time_counts.get(slot_str, 0) < 3:
+                            has_available_slot = True
+                            break
+                        curr_time += timedelta(minutes=10)
+                    if has_available_slot:
                         break
-                    curr_time += timedelta(minutes=10)
             else:
                 # If no shift found but they're trying to book, assume there's availability we can't calculate
                 has_available_slot = True
@@ -524,13 +539,15 @@ def public_book_appointment():
 
 @public_bp.route('/api/public/check-active-appointments/<institute_id>', methods=['GET'])
 def check_active_appointments(institute_id):
-    patient = database.get_patient_by_id(institute_id)
+    normalized_id = institute_id.upper() if institute_id else institute_id
+    patient = database.get_patient_by_id(normalized_id)
     if not patient:
         return jsonify({"error": "Patient not found"}), 404
         
     active_appointments = []
-    # Fetch all upcoming/consultation visits from the visits collection
-    visits = list(database.visits.find({"institute_id": institute_id, "status": {"$in": ["upcoming", "consultation"]}}))
+    # Fetch all active visits from the visits collection
+    active_statuses = ["upcoming", "booked", "confirmed", "checked_in", "consultation", "Upcoming", "Consultation"]
+    visits = list(database.visits.find({"institute_id": normalized_id, "status": {"$in": active_statuses}}))
     for v in visits:
         active_appointments.append({
             "doctor_username": v.get("doctor_username"),

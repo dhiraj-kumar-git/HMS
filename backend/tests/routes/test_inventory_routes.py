@@ -107,3 +107,19 @@ def test_dropdown_medicines(client, mocker, app):
     mocker.patch("app.routes.inventory_routes.load_medicines_from_config", return_value=[{"item_name": "Paracetamol"}])
     res = client.get("/api/dropdown/medicines", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
+
+
+def test_pay_and_cancel_bill_forward_specific_errors(client, mocker, app):
+    with app.app_context():
+        token = create_access_token(identity="user", additional_claims={"role": "medical_store"})
+    headers = {"Authorization": f"Bearer {token}"}
+
+    mocker.patch("database.pay_bill", return_value={"success": False, "error": "Bill already paid for this visit"})
+    res_pay = client.post("/api/pay_bill", headers=headers, json={"institute_id": "I123"})
+    assert res_pay.status_code == 400
+    assert res_pay.get_json()["error"] == "Bill already paid for this visit"
+
+    mocker.patch("database.cancel_bill", return_value={"success": False, "error": "Cannot cancel an already paid bill"})
+    res_cancel = client.post("/api/cancel_bill", headers=headers, json={"institute_id": "I123"})
+    assert res_cancel.status_code == 400
+    assert res_cancel.get_json()["error"] == "Cannot cancel an already paid bill"

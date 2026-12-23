@@ -136,10 +136,11 @@ def _process_lab_orders(raw_orders, is_confirmed):
     return result
 
 def get_lab_patients():
-    # 1. Confirmed Pipeline (invoice_no exists, pending lab tests)
+    # 1. Confirmed Pipeline (invoice_no exists and non-empty, pending lab tests, not cancelled)
     confirmed_pipeline = [
         {"$match": {
-            "invoice_no": {"$exists": True},
+            "invoice_no": {"$nin": [None, ""]},
+            "status": {"$ne": "cancelled"},
             "lab_tests.status": "pending"
         }},
         {
@@ -155,10 +156,10 @@ def get_lab_patients():
     raw_confirmed = list(visits.aggregate(confirmed_pipeline))
     confirmed = _process_lab_orders(raw_confirmed, is_confirmed=True)
 
-    # 2. Upcoming Pipeline (invoice_no does not exist, status completed, pending lab tests)
+    # 2. Upcoming Pipeline (no invoice_no, status completed, pending lab tests)
     upcoming_pipeline = [
         {"$match": {
-            "invoice_no": {"$exists": False},
+            "invoice_no": {"$in": [None, ""]},
             "status": "completed",
             "lab_tests.status": "pending"
         }},
@@ -340,6 +341,8 @@ def validate_and_complete_lab_report(institute_id, visit_id):
     }
 
     for lt in deduplicated_tests:
+        if lt.get("status") in ("completed", "cancelled"):
+            continue
         test_name = lt["lab_test"]
         if test_name.lower() in uploaded_test_names:
             continue
@@ -347,13 +350,24 @@ def validate_and_complete_lab_report(institute_id, visit_id):
         if error:
             return False, error
 
+    # Complete pending/in-progress tests while preserving any explicitly cancelled tests
+    updated_lab_tests = []
+    for lt in lab_tests:
+        if isinstance(lt, dict):
+            item = dict(lt)
+            if item.get("status") != "cancelled":
+                item["status"] = "completed"
+            updated_lab_tests.append(item)
+
     visits.update_one(
         {"visit_id": visit["visit_id"]},
-        {"$set": {"lab_tests.$[].status": "completed"}}
+        {"$set": {"lab_tests": updated_lab_tests}}
     )
 
     if draft:
         for lt in deduplicated_tests:
+            if lt.get("status") in ("completed", "cancelled"):
+                continue
             test_name = lt["lab_test"]
             if test_name.lower() in uploaded_test_names:
                 continue
@@ -394,6 +408,35 @@ def delete_lab_report(visit_id, s3_key, test_name):
         {"visit_id": vid},
         {"$pull": {"lab_reports": {"s3_key": s3_key}}}
     )
-    return res.modified_count > 0
+    if res.modified_count <= 0:
+        return False
+
+    visit = visits.find_one({"visit_id": vid})
+    if isinstance(visit, dict):
+        remaining_reports = visit.get("lab_reports") or []
+        target = (test_name or "").strip().lower()
+        has_other_for_test = any(
+            isinstance(r, dict) and str(r.get("test_name") or "").strip().lower() == target
+            for r in remaining_reports
+        )
+        if target and not has_other_for_test:
+            updated_tests = []
+            reverted = False
+            for lt in visit.get("lab_tests") or []:
+                if isinstance(lt, dict):
+                    item = dict(lt)
+                    if str(item.get("lab_test") or "").strip().lower() == target and item.get("status") == "completed":
+                        item["status"] = "pending"
+                        reverted = True
+                    updated_tests.append(item)
+            if reverted:
+                visits.update_one({"visit_id": vid}, {"$set": {"lab_tests": updated_tests}})
+                if visit.get("institute_id"):
+                    patients.update_one(
+                        {"institute_id": visit["institute_id"]},
+                        {"$set": {"workflow_status": "lab test pending", "lab_status": "pending"}},
+                    )
+
+    return True
 
 
