@@ -284,19 +284,7 @@ def load_medicines_from_config():
 @inventory_bp.route('/api/dropdown/medicines', methods=['GET'])
 @jwt_required()
 def dropdown_medicines():
-    t0 = time.time()
-    if database.redis_client:
-        cached_md = database.redis_client.get("medicines_config")
-        if cached_md:
-            ms = (time.time() - t0) * 1000
-            logger.debug("[REDIS CACHE] /dropdown/medicines served in %.3f ms", ms)
-            return cached_md, 200, {'Content-Type': 'application/json'}
-
     medicines = load_medicines_from_config()
-    
-    if database.redis_client:
-        database.redis_client.setex("medicines_config", 86400, json.dumps(medicines))
-
     return jsonify(medicines), 200
 
 

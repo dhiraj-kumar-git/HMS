@@ -33,22 +33,6 @@ def _is_demo_doctor_record(doc):
 
 @public_bp.route('/api/public/doctors', methods=['GET'])
 def public_get_doctors():
-    t0 = time.time()
-    
-    # 1. Check Cache
-    if database.redis_client:
-        cached_doctors = database.redis_client.get("public_doctors_list")
-        if cached_doctors:
-            try:
-                parsed = json.loads(cached_doctors)
-                if isinstance(parsed, list) and not any(_is_demo_doctor_record(d) for d in parsed):
-                    ms = (time.time() - t0) * 1000
-                    logger.debug("[REDIS CACHE] /api/public/doctors served in %.3f ms", ms)
-                    return cached_doctors, 200, {'Content-Type': 'application/json'}
-            except (TypeError, ValueError):
-                pass
-
-    # 2. Fetch natively if not cached or if redis is offline
     doctors = database.get_all_doctors()
     safe_docs = [
         {
@@ -60,15 +44,7 @@ def public_get_doctors():
         for d in doctors
         if not _is_demo_doctor_record(d)
     ]
-    
-    # 3. Save into cache natively passing json string
-    result_json = json.dumps(safe_docs)
-    if database.redis_client:
-        database.redis_client.setex("public_doctors_list", 43200, result_json)
-        
-    ms = (time.time() - t0) * 1000
-    logger.debug("[MONGODB FETCH] /api/public/doctors served in %.3f ms", ms)
-    return result_json, 200, {'Content-Type': 'application/json'}
+    return jsonify(safe_docs), 200
 
 @public_bp.route('/api/public/register', methods=['POST'])
 def public_register_patient():
@@ -182,10 +158,8 @@ def send_registration_otp():
         return jsonify({"error": "Email is required"}), 400
         
     otp = generate_otp()
-    if database.redis_client:
-        database.redis_client.setex(f"otp_{email}", 300, otp)
-    else:
-        return jsonify({"error": "Failed to generate OTP (Redis offline)"}), 500
+    if not database.store_registration_otp(email, otp):
+        return jsonify({"error": "Failed to generate OTP"}), 500
         
     subject = "Your BITS Medical Centre Registration OTP"
     body = f"Hello,\n\nYour OTP to verify your Staff Registration is: {otp}\n\nThis code will expire in 5 minutes.\n\nRegards,\nBITS Pilani Medical Centre"
@@ -209,26 +183,10 @@ def verify_registration_otp():
     if not email or not user_otp:
         return jsonify({"error": "Email and OTP are required"}), 400
         
-    if not database.redis_client:
-        return jsonify({"error": "OTP service unavailable"}), 500
-        
-    stored_otp = database.redis_client.get(f"otp_{email}")
-    if not stored_otp:
-        return jsonify({"error": "OTP expired or not found. Please request a new one."}), 400
-        
-    attempts_key = f"otp_attempts_{email}"
-    attempts = database.redis_client.incr(attempts_key)
-    database.redis_client.expire(attempts_key, 300)
-    if isinstance(attempts, int) and attempts > 5:
-        database.redis_client.delete(f"otp_{email}")
-        return jsonify({"error": "Too many invalid attempts. Please request a new OTP."}), 429
-
-    if not secrets.compare_digest(str(stored_otp), str(user_otp)):
-        return jsonify({"error": "Invalid OTP"}), 400
-
-        
-    database.redis_client.delete(f"otp_{email}", attempts_key)
-    return jsonify({"message": "OTP verified successfully"}), 200
+    ok, msg, status_code = database.verify_registration_otp(email, user_otp)
+    if ok:
+        return jsonify({"message": msg}), status_code
+    return jsonify({"error": msg}), status_code
 
 @public_bp.route('/api/public/verify', methods=['POST'])
 def public_verify_patient():

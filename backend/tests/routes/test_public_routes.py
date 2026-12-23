@@ -75,26 +75,19 @@ def test_public_register_staff_success(client, mock_db):
     assert mock_db["register_patient"].call_count == 2
     
 def test_send_registration_otp(client, mocker):
-    import database
-    mock_redis = MagicMock()
-    database.redis_client = mock_redis
+    mock_store = mocker.patch("database.store_registration_otp", return_value=True)
     mocker.patch("app.routes.public_routes.send_email")
     
     response = client.post("/api/public/send_registration_otp", json={"email": "test@example.com"})
     assert response.status_code == 200
-    mock_redis.setex.assert_called_once()
-    database.redis_client = None
+    mock_store.assert_called_once()
 
-def test_verify_registration_otp(client):
-    import database
-    mock_redis = MagicMock()
-    mock_redis.get.return_value = "1234"
-    database.redis_client = mock_redis
+def test_verify_registration_otp(client, mocker):
+    mock_verify = mocker.patch("database.verify_registration_otp", return_value=(True, "OTP verified successfully", 200))
     
     response = client.post("/api/public/verify_registration_otp", json={"email": "test@example.com", "otp": "1234"})
     assert response.status_code == 200
-    mock_redis.delete.assert_called_once()
-    database.redis_client = None
+    mock_verify.assert_called_once_with("test@example.com", "1234")
 
 def test_public_verify_patient(client, mock_db, mocker):
     mock_db["get_patient_by_id"].return_value = {"account_status": "active", "email": "test@example.com", "name": "Patient"}
@@ -214,9 +207,8 @@ def test_send_registration_otp_missing_email(client):
     response = client.post("/api/public/send_registration_otp", json={})
     assert response.status_code == 400
 
-def test_send_registration_otp_redis_offline(client):
-    import database
-    database.redis_client = None
+def test_send_registration_otp_store_failure(client, mocker):
+    mocker.patch("database.store_registration_otp", return_value=False)
     response = client.post("/api/public/send_registration_otp", json={"email": "test@example.com"})
     assert response.status_code == 500
 
@@ -224,33 +216,20 @@ def test_verify_registration_otp_missing_fields(client):
     response = client.post("/api/public/verify_registration_otp", json={"email": "test@example.com"})
     assert response.status_code == 400
 
-def test_verify_registration_otp_redis_offline(client):
-    import database
-    database.redis_client = None
+def test_verify_registration_otp_too_many_attempts(client, mocker):
+    mocker.patch("database.verify_registration_otp", return_value=(False, "Too many invalid attempts. Please request a new OTP.", 429))
     response = client.post("/api/public/verify_registration_otp", json={"email": "test@example.com", "otp": "1234"})
-    assert response.status_code == 500
+    assert response.status_code == 429
 
-def test_verify_registration_otp_expired(client):
-    import database
-    from unittest.mock import MagicMock
-    mock_redis = MagicMock()
-    mock_redis.get.return_value = None
-    database.redis_client = mock_redis
-    
+def test_verify_registration_otp_expired(client, mocker):
+    mocker.patch("database.verify_registration_otp", return_value=(False, "OTP expired or not found. Please request a new one.", 400))
     response = client.post("/api/public/verify_registration_otp", json={"email": "test@example.com", "otp": "1234"})
     assert response.status_code == 400
-    database.redis_client = None
 
-def test_verify_registration_otp_invalid(client):
-    import database
-    from unittest.mock import MagicMock
-    mock_redis = MagicMock()
-    mock_redis.get.return_value = "0000"
-    database.redis_client = mock_redis
-    
+def test_verify_registration_otp_invalid(client, mocker):
+    mocker.patch("database.verify_registration_otp", return_value=(False, "Invalid OTP", 400))
     response = client.post("/api/public/verify_registration_otp", json={"email": "test@example.com", "otp": "1234"})
     assert response.status_code == 400
-    database.redis_client = None
 
 def test_public_verify_patient_missing_id(client):
     response = client.post("/api/public/verify", json={})

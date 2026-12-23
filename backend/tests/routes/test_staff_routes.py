@@ -128,18 +128,6 @@ def test_active_registrations_unauthorized(client, app):
     assert response.status_code == 403
 
 
-def test_doctor_schedule_update_clears_public_doctors_cache(client, mock_db, app, mocker):
-    import database
-    mock_redis = mocker.MagicMock()
-    mock_redis.get.return_value = None
-    mocker.patch.object(database, "redis_client", mock_redis)
-    with app.app_context():
-        token = create_access_token(identity="admin_user", additional_claims={"role": "admin"})
-    response = client.put("/api/update_doctor/doc", headers={"Authorization": f"Bearer {token}"}, json={"schedule": ["Mon"]})
-    assert response.status_code == 200
-    mock_redis.delete.assert_called_with("public_doctors_list")
-
-
 def test_delete_user_self_delete_rejected(client, mock_db, app):
     with app.app_context():
         token = create_access_token(identity="admin_user", additional_claims={"role": "admin"})

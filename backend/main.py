@@ -17,16 +17,6 @@ jwt = JWTManager(app)
 
 @jwt.token_in_blocklist_loader
 def check_if_token_is_revoked(jwt_header, jwt_payload):
-    jti = jwt_payload["jti"]
-    if database.redis_client and not getattr(database, "is_redis_backoff_active", lambda: False)():
-        try:
-            token_in_redis = database.redis_client.get(f"blocklist_{jti}")
-            if token_in_redis is not None:
-                return True
-        except Exception as exc:
-            if hasattr(database, "mark_redis_down"):
-                database.mark_redis_down()
-            logger.warning("Redis blocklist lookup failed; falling back to DB sessions: %s", exc)
     session_id = jwt_payload.get("session_id")
     if session_id:
         try:
@@ -34,7 +24,7 @@ def check_if_token_is_revoked(jwt_header, jwt_payload):
             if isinstance(session, dict) and session.get("active") is False:
                 return True
         except Exception as exc:
-            logger.warning("Session revocation fallback check failed: %s", exc)
+            logger.warning("Session revocation check failed: %s", exc)
     return False
 cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()]
 CORS(app, supports_credentials=True, resources={r"/*": {"origins": cors_origins}})

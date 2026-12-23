@@ -86,9 +86,8 @@ def test_update_password_non_admin(client, mock_db, app):
     assert data["error"] == "Unauthorized"
 
 
-def test_revoked_session_blocked_when_redis_offline(client, mock_db, mocker, app):
+def test_revoked_session_blocked_in_mongo_sessions(client, mock_db, mocker, app):
     import database
-    database.redis_client = None
     mock_sessions = mocker.patch.object(database, "sessions")
     mock_sessions.find_one.return_value = {"active": False}
     with app.app_context():
@@ -114,19 +113,3 @@ def test_update_password_revokes_active_sessions(client, mock_db, mocker, app):
 def test_login_malformed_json_returns_400(client, mock_db):
     response = client.post("/api/login", data="not-json", content_type="application/json")
     assert response.status_code == 400
-
-
-def test_revoked_session_blocked_when_redis_raises_connection_error(client, mock_db, mocker, app):
-    import database
-    mock_redis = mocker.MagicMock()
-    mock_redis.get.side_effect = ConnectionError("Redis offline")
-    database.redis_client = mock_redis
-    mock_sessions = mocker.patch.object(database, "sessions")
-    mock_sessions.find_one.return_value = {"active": False}
-
-    with app.app_context():
-        token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "revoked-sess"})
-    response = client.get("/api/users", headers={"Authorization": f"Bearer {token}"})
-    database.clear_redis_backoff()
-    database.redis_client = None
-    assert response.status_code == 401

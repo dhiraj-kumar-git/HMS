@@ -46,11 +46,6 @@ def get_doctors():
     } for d in doctors]
     return jsonify(safe_docs), 200
 
-def _invalidate_public_doctors_cache():
-    redis_client = getattr(database, "redis_client", None)
-    if redis_client:
-        redis_client.delete("public_doctors_list")
-
 
 # Create a new user (Admin only)
 @staff_bp.route('/api/create_user', methods=['POST'])
@@ -80,8 +75,6 @@ def create_user():
             return jsonify({"error": "Schedule is required for doctors"}), 400
 
     if database.create_user(username, password, role, display_name, department, schedule):
-        if role == "doctor":
-            _invalidate_public_doctors_cache()
         return jsonify({"message": "User created successfully"}), 201
     return jsonify({"error": "User already exists"}), 400
 
@@ -101,7 +94,6 @@ def update_doctor(username):
         return jsonify({"error": "Schedule is missing or invalid"}), 400
 
     if database.update_doctor_schedule(username, schedule):
-        _invalidate_public_doctors_cache()
         return jsonify({"message": "Doctor schedule updated successfully"}), 200
     return jsonify({"error": "Failed to update or doctor not found"}), 404
 
@@ -117,7 +109,6 @@ def delete_user(username):
         return jsonify({"error": "You cannot delete your own account."}), 400
 
     if database.delete_user(username):
-        _invalidate_public_doctors_cache()
         return jsonify({"message": "User deleted successfully"}), 200
     return jsonify({"error": "User not found"}), 404
 

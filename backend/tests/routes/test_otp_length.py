@@ -79,29 +79,29 @@ def test_patient_can_verify_with_the_four_digit_code(mocker):
 # ---------------------------------------------------------------- staff registration OTP
 
 def test_registration_otp_is_four_digits_and_emailed_unchanged(client, mocker):
-    import database
-    database.redis_client = MagicMock()
+    import app.database.auth as auth_db
+    mock_otps = mocker.patch.object(auth_db, "registration_otps")
     send = mocker.patch("app.routes.public_routes.send_email")
     mocker.patch.object(pr.secrets, "randbelow", return_value=5)
-    try:
-        r = client.post("/api/public/send_registration_otp", json={"email": "a@b.com"})
-        assert r.status_code == 200
-        key, ttl, stored = database.redis_client.setex.call_args.args
-        assert (key, ttl, stored) == ("otp_a@b.com", 300, "1005")
-        assert "1005" in send.call_args.args[2]
-    finally:
-        database.redis_client = None
+    r = client.post("/api/public/send_registration_otp", json={"email": "a@b.com"})
+    assert r.status_code == 200
+    stored_doc = mock_otps.update_one.call_args.args[1]["$set"]
+    assert stored_doc["email"] == "a@b.com"
+    assert stored_doc["otp"] == "1005"
+    assert "1005" in send.call_args.args[2]
 
 
-def test_registration_check_accepts_the_code_it_sent(client):
-    import database
-    database.redis_client = MagicMock()
-    database.redis_client.get.return_value = "1005"
-    try:
-        r = client.post("/api/public/verify_registration_otp", json={"email": "a@b.com", "otp": "1005"})
-        assert r.status_code == 200
-    finally:
-        database.redis_client = None
+def test_registration_check_accepts_the_code_it_sent(client, mocker):
+    import app.database.auth as auth_db
+    mock_otps = mocker.patch.object(auth_db, "registration_otps")
+    mock_otps.find_one.return_value = {
+        "email": "a@b.com",
+        "otp": "1005",
+        "attempts": 0,
+        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }
+    r = client.post("/api/public/verify_registration_otp", json={"email": "a@b.com", "otp": "1005"})
+    assert r.status_code == 200
 
 
 # ---------------------------------------------------------------- the screens agree

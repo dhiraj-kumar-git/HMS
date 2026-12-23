@@ -1,3 +1,4 @@
+import secrets
 from app.database.core import *
 
 # Function to hash passwords
@@ -41,21 +42,55 @@ def end_session(username, session_id, jti=None, exp=None):
         {"username": username, "session_id": session_id, "active": True},
         {"$set": {"active": False, "logout_time": datetime.now(timezone.utc).isoformat()}}
     )
-    
-    # Blocklist the JWT using redis (best-effort; MongoDB active=False still enforces revocation)
-    if redis_client and jti and exp and not is_redis_backoff_active():
-        # Calculate time remaining on the token
-        now = datetime.timestamp(datetime.now(timezone.utc))
-        expires_in = int(exp - now)
-        if expires_in > 0:
-            try:
-                # We save the JTI with an expiration matching the token's remaining lifespan.
-                redis_client.setex(f"blocklist_{jti}", expires_in, "true")
-            except Exception as exc:
-                mark_redis_down()
-                logger.warning("Redis blocklist write failed during logout: %s", exc)
-            
     return result.modified_count > 0  # Return True if session was updated
+
+
+MAX_REGISTRATION_OTP_ATTEMPTS = 5
+
+
+def store_registration_otp(email, otp, ttl_seconds=300):
+    """Store or replace a short-lived staff registration OTP in MongoDB."""
+    norm_email = str(email or "").strip().lower()
+    if not norm_email:
+        return False
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+    registration_otps.update_one(
+        {"email": norm_email},
+        {"$set": {"email": norm_email, "otp": str(otp), "attempts": 0, "expires_at": expires_at}},
+        upsert=True,
+    )
+    return True
+
+
+def verify_registration_otp(email, user_otp):
+    """Verify a staff registration OTP in MongoDB with expiry and brute-force attempt limiting."""
+    norm_email = str(email or "").strip().lower()
+    record = registration_otps.find_one({"email": norm_email})
+    if not record or not record.get("otp"):
+        return False, "OTP expired or not found. Please request a new one.", 400
+
+    expires_at = record.get("expires_at")
+    if isinstance(expires_at, datetime):
+        exp_aware = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > exp_aware:
+            registration_otps.delete_one({"email": norm_email})
+            return False, "OTP expired or not found. Please request a new one.", 400
+
+    attempts = record.get("attempts", 0)
+    next_attempts = (attempts + 1) if isinstance(attempts, int) else 1
+    if next_attempts > MAX_REGISTRATION_OTP_ATTEMPTS:
+        registration_otps.delete_one({"email": norm_email})
+        return False, "Too many invalid attempts. Please request a new OTP.", 429
+
+    if secrets.compare_digest(str(record.get("otp")), str(user_otp)):
+        registration_otps.delete_one({"email": norm_email})
+        return True, "OTP verified successfully", 200
+
+    registration_otps.update_one({"email": norm_email}, {"$inc": {"attempts": 1}})
+    if next_attempts >= MAX_REGISTRATION_OTP_ATTEMPTS:
+        registration_otps.delete_one({"email": norm_email})
+        return False, "Too many invalid attempts. Please request a new OTP.", 429
+    return False, "Invalid OTP", 400
 
 
 # Register a new patient

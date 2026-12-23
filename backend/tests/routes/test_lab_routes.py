@@ -53,11 +53,10 @@ def test_get_lab_patients_success(client, mocker, app):
     res = client.get("/api/lab/patients", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
 
-def test_dropdown_labtests_no_cache(client, mocker, app):
+def test_dropdown_labtests(client, mocker, app):
     with app.app_context():
         token = create_access_token(identity="lab1", additional_claims={"role": "lab_staff"})
     mocker.patch("app.routes.lab_routes.load_lab_tests_from_config", return_value={"test1": "details"})
-    mocker.patch("database.redis_client", None)
     res = client.get("/api/dropdown/labtests", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
     assert "test1" in res.json

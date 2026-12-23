@@ -224,17 +224,5 @@ def delete_lab_report_route():
 @lab_bp.route('/api/dropdown/labtests', methods=['GET'])
 @jwt_required()
 def dropdown_labtests():
-    t0 = time.time()
-    if database.redis_client:
-        cached_lt = database.redis_client.get("labtests_config")
-        if cached_lt:
-            ms = (time.time() - t0) * 1000
-            logger.debug("[REDIS CACHE] /dropdown/labtests served in %.3f ms", ms)
-            return cached_lt, 200, {'Content-Type': 'application/json'}
-
     lab_tests = load_lab_tests_from_config()
-    
-    if database.redis_client:
-        database.redis_client.setex("labtests_config", 86400, json.dumps(lab_tests))
-
     return jsonify(lab_tests), 200
