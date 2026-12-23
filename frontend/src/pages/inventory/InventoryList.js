@@ -20,8 +20,9 @@ import {
 import { FiSearch } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
 import { PageContainer, SectionCard } from '../../components/ui';
+import { toTitleCase } from '../../utils/utils';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -130,9 +131,9 @@ function InventoryList() {
     <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Medical Store - Inventory"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={defaultLogout}
-        showWelcome={false}
         guideUrl="/guides/medical-store.html"
       />
 

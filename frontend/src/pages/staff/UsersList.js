@@ -277,6 +277,16 @@ export default function UsersList() {
           <ModalHeader>Change Password for {selectedUser?.username}</ModalHeader>
           <ModalCloseButton />
           <ModalBody>
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              value={selectedUser?.username || ''}
+              readOnly
+              aria-hidden="true"
+              tabIndex={-1}
+              style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+            />
             <FormControl id="users-new-password">
               <FormLabel fontSize="sm">New Password</FormLabel>
               <Input

@@ -73,21 +73,20 @@ const SidebarItem = ({ icon, label, to, collapsed, onNavigate }) => (
       <Flex
         align="center"
         justify={collapsed ? 'center' : 'flex-start'}
-        px={collapsed ? 2 : 4}
-        py={3}
-        mx={collapsed ? 1 : 2}
-        my={0.5}
+        px={collapsed ? 2 : 3.5}
+        py={2.5}
+        mx={2.5}
+        my={1}
         borderRadius="lg"
-        bg={isActive ? 'brand.50' : 'transparent'}
-        color={isActive ? 'brand.700' : 'gray.700'}
-        borderLeft="3px solid"
-        borderLeftColor={isActive ? 'brand.600' : 'transparent'}
+        bg={isActive ? 'brand.600' : 'transparent'}
+        color={isActive ? 'white' : 'whiteAlpha.900'}
+        boxShadow={isActive ? 'sm' : 'none'}
         cursor="pointer"
-        _hover={{ bg: isActive ? 'brand.50' : 'gray.100', color: 'brand.700' }}
+        _hover={{ bg: isActive ? 'brand.600' : 'whiteAlpha.200', color: 'white' }}
         transition="all 0.15s ease"
         title={collapsed ? label : undefined}
       >
-        <Box as={icon} mr={collapsed ? 0 : 3} fontSize="18px" flexShrink={0} />
+        <Box as={icon} mr={collapsed ? 0 : 3} fontSize="17px" flexShrink={0} />
         {!collapsed && (
           <Text
             fontSize="sm"
@@ -107,29 +106,31 @@ const SidebarItem = ({ icon, label, to, collapsed, onNavigate }) => (
 function SidebarBrandHeader({ collapsed }) {
   return (
     <Box
-      position="relative"
-      h="64px"
+      h="60px"
       px={collapsed ? 2 : 4}
       mb={3}
-      borderTop="3px solid"
-      borderTopColor="bitsGold.500"
       borderBottom="1px solid"
-      borderBottomColor="gray.200"
+      borderBottomColor="whiteAlpha.200"
     >
       <Flex align="center" justify={collapsed ? 'center' : 'flex-start'} h="100%">
-        <Image
-          src={bitsLogo}
-          alt="BITS Pilani"
-          boxSize="32px"
-          mr={collapsed ? 0 : 2.5}
-          objectFit="contain"
-        />
+        <Flex
+          align="center"
+          justify="center"
+          bg="white"
+          p="3px"
+          borderRadius="full"
+          boxShadow="xs"
+          mr={collapsed ? 0 : 3}
+          flexShrink={0}
+        >
+          <Image src={bitsLogo} alt="BITS Pilani" boxSize="28px" objectFit="contain" />
+        </Flex>
         {!collapsed && (
           <Box lineHeight="1.15">
-            <Text fontSize="md" fontWeight="extrabold" whiteSpace="nowrap" color="brand.800" letterSpacing="tight">
+            <Text fontSize="md" fontWeight="extrabold" whiteSpace="nowrap" color="white" letterSpacing="tight">
               BITS MED-C
             </Text>
-            <Text fontSize="10px" fontWeight="semibold" color="gray.500" whiteSpace="nowrap">
+            <Text fontSize="11px" fontWeight="medium" color="brand.200" whiteSpace="nowrap">
               Medical Centre
             </Text>
           </Box>
@@ -170,10 +171,11 @@ function SidebarComponent({ isLoggedIn, _username, role, _onLogout }) {
     <>
       <Box
         className="no-print"
-        w={collapsed ? '76px' : { md: '248px' }}
-        bg="white"
+        w={collapsed ? '72px' : { md: '248px' }}
+        bg="brand.800"
+        color="white"
         borderRight="1px solid"
-        borderColor="gray.200"
+        borderColor="brand.900"
         position="sticky"
         top="0"
         h="100vh"
@@ -193,14 +195,15 @@ function SidebarComponent({ isLoggedIn, _username, role, _onLogout }) {
           type="button"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           h="48px"
-          bg="gray.50"
+          bg="brand.900"
+          color="brand.100"
           borderTop="1px solid"
-          borderColor="gray.200"
+          borderColor="whiteAlpha.200"
           align="center"
           justify={collapsed ? 'center' : 'flex-end'}
           px="4"
           cursor="pointer"
-          _hover={{ bg: 'brand.50', color: 'brand.700' }}
+          _hover={{ bg: 'brand.700', color: 'white' }}
           onClick={toggleCollapse}
           transition="background-color 0.15s"
         >
@@ -211,8 +214,8 @@ function SidebarComponent({ isLoggedIn, _username, role, _onLogout }) {
       {mobileNav && (
         <Drawer isOpen={mobileNav.isOpen} placement="left" onClose={mobileNav.onClose} size="xs">
           <DrawerOverlay />
-          <DrawerContent className="no-print">
-            <DrawerCloseButton top="18px" />
+          <DrawerContent className="no-print" bg="brand.800" color="white">
+            <DrawerCloseButton top="16px" color="white" />
             <DrawerBody p={0}>
               <SidebarBrandHeader collapsed={false} />
               <SidebarNavList

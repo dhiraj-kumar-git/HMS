@@ -54,9 +54,9 @@ const theme = extendTheme({
   },
   semanticTokens: {
     colors: {
-      'bg.canvas': '#F5F7FB',
+      'bg.canvas': '#EFF3F8',
       'bg.surface': '#FFFFFF',
-      'bg.subtle': '#F1F5F9',
+      'bg.subtle': '#F8FAFC',
       'border.subtle': '#E2E8F0',
       'text.primary': '#0F172A',
       'text.secondary': '#475569',
@@ -98,10 +98,12 @@ const theme = extendTheme({
     Input: {
       defaultProps: {
         focusBorderColor: 'brand.500',
+        size: 'sm',
       },
       variants: {
         outline: {
           field: {
+            bg: 'white',
             borderRadius: 'lg',
             borderColor: 'gray.300',
             _hover: {
@@ -114,10 +116,12 @@ const theme = extendTheme({
     Select: {
       defaultProps: {
         focusBorderColor: 'brand.500',
+        size: 'sm',
       },
       variants: {
         outline: {
           field: {
+            bg: 'white',
             borderRadius: 'lg',
             borderColor: 'gray.300',
             _hover: {
@@ -130,9 +134,11 @@ const theme = extendTheme({
     Textarea: {
       defaultProps: {
         focusBorderColor: 'brand.500',
+        size: 'sm',
       },
       variants: {
         outline: {
+          bg: 'white',
           borderRadius: 'lg',
           borderColor: 'gray.300',
         },
@@ -140,8 +146,12 @@ const theme = extendTheme({
     },
     FormLabel: {
       baseStyle: {
-        fontWeight: 'semibold',
-        color: 'gray.700',
+        fontSize: 'xs',
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        letterSpacing: '0.03em',
+        color: 'gray.600',
+        mb: 1,
       },
     },
     Badge: {
@@ -202,12 +212,18 @@ const theme = extendTheme({
       variants: {
         simple: {
           th: {
-            color: 'gray.600',
-            borderColor: 'gray.200',
+            bg: '#F8FAFC',
+            color: 'brand.800',
+            borderBottomWidth: '2px',
+            borderColor: 'brand.100',
             letterSpacing: '0.04em',
+            fontSize: '11px',
+            fontWeight: 'bold',
+            py: 3,
           },
           td: {
             borderColor: 'gray.100',
+            fontSize: 'sm',
           },
         },
       },

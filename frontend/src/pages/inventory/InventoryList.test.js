@@ -108,7 +108,7 @@ describe('InventoryList Component', () => {
       expect(screen.getByText('Inventory List')).toBeInTheDocument();
     });
 
-    const menuBtnText = screen.getByText('fake-token');
+    const menuBtnText = screen.getByText(/fake-token/i);
     const menuBtn = menuBtnText.closest('button');
     await act(async () => {
       fireEvent.click(menuBtn);

@@ -195,4 +195,38 @@ describe('DoctorSchedulePage Component', () => {
     expect(await screen.findByText('Doctor Schedule')).toBeInTheDocument();
     localStorage.removeItem('token');
   });
+
+  it('omits duplicate AppHeader under /admin/schedule and hides full-time doctors by default', async () => {
+    localStorage.setItem('token', 'admin-tok');
+    axios.get.mockResolvedValueOnce({
+      data: [
+        ...mockDoctors,
+        {
+          display_name: 'Dr. Guru Prasad Burnwal',
+          department: 'General Medicine',
+          schedule: [{ duty_days: ['Monday'], start_time: '09:00 AM', end_time: '05:00 PM' }],
+        },
+      ],
+    });
+
+    render(
+      <ChakraProvider>
+        <MemoryRouter initialEntries={['/admin/schedule']}>
+          <Routes>
+            <Route path="/admin/schedule" element={<DoctorSchedulePage />} />
+          </Routes>
+        </MemoryRouter>
+      </ChakraProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Dr. John (Cardio)')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Doctor Schedule')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dr\. Guru Prasad Burnwal/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Visiting Only/i }));
+    expect(screen.getByText(/Dr\. Guru Prasad Burnwal/)).toBeInTheDocument();
+    localStorage.removeItem('token');
+  });
 });

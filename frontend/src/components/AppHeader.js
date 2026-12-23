@@ -85,11 +85,10 @@ export default function AppHeader({
       top={sticky ? '0' : undefined}
       zIndex={sticky ? 900 : undefined}
       w="100%"
-      h="64px"
+      h="60px"
       bg="white"
-      boxShadow="xs"
       borderBottom={borderBottom ? '1px solid' : undefined}
-      borderColor={borderBottom ? 'gray.200' : undefined}
+      borderColor={borderBottom ? 'border.subtle' : undefined}
       align="center"
       px={px}
       justify="space-between"

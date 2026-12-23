@@ -57,6 +57,16 @@ export function PasswordPrompt({ isOpen, onClose, onUnlocked, notice, message })
           </Text>
           {notice && <Alert status="info" borderRadius="md" fontSize="sm" mb={3}><AlertIcon />{notice}</Alert>}
           {error && <Alert status="error" borderRadius="md" fontSize="sm" mb={3}><AlertIcon />{error}</Alert>}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={localStorage.getItem('username') || 'admin'}
+            readOnly
+            aria-hidden="true"
+            tabIndex={-1}
+            style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+          />
           <FormControl id="admin-lab-unlock-password">
             <FormLabel fontSize="sm">Password</FormLabel>
             <Input id="admin-lab-unlock-password" name="password" type="password" autoComplete="current-password" autoFocus value={password}

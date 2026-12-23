@@ -9,7 +9,7 @@ import { FiSearch, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail 
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
 import { PageContainer, SectionCard } from '../../components/ui';
 import { formatDateIST, toTitleCase, numberToWords, generateHtmlReceipt, buildPrintableReceiptHtml, calculateAge, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 
@@ -551,9 +551,9 @@ function BillHistory() {
         <Flex minH="100vh" direction="column" bg="bg.canvas">
             <AppHeader
                 title="Medical Store Dashboard - Bill History"
-                username={loginUsername}
+                username={formatStaffName(loginUsername)}
+                displayName={toTitleCase(formatStaffName(loginUsername))}
                 onLogout={defaultLogout}
-                showWelcome={false}
                 guideUrl="/guides/medical-store.html"
             />
 

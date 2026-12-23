@@ -19,8 +19,9 @@ import {
 } from '@chakra-ui/react';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
 import { PageContainer, SectionCard } from '../../components/ui';
+import { toTitleCase } from '../../utils/utils';
 
 function AddMedicine() {
   // Initial form state for adding medicine
@@ -202,9 +203,9 @@ function AddMedicine() {
     <Flex direction="column" minH="100vh" bg={bgColor}>
       <AppHeader
         title="Medical Store - Add Medicine"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={handleLogout}
-        showWelcome={false}
         guideUrl="/guides/medical-store.html"
       />
 

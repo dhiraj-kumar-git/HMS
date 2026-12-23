@@ -112,7 +112,7 @@ export default function ReceptionistQueue() {
         }
       } else {
         toast({
-          title: `Status updated to ${status}`,
+          title: `Status updated to ${toTitleCase((status || '').replace(/_/g, ' '))}`,
           status: "success",
           duration: 2000,
           isClosable: true,

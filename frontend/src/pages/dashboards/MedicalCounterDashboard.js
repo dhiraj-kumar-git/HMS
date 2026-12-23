@@ -38,7 +38,7 @@ import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevro
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
 import { PageContainer, SectionCard } from '../../components/ui';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
@@ -313,7 +313,12 @@ function MedicalCounterDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setSelectedPatient(prev => ({ ...prev, ...response.data }));
+      setSelectedPatient(prev => ({
+        ...prev,
+        ...response.data,
+        bill_status: 'paid',
+        payment_date: new Date().toISOString(),
+      }));
       setPaymentStatus('completed');
       fetchRegistrations(); // Refresh list to remove from queue behind the modal
     } catch (error) {
@@ -493,7 +498,11 @@ function MedicalCounterDashboard() {
     const relAbbrev = relationCodeMap[relation] || relation;
     const relationSuffix = isFaculty ? ` (${relAbbrev})` : '';
 
-    const todayStr = new Date(selectedPatient.payment_date || new Date()).toLocaleDateString('en-GB').replace(/\//g, '-');
+    const previewDate =
+      selectedPatient.bill_status === 'paid' && selectedPatient.payment_date
+        ? new Date(selectedPatient.payment_date)
+        : new Date();
+    const todayStr = previewDate.toLocaleDateString('en-GB').replace(/\//g, '-');
     const invoiceNo = selectedPatient.invoice_no || 'INV-DRAFT';
     const city = 'Pilani';
     const doctorName = selectedPatient.doctor_name || selectedPatient.doctor_assigned || 'Dr. Assigned';
@@ -544,7 +553,10 @@ function MedicalCounterDashboard() {
           totalFinal += finalAmt;
         });
 
-        const pDate = selectedPatient.payment_date ? new Date(selectedPatient.payment_date) : new Date();
+        const pDate =
+          selectedPatient.bill_status === 'paid' && selectedPatient.payment_date
+            ? new Date(selectedPatient.payment_date)
+            : new Date();
         const formattedDateShort = formatDateIST_Short(pDate);
         const formattedDateTime12HStr = formatDateTime12H(pDate);
 
@@ -900,9 +912,9 @@ function MedicalCounterDashboard() {
     <Flex direction="column" minH="100vh" bg={bodyBg}>
       <AppHeader
         title="Medical Counter"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={defaultLogout}
-        showWelcome={false}
         guideUrl="/guides/medical-store.html"
       />
 

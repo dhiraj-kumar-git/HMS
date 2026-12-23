@@ -255,7 +255,6 @@ export default function AllPatients({ onLogout }) {
         username={loginUsername}
         displayName={displayName}
         onLogout={handleLogout}
-        showWelcome={false}
         guideUrl="/guides/doctor.html"
       />
 

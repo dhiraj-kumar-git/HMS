@@ -1,8 +1,16 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ChakraProvider } from '@chakra-ui/react';
 import theme from '../../theme';
-import { PageContainer, SectionCard, StatusBadge, getStatusMeta } from './index';
+import {
+  PageContainer,
+  SectionCard,
+  StatusBadge,
+  getStatusMeta,
+  StatStrip,
+  ToolbarBand,
+  FormSection,
+} from './index';
 
 describe('Shared BITS UI Primitives', () => {
   const renderWithTheme = (ui) =>
@@ -36,5 +44,34 @@ describe('Shared BITS UI Primitives', () => {
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     expect(screen.getByText('Custom Pending')).toBeInTheDocument();
+  });
+
+  it('renders StatStrip, ToolbarBand, and FormSection with interactive callbacks', () => {
+    const onSelect = jest.fn();
+    renderWithTheme(
+      <>
+        <StatStrip
+          items={[
+            { label: 'Pending Bills', value: 4, helper: 'Awaiting counter', onClick: onSelect, isActive: true },
+            { label: 'Completed', value: 12, accent: 'green' },
+          ]}
+        />
+        <ToolbarBand>
+          <span>Search Filters</span>
+        </ToolbarBand>
+        <FormSection title="Stock & Batch" subtitle="Batch expiry details">
+          <span>Batch Field</span>
+        </FormSection>
+      </>
+    );
+
+    expect(screen.getByText('Pending Bills')).toBeInTheDocument();
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByText('Search Filters')).toBeInTheDocument();
+    expect(screen.getByText('Stock & Batch')).toBeInTheDocument();
+    expect(screen.getByText('Batch Field')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Pending Bills/i }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
