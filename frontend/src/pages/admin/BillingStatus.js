@@ -368,15 +368,15 @@ export default function BillingStatus() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="md" bg="white" opacity={loading ? 0.5 : 1}>
+          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="xl" borderColor="gray.200" bg="white" opacity={loading ? 0.5 : 1}>
             <Table size="sm" variant="simple">
-              <Thead bg="gray.50">
+              <Thead>
                 <Tr>
-                  <Th px={2}>Date & Time</Th><Th px={2}>Status</Th><Th px={2}>Invoice</Th><Th px={2}>Patient</Th><Th px={2}>Institute ID</Th><Th px={2}>Doctor</Th>
-                  <Th px={2}>Category</Th><Th px={2}>Payment</Th><Th px={2} isNumeric>Items</Th><Th px={2} isNumeric>Total</Th><Th px={2} isNumeric>Reimbursed</Th><Th px={2} isNumeric>Paid by patient</Th><Th px={2}>Details</Th>
+                  <Th px={1.5}>Date &amp; Time</Th><Th px={1.5}>Status</Th><Th px={1.5}>Invoice</Th><Th px={1.5}>Patient</Th><Th px={1.5}>Inst. ID</Th><Th px={1.5}>Doctor</Th>
+                  <Th px={1.5}>Category</Th><Th px={1.5}>Pay</Th><Th px={1.5} isNumeric>Items</Th><Th px={1.5} isNumeric>Total</Th><Th px={1.5} isNumeric>Reimb.</Th><Th px={1.5} isNumeric>Self Paid</Th><Th px={1.5} textAlign="center">Details</Th>
                 </Tr>
               </Thead>
-              <Tbody>
+              <Tbody fontSize="xs">
                 {rows.length === 0 && (
                   <Tr><Td colSpan={13}><Text color="gray.500" py={6} textAlign="center">No bills match these filters.</Text></Td></Tr>
                 )}
@@ -384,25 +384,25 @@ export default function BillingStatus() {
                   const info = billStatusInfo(r.status);
                   return (
                     <Tr key={`${r.kind}-${r.key}`}>
-                      <Td px={2} fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
-                      <Td px={2}><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
-                      <Td px={2} whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
-                      <Td px={2}>
-                        <Text fontWeight="bold">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
-                        {r.patient_type && <Text fontSize="xs" color="gray.500">{r.patient_type}</Text>}
+                      <Td px={1.5} fontWeight="semibold">{formatReceptionistDateTime(r.date)}</Td>
+                      <Td px={1.5}><Badge colorScheme={info.color} fontSize="2xs">{info.label.toUpperCase()}</Badge></Td>
+                      <Td px={1.5}>{r.invoice_no || '—'}</Td>
+                      <Td px={1.5}>
+                        <Text fontWeight="bold" fontSize="xs">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
+                        {r.patient_type && <Text fontSize="2xs" color="gray.500">{r.patient_type}</Text>}
                       </Td>
-                      <Td px={2} whiteSpace="nowrap">{r.institute_id}</Td>
-                      <Td px={2}>{r.doctor_name || '—'}</Td>
-                      <Td px={2} whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
-                      <Td px={2}>{r.payment_mode || '—'}</Td>
-                      <Td px={2} isNumeric>{r.item_count}</Td>
-                      <Td px={2} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
-                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
-                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
-                      <Td px={2} whiteSpace="nowrap">
-                        <Button size="xs" colorScheme="teal" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
+                      <Td px={1.5}>{r.institute_id}</Td>
+                      <Td px={1.5}>{r.doctor_name || '—'}</Td>
+                      <Td px={1.5}>{categoryLabel(r.category)}</Td>
+                      <Td px={1.5}>{r.payment_mode || '—'}</Td>
+                      <Td px={1.5} isNumeric>{r.item_count}</Td>
+                      <Td px={1.5} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
+                      <Td px={1.5} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
+                      <Td px={1.5} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
+                      <Td px={1.5} textAlign="center" whiteSpace="nowrap">
+                        <Button size="xs" px={2} colorScheme="brand" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
                           aria-label={`View details of ${r.invoice_no || r.patient_name || r.institute_id}`} onClick={() => viewDetails(r)}>
-                          View details
+                          View
                         </Button>
                       </Td>
                     </Tr>
