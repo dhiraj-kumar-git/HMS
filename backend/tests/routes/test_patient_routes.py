@@ -506,3 +506,34 @@ def test_s3_proxy_download_s3_error(client, mocker, app):
     res = client.get("/api/s3/proxy-download?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 500
     assert b"S3 Object Not Found" in res.data
+
+
+def test_s3_urls_include_api_prefix_and_save_metadata_forwards_visit_id(client, mock_db, mocker, app):
+    with app.app_context():
+        lab_token = create_access_token(identity="lab1", additional_claims={"role": "lab_staff"})
+        doc_token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    res_up = client.post(
+        "/api/s3/upload-url",
+        headers={"Authorization": f"Bearer {lab_token}"},
+        json={"instituteId": "123", "filename": "test.pdf", "content_type": "application/pdf"},
+    )
+    assert res_up.status_code == 200
+    assert "/api/s3/proxy-upload?key=" in res_up.get_json()["upload_url"]
+
+    res_view = client.post(
+        "/api/s3/view-url",
+        headers={"Authorization": f"Bearer {doc_token}"},
+        json={"s3_key": "reports/lab1/test.pdf"},
+    )
+    assert res_view.status_code == 200
+    assert "/api/s3/proxy-download?key=reports/lab1/test.pdf" in res_view.get_json()["url"]
+
+    mock_add_report = mocker.patch("database.add_lab_report", return_value=True)
+    res_meta = client.post(
+        "/api/s3/save-metadata",
+        headers={"Authorization": f"Bearer {lab_token}"},
+        json={"instituteId": "123", "visitId": "v777", "key": "reports/lab1/test.pdf", "filename": "test.pdf", "testName": "CBC"},
+    )
+    assert res_meta.status_code == 200
+    assert mock_add_report.call_args[0][1] == "v777"

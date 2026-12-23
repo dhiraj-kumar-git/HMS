@@ -380,3 +380,54 @@ def test_cancel_bill_rejects_already_paid_visit(mocker):
     mock_visits.update_one.assert_not_called()
 
 
+def test_pay_bill_invoice_prefix_uses_ist_date(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_bills = mocker.patch("app.database.inventory.bills")
+    mock_patients.find_one.return_value = {"institute_id": "I123", "workflow_status": "consultation completed"}
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "lab_tests": [{"lab_test": "CBC"}],
+        "prescriptions": [],
+    }
+    mock_visits.update_one.return_value.matched_count = 1
+    mock_bills.count_documents.return_value = 0
+    mocker.patch("app.database.inventory.load_lab_tests_from_config", return_value=[])
+    mocker.patch("app.database.inventory.get_test_price", return_value=100.0)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 19:00 UTC on Dec 22 = 00:30 IST on Dec 23
+            return datetime(2026, 12, 22, 19, 0, tzinfo=timezone.utc)
+
+    mocker.patch("app.database.inventory.datetime", FixedDateTime)
+    res = inv.pay_bill("I123", visit_id="v1", selected_labs=[0], selected_medicines=[])
+    assert res["success"] is True
+    assert res["invoice_no"] == "INV-20261223-0001"
+
+
+def test_cancel_bill_keeps_patient_active_when_other_visit_open(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_patients.find_one.return_value = {"institute_id": "I123"}
+    mock_visits.find_one.return_value = {"visit_id": "v1", "status": "completed", "lab_tests": []}
+    mock_visits.count_documents.return_value = 1
+
+    res = inv.cancel_bill("I123", visit_id="v1")
+    assert res["success"] is True
+    mock_patients.update_one.assert_not_called()
+    mock_visits.update_one.assert_called_once()
+
+
+def test_add_medicine_retries_on_duplicate_key(mocker):
+    from pymongo.errors import DuplicateKeyError
+    mocker.patch("app.database.inventory.generate_medicine_id", side_effect=["MED0001", "MED0002"])
+    mock_inventory = mocker.patch("app.database.inventory.inventory")
+    mock_inventory.insert_one.side_effect = [DuplicateKeyError("dup"), None]
+
+    med_id = inv.add_medicine(item_name="Aspirin", qty="10", sale_rate="5")
+    assert med_id == "MED0002"
+    assert mock_inventory.insert_one.call_count == 2
+
+

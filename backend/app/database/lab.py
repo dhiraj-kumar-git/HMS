@@ -11,8 +11,13 @@ def add_lab_report(institute_id, visit_id, report_details, auto_complete=False):
     if visit_id:
         visit = visits.find_one({"visit_id": visit_id})
     else:
-        # Fallback if visit_id not provided (e.g. from PDF upload endpoint which doesn't know visit_id yet)
-        visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
+        # Prefer the most recent active/un-cancelled visit that actually has lab tests
+        visit = visits.find_one(
+            {"institute_id": institute_id, "lab_tests.0": {"$exists": True}, "status": {"$ne": "cancelled"}},
+            sort=[("booked_at", -1)],
+        )
+        if not visit:
+            visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
         
     if not visit: return False
     
@@ -47,9 +52,9 @@ def add_lab_report(institute_id, visit_id, report_details, auto_complete=False):
         if patient:
             new_workflow_status = patient.get("workflow_status", "completed")
             if new_workflow_status == "lab test pending":
-                # Check if all tests in the last visit are completed
-                last_visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
-                if last_visit and all(t.get("status") == "completed" for t in last_visit.get("lab_tests", [])):
+                target_visit = visits.find_one({"visit_id": visit["visit_id"]}) or visit
+                tests = target_visit.get("lab_tests", [])
+                if tests and all(t.get("status") in ("completed", "cancelled") for t in tests):
                     new_workflow_status = "completed"
                     patients.update_one(
                         {"institute_id": institute_id},

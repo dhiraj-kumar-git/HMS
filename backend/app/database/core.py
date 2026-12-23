@@ -11,6 +11,7 @@ from scripts.collection_format import Visit, User, Medicine
 
 load_dotenv()
 logger = logging.getLogger(__name__)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 # MongoDB connection setup
 MONGO_URI = os.getenv("MONGO_URI")

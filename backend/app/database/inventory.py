@@ -304,23 +304,24 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
         return {"success": False, "error": "Select at least one medicine or lab test to bill"}
 
     now = datetime.now(timezone.utc)
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    now_ist = now.astimezone(IST)
+    today_start = now_ist.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     count = bills.count_documents({"payment_date": {"$gte": today_start}})
 
     bill_docs_to_insert = []
     if med_items and lab_items:
         bill_docs_to_insert.append(_build_bill_document(
-            patient, med_items, "medicine", f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            patient, med_items, "medicine", f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 1):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
         bill_docs_to_insert.append(_build_bill_document(
-            patient, lab_items, "lab_test", f"INV-{now.strftime('%Y%m%d')}-{(count + 2):04d}",
+            patient, lab_items, "lab_test", f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 2):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
     else:
         category = "medicine" if med_items else "lab_test"
         bill_docs_to_insert.append(_build_bill_document(
-            patient, med_items or lab_items, category, f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            patient, med_items or lab_items, category, f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 1):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
 
@@ -338,7 +339,7 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
         claimed_visit_id = visit["visit_id"]
 
     try:
-        invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now, today_start, count)
+        invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now_ist, today_start, count)
         if med_items:
             _decrement_medicine_stock(med_items)
 
@@ -398,14 +399,23 @@ def cancel_bill(institute_id, visit_id=None):
     if visit and visit.get("invoice_no"):
         return {"success": False, "error": "Cannot cancel an already paid bill"}
         
-    patients.update_one(
-        {"institute_id": institute_id},
-        {"$set": {
-            "bill_status": "cancelled",
-            "workflow_status": "completed",
-            "lab_status": "cancelled",
-        }}
-    )
+    other_active = 0
+    if visit:
+        other_active = visits.count_documents({
+            "institute_id": institute_id,
+            "visit_id": {"$ne": visit["visit_id"]},
+            "status": {"$in": ["upcoming", "booked", "confirmed", "checked_in", "consultation"]},
+        })
+
+    if not (isinstance(other_active, int) and other_active > 0):
+        patients.update_one(
+            {"institute_id": institute_id},
+            {"$set": {
+                "bill_status": "cancelled",
+                "workflow_status": "completed",
+                "lab_status": "cancelled",
+            }}
+        )
 
     if visit:
         updated_lab_tests = visit.get("lab_tests", [])
@@ -543,7 +553,16 @@ def add_medicine(
         batch_number=batch_number,
         storage_conditions=storage_conditions
     )
-    inventory.insert_one(medicine.to_dict())
+    for attempt in range(5):
+        doc = medicine.to_dict()
+        doc["medicine_id"] = medicine_id
+        try:
+            inventory.insert_one(doc)
+            return medicine_id
+        except DuplicateKeyError:
+            if attempt == 4:
+                raise
+            medicine_id = generate_medicine_id()
     return medicine_id
 
 # Retrieve all inventory items

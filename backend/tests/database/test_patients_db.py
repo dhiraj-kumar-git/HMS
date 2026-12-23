@@ -438,3 +438,49 @@ def test_family_and_bulk_uppercase_normalization(mocker):
     assert res["success"] == 2
     assert res["failed"] == 0
 
+
+def test_book_appointment_nonexistent_patient_does_not_create_visit(mocker):
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mock_visits = mocker.patch.object(patients_db, "visits")
+    mock_seq = mocker.patch.object(patients_db, "next_sequence")
+    mock_patients.find_one.return_value = None
+
+    assert patients_db.book_appointment("NOPE999", "doc1", "Dr. One", "2026-06-21T10:00") is False
+    mock_seq.assert_not_called()
+    mock_visits.insert_one.assert_not_called()
+
+
+def test_register_patient_uhid_uses_ist_date(mocker):
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mock_patients.find_one.return_value = None
+    mock_seq = mocker.patch.object(patients_db, "next_sequence", return_value=3)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 20:00 UTC = 01:30 IST the next day (2026-12-23)
+            return datetime(2026, 12, 22, 20, 0, tzinfo=timezone.utc)
+
+    mocker.patch.object(patients_db, "datetime", FixedDateTime)
+    patients_db.register_patient({"institute_id": "st1"})
+    mock_seq.assert_called_once_with("uhid_20261223")
+    inserted = mock_patients.insert_one.call_args[0][0]
+    assert inserted["uhid_no"] == "202612230003"
+
+
+def test_doctor_history_sorts_deterministically_and_scopes_root_visit(mocker):
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mock_patients.aggregate.return_value = [{
+        "institute_id": "123",
+        "patient_visits": [
+            {"visit_id": "v1", "doctor_username": "doc1", "status": "completed", "booked_at": "2026-06-20T09:00"},
+            {"visit_id": "v2", "doctor_username": "doc2", "status": "upcoming", "booked_at": "2026-06-21T10:00"},
+        ],
+    }]
+    res = get_patient_history_for_doctor("doc1", "Dr. One", skip=5, limit=10)
+    pipeline = mock_patients.aggregate.call_args[0][0]
+    assert pipeline[2] == {"$sort": {"institute_id": 1}}
+    assert pipeline[3] == {"$skip": 5}
+    assert res[0]["doctor_assigned"] == "doc1"
+    assert res[0]["workflow_status"] == "completed"
+

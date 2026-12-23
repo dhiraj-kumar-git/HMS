@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 import logging
 import mimetypes
@@ -45,8 +45,9 @@ def register_patient():
         institute_id = institute_id.upper()
 
     if patient_type == "Temporary" and not institute_id:
-        # Generate a unique pseudo-ID for temporary guests
-        institute_id = f"TEMP-{datetime.now().strftime('%d%m%Y')}-{uuid.uuid4().hex[:2].upper()}"
+        # Generate a unique pseudo-ID for temporary guests using IST date
+        ist_date = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime('%d%m%Y')
+        institute_id = f"TEMP-{ist_date}-{uuid.uuid4().hex[:6].upper()}"
 
     if patient_type == "Temporary":
         if not all([name, date_of_birth, gender, contact_no, email, institute_id]):
@@ -498,7 +499,7 @@ def generate_upload_url():
     key = f"reports/{user}/{uuid.uuid4()}_{filename}"
 
     try:
-        proxy_url = f"{request.host_url.rstrip('/')}/s3/proxy-upload?key={key}"
+        proxy_url = f"{request.host_url.rstrip('/')}/api/s3/proxy-upload?key={key}"
 
         return jsonify({
             "upload_url": proxy_url,
@@ -538,6 +539,7 @@ def save_s3_metadata():
     data = request.json or {}
 
     institute_id = data.get("instituteId")
+    visit_id = data.get("visitId") or data.get("visit_id")
     key = data.get("key")
     filename = data.get("filename")
     test_name = data.get("testName")
@@ -558,7 +560,7 @@ def save_s3_metadata():
     }
 
     try:
-        if database.add_lab_report(institute_id, None, report_data):
+        if database.add_lab_report(institute_id, visit_id, report_data):
             return jsonify({"message": "Metadata saved"}), 200
         else:
             return jsonify({"error": "Patient not found"}), 404
@@ -578,7 +580,7 @@ def generate_view_url():
         return jsonify({"error": "Invalid key"}), 400
 
     try:
-        proxy_url = f"{request.host_url.rstrip('/')}/s3/proxy-download?key={key}"
+        proxy_url = f"{request.host_url.rstrip('/')}/api/s3/proxy-download?key={key}"
         return jsonify({"url": proxy_url})
     except Exception as e:
         return jsonify({"error": str(e)}), 500

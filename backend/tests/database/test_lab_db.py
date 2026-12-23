@@ -135,3 +135,15 @@ def test_get_lab_patients_pipeline_excludes_empty_invoice_and_cancelled(mocker):
     assert confirmed_match["status"] == {"$ne": "cancelled"}
     assert upcoming_match["invoice_no"] == {"$in": [None, ""]}
 
+
+def test_add_lab_report_without_visit_id_prefers_lab_visit(mocker):
+    mock_visits = mocker.patch.object(lab_db, "visits")
+    mocker.patch.object(lab_db, "patients")
+    mock_visits.find_one.return_value = {"visit_id": "v_lab"}
+    mock_visits.update_one.return_value.modified_count = 1
+
+    assert lab_db.add_lab_report("I1", None, {"test_name": "CBC"}) is True
+    first_query = mock_visits.find_one.call_args_list[0][0][0]
+    assert first_query["lab_tests.0"] == {"$exists": True}
+    assert first_query["status"] == {"$ne": "cancelled"}
+

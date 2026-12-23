@@ -48,9 +48,10 @@ def register_patient(patient_data):
 
     registration_time = datetime.now(timezone.utc)
     patient_data["registration_time"] = registration_time
-    uhid_seq = next_sequence(f"uhid_{registration_time.strftime('%Y%m%d')}")
+    reg_ist = registration_time.astimezone(IST)
+    uhid_seq = next_sequence(f"uhid_{reg_ist.strftime('%Y%m%d')}")
     if uhid_seq:
-        patient_data["uhid_no"] = f"{registration_time.strftime('%Y%m%d')}{uhid_seq:04d}"
+        patient_data["uhid_no"] = f"{reg_ist.strftime('%Y%m%d')}{uhid_seq:04d}"
     patient_data["account_status"] = patient_data.get("account_status", "active")
     
     # Ensure date_of_birth is a datetime object for $dateDiff aggregation
@@ -127,6 +128,8 @@ MAX_PATIENT_ACTIVE_VISITS = 3
 def book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status="booked", booked_by="patient"):
     if institute_id:
         institute_id = institute_id.upper()
+    if not patients.find_one({"institute_id": institute_id}, {"_id": 1}):
+        return False
     # Create the Visit
     v = Visit(
         visit_id=str(uuid.uuid4()),
@@ -336,7 +339,7 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
         if key in patient and isinstance(patient[key], (datetime, date)):
             patient[key] = patient[key].isoformat()
 
-    patient_visits = sorted(patient.pop("patient_visits", []), key=lambda x: x.get("booked_at", ""))
+    patient_visits = sorted(patient.pop("patient_visits", []), key=lambda x: str(x.get("booked_at") or ""))
 
     patient["appointments"] = []
     patient["prescriptions"] = []
@@ -682,8 +685,7 @@ def _get_active_visit_id(institute_id, doctor_username=None):
         return visit["visit_id"]
     return None
 def get_patient_history_for_doctor(doctor_username, doctor_display_name, skip=0, limit=0, days=7):
-    from datetime import datetime, timedelta, timezone
-    date_limit = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    date_limit = (datetime.now(IST) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M")
     
     pipeline = [
         {
@@ -707,7 +709,8 @@ def get_patient_history_for_doctor(doctor_username, doctor_display_name, skip=0,
                     }
                 }
             }
-        }
+        },
+        {"$sort": {"institute_id": 1}}
     ]
     if skip > 0:
         pipeline.append({"$skip": skip})
@@ -719,7 +722,7 @@ def get_patient_history_for_doctor(doctor_username, doctor_display_name, skip=0,
     pts = list(patients.aggregate(pipeline))
     result = []
     for p in pts:
-        assembled = _map_aggregated_patient(p)
+        assembled = _map_aggregated_patient(p, active_doctor_username=doctor_username)
         if assembled:
             assembled.pop("_id", None)
             result.append(assembled)
@@ -779,7 +782,7 @@ def search_past_patients_for_doctor(doctor_username, doctor_display_name, instit
     pts = list(patients.aggregate(pipeline))
     result = []
     for p in pts:
-        assembled = _map_aggregated_patient(p)
+        assembled = _map_aggregated_patient(p, active_doctor_username=doctor_username)
         if assembled:
             assembled.pop("_id", None)
             result.append(assembled)
