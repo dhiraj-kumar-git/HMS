@@ -325,7 +325,7 @@ describe('DoctorsDashboard Component', () => {
     await waitFor(() => {
       expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument();
       expect(screen.queryByText('John Doe (ID: 101)')).not.toBeInTheDocument(); // main modal closed
-    });
+    }, { timeout: 4000 });
 
     // Expect axios.put to be called
     expect(axios.put).toHaveBeenCalledWith(

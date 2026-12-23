@@ -28,11 +28,12 @@ import {
   ModalCloseButton,
   IconButton
 } from '@chakra-ui/react';
-import { FiRefreshCw, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiRefreshCw, FiChevronLeft, FiChevronRight, FiClock, FiCheckCircle, FiActivity, FiCalendar } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 import PrescriptionModal from '../../components/PrescriptionModal';
+import { StatStrip, ToolbarBand } from '../../components/ui';
 
 export default function ReceptionistQueue() {
   const [queue, setQueue] = useState([]);
@@ -112,7 +113,7 @@ export default function ReceptionistQueue() {
         }
       } else {
         toast({
-          title: `Status updated to ${status}`,
+          title: `Status updated to ${toTitleCase((status || '').replace(/_/g, ' '))}`,
           status: "success",
           duration: 2000,
           isClosable: true,
@@ -163,22 +164,33 @@ export default function ReceptionistQueue() {
       : data;
 
     return (
-      <Box mb={6}>
-        {title && <Text fontSize="md" fontWeight="bold" mb={2} color="gray.700">{title}</Text>}
-        <Box overflowX="auto" bg="white" p={4} borderRadius="md" shadow="sm">
+      <Box mb={5}>
+        {title && (
+          <Flex align="center" gap={2} mb={2}>
+            <Text fontSize="sm" fontWeight="bold" color="brand.800" textTransform="uppercase" letterSpacing="0.03em">
+              {title}
+            </Text>
+            <Badge colorScheme="brand" variant="subtle" fontSize="xs" borderRadius="full" px={2}>
+              {data.length}
+            </Badge>
+          </Flex>
+        )}
+        <Box overflowX="auto" bg="white" border="1px solid" borderColor="gray.200" borderRadius="xl" boxShadow="xs">
           {data.length === 0 ? (
-            <Text color="gray.500" fontStyle="italic">No {title.toLowerCase()} found.</Text>
+            <Text color="gray.500" fontSize="sm" fontStyle="italic" p={5} textAlign="center">
+              No {title.toLowerCase()} found.
+            </Text>
           ) : (
             <>
-              <Table variant="simple" size="sm" sx={{ tableLayout: 'fixed' }}>
+              <Table variant="simple" size="sm">
                 <Thead>
                   <Tr>
-                    <Th w="15%">Date & Time</Th>
-                    <Th w="25%">Patient Info</Th>
-                    <Th w="15%">Institute ID</Th>
-                    <Th w="15%">Doctor</Th>
-                    <Th w="10%" textAlign="center">Status</Th>
-                    <Th w="20%" textAlign="center">Actions</Th>
+                    <Th>Date & Time</Th>
+                    <Th>Patient Info</Th>
+                    <Th>Institute ID</Th>
+                    <Th>Doctor</Th>
+                    <Th textAlign="center">Status</Th>
+                    <Th textAlign="center">Actions</Th>
                   </Tr>
                 </Thead>
                 <Tbody>
@@ -250,8 +262,8 @@ export default function ReceptionistQueue() {
                 </Tbody>
               </Table>
               {isPaginated && data.length > itemsPerPage && (
-                <Flex justify="space-between" align="center" mt={4}>
-                  <Text fontSize="sm" color="gray.500">
+                <Flex justify="space-between" align="center" px={4} py={3} borderTop="1px solid" borderColor="gray.100">
+                  <Text fontSize="xs" color="gray.500">
                     Showing {paginatedData.length} of {data.length} entries
                   </Text>
                   <HStack>
@@ -262,7 +274,7 @@ export default function ReceptionistQueue() {
                       onClick={() => setPage(currentPage - 1)}
                       aria-label="Previous Page"
                     />
-                    <Text fontSize="sm">
+                    <Text fontSize="xs" fontWeight="semibold">
                       Page {currentPage} of {Math.ceil(data.length / itemsPerPage)}
                     </Text>
                     <IconButton
@@ -282,23 +294,28 @@ export default function ReceptionistQueue() {
     );
   };
 
+  const bookedCount = queue.filter((a) => a.status === 'booked').length;
+  const confirmedCount = queue.filter((a) => a.status === 'confirmed').length;
+  const checkedInCount = queue.filter((a) => a.status === 'checked_in').length;
+
   return (
     <VStack spacing={4} align="stretch">
+      <StatStrip
+        mb={0}
+        columns={{ base: 2, md: 4 }}
+        items={[
+          { label: 'Queue Total', value: queue.length, icon: FiCalendar, accent: 'brand' },
+          { label: 'Booked (Unconfirmed)', value: bookedCount, icon: FiClock, accent: 'bitsGold' },
+          { label: 'Confirmed', value: confirmedCount, icon: FiCheckCircle, accent: 'green' },
+          { label: 'Checked In', value: checkedInCount, icon: FiActivity, accent: 'purple' },
+        ]}
+      />
+
       {/* Controls / Filters */}
-      <Flex
-        bg="gray.50"
-        p={4}
-        borderRadius="md"
-        border="1px solid"
-        borderColor="gray.200"
-        justify="space-between"
-        align="flex-end"
-        wrap="wrap"
-        gap={4}
-      >
-        <HStack spacing={4} wrap="wrap">
+      <ToolbarBand mb={0} align="flex-end">
+        <HStack spacing={3} wrap="wrap">
           <FormControl w="auto">
-            <FormLabel htmlFor="start-date" fontSize="sm" mb={1}>Start Date</FormLabel>
+            <FormLabel htmlFor="start-date" mb={1}>Start Date</FormLabel>
             <Input
               id="start-date"
               data-testid="start-date-input"
@@ -306,11 +323,10 @@ export default function ReceptionistQueue() {
               size="sm"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              bg="white"
             />
           </FormControl>
           <FormControl w="auto">
-            <FormLabel htmlFor="end-date" fontSize="sm" mb={1}>End Date</FormLabel>
+            <FormLabel htmlFor="end-date" mb={1}>End Date</FormLabel>
             <Input
               id="end-date"
               data-testid="end-date-input"
@@ -318,18 +334,16 @@ export default function ReceptionistQueue() {
               size="sm"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              bg="white"
             />
           </FormControl>
           <FormControl w="auto">
-            <FormLabel htmlFor="status-filter" fontSize="sm" mb={1}>Status</FormLabel>
+            <FormLabel htmlFor="status-filter" mb={1}>Status</FormLabel>
             <Select
               id="status-filter"
               data-testid="status-filter-select"
               size="sm"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              bg="white"
               minW="150px"
             >
               <option value="active">Active (Pending)</option>
@@ -345,7 +359,7 @@ export default function ReceptionistQueue() {
         </HStack>
         <Button
           leftIcon={<FiRefreshCw />}
-          colorScheme="blue"
+          colorScheme="brand"
           size="sm"
           onClick={fetchQueue}
           variant="outline"
@@ -353,7 +367,7 @@ export default function ReceptionistQueue() {
         >
           Refresh
         </Button>
-      </Flex>
+      </ToolbarBand>
 
       <Box overflowX="auto">
         {loading ? (

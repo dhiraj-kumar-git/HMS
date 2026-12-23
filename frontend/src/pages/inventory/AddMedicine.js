@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Box,
   Button,
   FormControl,
   FormLabel,
@@ -11,15 +10,16 @@ import {
   Heading,
   VStack,
   SimpleGrid,
-  Divider,
-  Text,
   Flex,
   useToast,
   useColorModeValue,
 } from '@chakra-ui/react';
+import { FiPackage, FiTag, FiInfo } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
+import { PageContainer, SectionCard, FormSection } from '../../components/ui';
+import { toTitleCase } from '../../utils/utils';
 
 function AddMedicine() {
   // Initial form state for adding medicine
@@ -194,45 +194,28 @@ function AddMedicine() {
   };
 
   // Define theme colors for consistency.
-  const bgColor = useColorModeValue('gray.50', 'gray.700');
+  const bgColor = useColorModeValue('bg.canvas', 'gray.800');
   const cardBg = useColorModeValue('white', 'gray.800');
 
   return (
     <Flex direction="column" minH="100vh" bg={bgColor}>
       <AppHeader
         title="Medical Store - Add Medicine"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={handleLogout}
-        showWelcome={false}
-        sticky
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/medical-store.html"
       />
 
-      {/* Main Content Container */}
-      <Box as="main" flex="1" p={{ base: '4', md: '6' }}>
-        {/* Card Container with its own scrolling */}
-        <Box
-          maxW="container.md"
-          mx="auto"
-          bg={cardBg}
-          boxShadow="md"
-          borderRadius="2xl"
-          p={8}
-          maxH="calc(100vh - 100px)"
-          overflowY="auto"
-        >
-          <Heading mb={6} textAlign="center" color="blue.800">
+      <PageContainer maxW="1360px" bg={bgColor}>
+        <SectionCard bg={cardBg} p={{ base: 4, md: 6 }}>
+          <Heading mb={4} size="md" color="brand.800">
             Add Medicine
           </Heading>
           <form onSubmit={handleSubmit} noValidate>
-            <VStack spacing={6} align="stretch">
-              <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
-                  Basic Information &amp; Stock
-                </Text>
-                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+            <VStack spacing={4} align="stretch">
+              <FormSection title="Basic Information & Stock" subtitle="Medicine identification, batch, and shelf location" icon={FiPackage}>
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={3}>
                   <FormControl id="med-item-name" isRequired>
                     <FormLabel>Item Name</FormLabel>
                     <Input id="med-item-name" name="item_name" value={formData.item_name} onChange={handleChange} placeholder="Item Name" />
@@ -270,30 +253,25 @@ function AddMedicine() {
                   <FormControl id="med-expiry-date" isRequired>
                     <FormLabel>Expiry Date</FormLabel>
                     <Input id="med-expiry-date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} placeholder="MM/YY or YYYY-MM-DD" />
-                    <FormHelperText>Format: MM/YY or YYYY-MM-DD</FormHelperText>
+                    <FormHelperText fontSize="xs">Format: MM/YY or YYYY-MM-DD</FormHelperText>
                   </FormControl>
                   <FormControl id="med-schedule">
                     <FormLabel>Schedule</FormLabel>
                     <Input id="med-schedule" name="schedule" value={formData.schedule} onChange={handleChange} placeholder="Schedule" />
                   </FormControl>
-                  <FormControl id="med-storage">
+                  <FormControl id="med-storage" gridColumn={{ lg: 'span 3' }}>
                     <FormLabel>Storage Conditions</FormLabel>
                     <Input id="med-storage" name="storage_conditions" value={formData.storage_conditions} onChange={handleChange} placeholder="Storage Conditions" />
                   </FormControl>
                 </SimpleGrid>
-              </Box>
+              </FormSection>
 
-              <Divider />
-
-              <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
-                  Pricing, Units &amp; GST
-                </Text>
-                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+              <FormSection title="Pricing, Units & GST" subtitle="Sale rate, packaging units, and tax categorization" icon={FiTag} accent="bitsGold">
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={3}>
                   <FormControl id="med-sale-rate" isRequired>
                     <FormLabel>Sale Rate</FormLabel>
                     <Input id="med-sale-rate" name="sale_rate" value={formData.sale_rate} onChange={handleChange} placeholder="Sale Rate" type="number" min="0.01" step="0.01" />
-                    <FormHelperText>Price per unit/pack in ₹</FormHelperText>
+                    <FormHelperText fontSize="xs">Price per unit/pack in ₹</FormHelperText>
                   </FormControl>
                   <FormControl>
                     <FormLabel>Unit</FormLabel>
@@ -319,24 +297,19 @@ function AddMedicine() {
                     <FormLabel>GST Category</FormLabel>
                     <Input name="gst_category" value={formData.gst_category} onChange={handleChange} placeholder="GST Category" />
                   </FormControl>
-                  <Flex align="center" gap={6} pt={{ md: 6 }}>
-                    <Checkbox name="nil_rated" isChecked={formData.nil_rated} onChange={handleChange}>
+                  <Flex align="center" gap={6} pt={{ md: 5 }} gridColumn={{ lg: 'span 2' }}>
+                    <Checkbox size="sm" name="nil_rated" isChecked={formData.nil_rated} onChange={handleChange}>
                       Nil Rated?
                     </Checkbox>
-                    <Checkbox name="non_gst_item" isChecked={formData.non_gst_item} onChange={handleChange}>
+                    <Checkbox size="sm" name="non_gst_item" isChecked={formData.non_gst_item} onChange={handleChange}>
                       Non GST Item?
                     </Checkbox>
                   </Flex>
                 </SimpleGrid>
-              </Box>
+              </FormSection>
 
-              <Divider />
-
-              <Box>
-                <Text fontSize="sm" fontWeight="bold" color="blue.700" textTransform="uppercase" mb={3}>
-                  Additional Catalog Details
-                </Text>
-                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+              <FormSection title="Additional Catalog Details" subtitle="Identifiers, catalog links, and notes" icon={FiInfo}>
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={3}>
                   <FormControl>
                     <FormLabel>Item No</FormLabel>
                     <Input name="item_no" value={formData.item_no} onChange={handleChange} placeholder="Item Number" />
@@ -349,14 +322,6 @@ function AddMedicine() {
                     <FormLabel>Linked Item (Store)</FormLabel>
                     <Input name="linked_item_store" value={formData.linked_item_store} onChange={handleChange} placeholder="Linked Item" />
                   </FormControl>
-                  <Flex align="center" gap={6} pt={{ md: 6 }}>
-                    <Checkbox name="for_web" isChecked={formData.for_web} onChange={handleChange}>
-                      For Web?
-                    </Checkbox>
-                    <Checkbox name="no_med_rem" isChecked={formData.no_med_rem} onChange={handleChange}>
-                      No Med Rem?
-                    </Checkbox>
-                  </Flex>
                   <FormControl>
                     <FormLabel>Main Image 1</FormLabel>
                     <Input name="main_image1" value={formData.main_image1} onChange={handleChange} placeholder="Main Image 1 URL" />
@@ -365,20 +330,30 @@ function AddMedicine() {
                     <FormLabel>Main Image 2</FormLabel>
                     <Input name="main_image2" value={formData.main_image2} onChange={handleChange} placeholder="Main Image 2 URL" />
                   </FormControl>
+                  <Flex align="center" gap={6} pt={{ md: 5 }}>
+                    <Checkbox size="sm" name="for_web" isChecked={formData.for_web} onChange={handleChange}>
+                      For Web?
+                    </Checkbox>
+                    <Checkbox size="sm" name="no_med_rem" isChecked={formData.no_med_rem} onChange={handleChange}>
+                      No Med Rem?
+                    </Checkbox>
+                  </Flex>
+                  <FormControl gridColumn={{ md: 'span 2', lg: 'span 3' }}>
+                    <FormLabel>Detail</FormLabel>
+                    <Textarea rows={2} name="detail" value={formData.detail} onChange={handleChange} placeholder="Detail" />
+                  </FormControl>
                 </SimpleGrid>
-                <FormControl mt={4}>
-                  <FormLabel>Detail</FormLabel>
-                  <Textarea name="detail" value={formData.detail} onChange={handleChange} placeholder="Detail" />
-                </FormControl>
-              </Box>
+              </FormSection>
 
-              <Button colorScheme="blue" type="submit" width="full" size="lg">
-                Add Medicine
-              </Button>
+              <Flex justify="flex-end">
+                <Button colorScheme="brand" type="submit" px={8} size="md">
+                  Add Medicine
+                </Button>
+              </Flex>
             </VStack>
           </form>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

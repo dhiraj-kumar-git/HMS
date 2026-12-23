@@ -33,6 +33,7 @@ import {
 import { FiDownload, FiUploadCloud, FiFile } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
+import { SectionCard } from '../../components/ui';
 
 function BulkUploader({ title, description, badgeText, templateRoute, uploadRoute, templateName }) {
   const toast = useToast();
@@ -376,16 +377,16 @@ function BulkUploader({ title, description, badgeText, templateRoute, uploadRout
 
 function BulkRegistration() {
   return (
-    <Box maxW="900px" mx="auto" mt={4}>
-      <Heading size="lg" mb={6}>Bulk Registration</Heading>
-      <Tabs isFitted variant="enclosed" colorScheme="blue">
-        <TabList mb="1em">
-          <Tab>Student Bulk Registration</Tab>
-          <Tab>Faculty & Staff Bulk Registration</Tab>
+    <SectionCard maxW="1100px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
+      <Heading size="md" color="brand.800" mb={4}>Bulk Registration</Heading>
+      <Tabs isFitted variant="enclosed" colorScheme="brand" size="sm">
+        <TabList mb={4}>
+          <Tab fontWeight="semibold">Student Bulk Registration</Tab>
+          <Tab fontWeight="semibold">Faculty &amp; Staff Bulk Registration</Tab>
         </TabList>
 
         <TabPanels>
-          <TabPanel>
+          <TabPanel px={0} py={2}>
             <BulkUploader
               title="Student Bulk Registration"
               description="Download the template, fill it with student data, and upload it back. The system will automatically ignore duplicates based on Institute ID."
@@ -394,7 +395,7 @@ function BulkRegistration() {
               templateName="student_bulk_registration_template.xlsx"
             />
           </TabPanel>
-          <TabPanel>
+          <TabPanel px={0} py={2}>
             <BulkUploader
               title="Faculty/Staff & Dependants Bulk Registration"
               description="Upload Faculty/Staff and their Dependants together. Ensure the primary member's ID matches the dependant's primary_psrn_id column."
@@ -406,7 +407,7 @@ function BulkRegistration() {
           </TabPanel>
         </TabPanels>
       </Tabs>
-    </Box>
+    </SectionCard>
   );
 }
 

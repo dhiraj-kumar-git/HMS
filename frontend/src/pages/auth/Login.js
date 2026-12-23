@@ -79,31 +79,37 @@ function Login({ onLogin }) {
       direction="column"
       w="100%"
       minH="100vh"
-      bg="gray.50"
+      bg="bg.canvas"
       overflow="hidden"
       bgSize="cover"
       bgPos="center"
       bgImage={`url(${medicalCenterBg})`}
     >
-      <Flex flex="1" align="center" justify="center">
+      <Flex flex="1" align="center" justify="center" p={4} bg="rgba(12, 39, 86, 0.38)">
         <Box
           bg="white"
-          borderRadius="lg"
-          boxShadow="md"
-          p={{ base: "4", md: "6" }}
+          borderRadius="2xl"
+          boxShadow="2xl"
+          borderTop="4px solid"
+          borderTopColor="bitsGold.500"
+          p={{ base: 6, md: 8 }}
           maxW="md"
           w="full"
         >
           <Image
             src={bitsLogo}
             alt="BITS Pilani"
-            boxSize="80px"
+            boxSize="72px"
+            objectFit="contain"
             mx="auto"
-            mb={4}
+            mb={3}
           />
-          <Heading size="lg" mb="6" textAlign="center" color="brand.500">
+          <Heading size="lg" mb={1} textAlign="center" color="brand.800">
             Login to BITS MED-C
           </Heading>
+          <Text fontSize="xs" fontWeight="semibold" color="gray.500" textAlign="center" mb={6}>
+            Pilani Medical Centre
+          </Text>
 
           {error && (
             <Text color="red.500" mb="4" fontWeight="bold" textAlign="center">

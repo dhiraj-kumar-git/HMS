@@ -47,8 +47,12 @@ import {
   FiCheckCircle,
   FiSearch,
   FiMail,
+  FiClipboard,
+  FiClock,
+  FiActivity,
 } from "react-icons/fi";
 import AppHeader, { formatStaffName } from "../../components/AppHeader";
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from "../../components/ui";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -828,7 +832,7 @@ export default function LabTestDashboard() {
   const paginatedUpcoming = filteredUpcoming.slice((upcomingPage - 1) * ITEMS_PER_PAGE, upcomingPage * ITEMS_PER_PAGE);
 
   return (
-    <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Lab Orders & Results"
         username={formatStaffName(username)}
@@ -837,33 +841,21 @@ export default function LabTestDashboard() {
         guideUrl="/guides/lab-staff.html"
       />
 
-      {/* MAIN */}
-      <Box
-        as="main"
-        flex="1"
-        overflowY="auto"
-        p={{ base: 4, md: 6 }}
-        maxW="1600px"
-        mx="auto"
-        w="100%"
-      >
-        <Box
-          bg="white"
-          borderRadius="2xl"
-          boxShadow="md"
-          border="1px solid"
-          borderColor="gray.200"
-          p={6}
-        >
+      <PageContainer maxW="1400px">
+        <SectionCard>
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: "Confirmed Orders", value: filteredConfirmed.length, icon: FiClipboard, accent: "brand" },
+              { label: "Upcoming Orders", value: filteredUpcoming.length, icon: FiClock, accent: "bitsGold" },
+              { label: "Ready to Complete", value: filteredConfirmed.filter(isPatientLabComplete).length, icon: FiActivity, accent: "green" },
+            ]}
+          />
+
           {/* Filter Toolbar */}
-          <Flex
-            direction={{ base: "column", lg: "row" }}
-            justify="space-between"
-            gap={4}
-            mb={6}
-            align={{ base: "stretch", lg: "center" }}
-          >
-            <InputGroup maxW={{ base: "100%", lg: "380px" }}>
+          <ToolbarBand mb={5}>
+            <InputGroup size="sm" maxW={{ base: "100%", lg: "360px" }}>
               <InputLeftElement pointerEvents="none">
                 <FiSearch color="gray.400" />
               </InputLeftElement>
@@ -871,11 +863,6 @@ export default function LabTestDashboard() {
                 placeholder="Search patient, ID, or doctor..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                bg="gray.50"
-                borderRadius="xl"
-                border="1px solid"
-                borderColor="gray.200"
-                _focus={{ borderColor: "blue.400", bg: "white" }}
               />
             </InputGroup>
             <Flex
@@ -892,10 +879,6 @@ export default function LabTestDashboard() {
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     w="140px"
-                    bg="gray.50"
-                    borderRadius="xl"
-                    border="1px solid"
-                    borderColor="gray.200"
                     size="sm"
                   />
                   <Text fontSize="xs" color="gray.400">to</Text>
@@ -904,16 +887,12 @@ export default function LabTestDashboard() {
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     w="140px"
-                    bg="gray.50"
-                    borderRadius="xl"
-                    border="1px solid"
-                    borderColor="gray.200"
                     size="sm"
                   />
                 </HStack>
               </HStack>
               <HStack spacing={2} align="center" justify="space-between" alignSelf={{ base: "stretch", sm: "auto" }}>
-                <Badge colorScheme="blue" variant="subtle" fontSize="xs" px={3} py={1} borderRadius="full">
+                <Badge colorScheme="brand" variant="subtle" fontSize="xs" px={3} py={1} borderRadius="full">
                   Pending: {filteredConfirmed.length}
                 </Badge>
                 <IconButton
@@ -922,12 +901,13 @@ export default function LabTestDashboard() {
                   onClick={fetchPatients}
                   isLoading={listLoading}
                   variant="outline"
+                  size="sm"
                   borderRadius="full"
-                  colorScheme="blue"
+                  colorScheme="brand"
                 />
               </HStack>
             </Flex>
-          </Flex>
+          </ToolbarBand>
 
           {listLoading ? (
             <Flex align="center" justify="center" py="12">
@@ -948,14 +928,14 @@ export default function LabTestDashboard() {
                   </Flex>
                 ) : (
                   <>
-                    <Table variant="simple" size="md" minW="900px">
-                      <Thead bg="gray.50">
+                    <Table variant="simple" size="sm">
+                      <Thead>
                         <Tr>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Institute ID</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%">Patient Details</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Doctor</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%" textAlign="center">Lab Test Order Time</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="30%" textAlign="center">Actions</Th>
+                          <Th py={3}>Institute ID</Th>
+                          <Th py={3}>Patient Details</Th>
+                          <Th py={3}>Doctor</Th>
+                          <Th py={3} textAlign="center">Lab Test Order Time</Th>
+                          <Th py={3} textAlign="center">Actions</Th>
                         </Tr>
                       </Thead>
                       <Tbody>
@@ -1087,14 +1067,14 @@ export default function LabTestDashboard() {
                         </Flex>
                       ) : (
                         <>
-                          <Table variant="simple" size="md" minW="900px">
-                            <Thead bg="gray.50">
+                          <Table variant="simple" size="sm">
+                            <Thead>
                               <Tr>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Institute ID</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%">Patient Details</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Doctor</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%" textAlign="center">Lab Test Order Time</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="30%">Lab Test Name</Th>
+                                <Th py={3}>Institute ID</Th>
+                                <Th py={3}>Patient Details</Th>
+                                <Th py={3}>Doctor</Th>
+                                <Th py={3} textAlign="center">Lab Test Order Time</Th>
+                                <Th py={3}>Lab Test Name</Th>
                               </Tr>
                             </Thead>
                             <Tbody>
@@ -1178,19 +1158,19 @@ export default function LabTestDashboard() {
               </Accordion>
             </>
           )}
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
 
       {/* PATIENT MODAL */}
       <Modal isOpen={isOpen} onClose={handleModalClose} size="4xl" isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="blue.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800">
             {selectedPatient
               ? `${toTitleCase(selectedPatient.name)} (ID: ${selectedPatient.institute_id})`
               : "Patient Details"}
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody bg="gray.50">
             {testsLoading ? (
               <Flex align="center" justify="center" h="200px">
@@ -1343,11 +1323,11 @@ export default function LabTestDashboard() {
       {/* UPLOAD LAB REPORT MODAL */}
       <Modal isOpen={isUploadOpen} onClose={onUploadClose} size="xl" isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="green.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800">
             Upload Lab Report
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody p={6}>
             {uploadPatient && (
               <Stack spacing={6}>
@@ -1578,11 +1558,11 @@ export default function LabTestDashboard() {
       {/* COMPLETE LAB REPORT CONFIRMATION MODAL */}
       <Modal isOpen={isCompleteOpen} onClose={onCompleteClose} size="6xl" isCentered scrollBehavior="inside">
         <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
-        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl">
-          <ModalHeader bg="green.600" color="white" py={5} px={6}>
+        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl" borderTop="4px solid" borderTopColor="green.500">
+          <ModalHeader bg="green.50" color="green.900" py={4} px={6}>
             Confirm Lab Test Report Completion
           </ModalHeader>
-          <ModalCloseButton color="white" top="20px" right="20px" />
+          <ModalCloseButton top="16px" right="16px" />
           <ModalBody bg="gray.50" p={6}>
             {selectedPatient && (
               <Grid templateColumns={{ base: "1fr", lg: "1.1fr 1.3fr" }} gap={6} alignItems="start">
@@ -1837,11 +1817,11 @@ export default function LabTestDashboard() {
       {/* DELETE CONFIRMATION MODAL */}
       <Modal isOpen={isDeleteConfirmOpen} onClose={onDeleteConfirmClose} isCentered>
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="red.600" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="red.500">
+          <ModalHeader bg="red.50" color="red.800">
             Confirm File Deletion
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody py={6}>
             <Text>Are you sure you want to delete the uploaded report for <strong>{deleteTarget?.testName}</strong>?</Text>
             <Text fontSize="xs" color="gray.500" mt={2}>This action cannot be undone and will remove the file from storage.</Text>
@@ -1860,11 +1840,11 @@ export default function LabTestDashboard() {
       {/* SAVE REPORT DETAILS CONFIRMATION MODAL */}
       <Modal isOpen={isSaveConfirmOpen} onClose={onSaveConfirmClose} isCentered size="md">
         <ModalOverlay />
-        <ModalContent>
-          <ModalHeader bg="yellow.500" color="white">
+        <ModalContent borderTop="4px solid" borderTopColor="orange.400">
+          <ModalHeader bg="orange.50" color="orange.900">
             Confirm Save Report Details
           </ModalHeader>
-          <ModalCloseButton color="white" />
+          <ModalCloseButton />
           <ModalBody py={6}>
             {(() => {
               const { total, filled, unfilled } = getSaveReportSummary();

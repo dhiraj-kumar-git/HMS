@@ -29,12 +29,13 @@ import {
   ModalCloseButton,
   ModalFooter
 } from '@chakra-ui/react';
-import { FiArrowLeft, FiUserCheck, FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
+import { FiArrowLeft, FiUserCheck, FiPlus, FiTrash2, FiEdit2, FiUser, FiUsers } from 'react-icons/fi';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString } from '../../utils/utils';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard, FormSection } from '../../components/ui';
 
 const getRelationOptions = (gender) => {
   if (gender === 'Male') return ["Spouse", "Father", "Son", "Father-in-law", "Other"];
@@ -359,248 +360,251 @@ const ReceptionistStaffRegistration = () => {
   };
 
   return (
-    <Flex direction="column" h="100vh" bg="gray.50" overflow="hidden">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Register Patient" username={username} guideUrl="/guides/receptionist.html" />
 
       {/* Main Content Area */}
-      <Box p={{ base: "4", md: "8" }} flex="1" overflowY="auto">
-        <Box w="100%" maxW="900px" mx="auto" bg="white" borderRadius="2xl" boxShadow="xl" p={8}>
-          <Button
-            leftIcon={<FiArrowLeft />}
-            variant="ghost"
-            colorScheme="blue"
-            mb={6}
-            onClick={() => navigate('/receptionist/register-patient')}
-          >
-            Back
-          </Button>
+      <PageContainer maxW="1240px">
+        <SectionCard p={{ base: 4, md: 6 }}>
+          <Flex justify="space-between" align="center" wrap="wrap" gap={3} mb={4} pb={3} borderBottom="1px solid" borderColor="gray.100">
+            <Flex align="center" gap={2.5}>
+              <Icon as={FiUserCheck} w={6} h={6} color="brand.600" />
+              <Box>
+                <Heading as="h2" size="md" color="brand.800">
+                  Faculty & Staff Registration
+                </Heading>
+                <Text fontSize="xs" color="gray.500">
+                  Register faculty, staff, and family dependants under a single PSRN ID.
+                </Text>
+              </Box>
+            </Flex>
+            <Button
+              leftIcon={<FiArrowLeft />}
+              variant="outline"
+              size="sm"
+              colorScheme="brand"
+              onClick={() => navigate('/receptionist/register-patient')}
+            >
+              Back
+            </Button>
+          </Flex>
 
-        <Flex align="center" mb={6}>
-          <Icon as={FiUserCheck} w={8} h={8} color="blue.500" mr={3} />
-          <Heading as="h2" size="xl" color="gray.800">
-            Faculty & Staff Registration
-          </Heading>
-        </Flex>
-
-        <Tabs isFitted variant="enclosed" colorScheme="blue">
-          <TabList mb="1em">
-            <Tab>New Registration</Tab>
-            <Tab>Add New Dependant</Tab>
+        <Tabs isFitted variant="enclosed" colorScheme="brand" size="sm">
+          <TabList mb={4}>
+            <Tab fontWeight="semibold">New Registration</Tab>
+            <Tab fontWeight="semibold">Add New Dependant</Tab>
           </TabList>
 
           <TabPanels>
-            <TabPanel>
+            <TabPanel px={0} py={2}>
               <form onSubmit={submitNewRegistration}>
-                <VStack spacing={6} align="stretch">
-                  <Heading size="md" color="blue.600">Primary Member Details</Heading>
+                <VStack spacing={4} align="stretch">
+                  <FormSection title="Primary Member Details" subtitle="PSRN identity, contact info, and quarters" icon={FiUser}>
+                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={3}>
+                      <FormControl isRequired>
+                        <FormLabel>PSRN ID</FormLabel>
+                        <Input name="psrn_id" placeholder="e.g. P1999" value={primary.psrn_id} onChange={handlePrimaryChange} />
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Full Name</FormLabel>
+                        <Input name="name" placeholder="Full Name" value={primary.name} onChange={handlePrimaryChange} textTransform="capitalize" />
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Email</FormLabel>
+                        <Input name="email" type="email" placeholder="Email Address" value={primary.email} onChange={handlePrimaryChange} />
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Patient Type</FormLabel>
+                        <Select name="patient_type" placeholder="Select Type" value={primary.patient_type} onChange={handlePrimaryChange}>
+                          <option value="Faculty">Faculty</option>
+                          <option value="Staff">Staff</option>
+                        </Select>
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Date of Birth</FormLabel>
+                        <Input name="date_of_birth" type="date" max={getDateISTString()} value={primary.date_of_birth} onChange={handlePrimaryChange} />
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Gender</FormLabel>
+                        <Select name="gender" placeholder="Gender" value={primary.gender} onChange={handlePrimaryChange}>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </Select>
+                      </FormControl>
+                      <FormControl isRequired>
+                        <FormLabel>Contact Number</FormLabel>
+                        <Input name="contact_no" type="tel" maxLength={10} placeholder="Contact No." value={primary.contact_no} onChange={handlePrimaryChange} />
+                      </FormControl>
+                      <FormControl isRequired gridColumn={{ lg: 'span 2' }}>
+                        <FormLabel>Address / Quarters</FormLabel>
+                        <Input name="address" placeholder="Address" value={primary.address} onChange={handlePrimaryChange} />
+                      </FormControl>
+                    </SimpleGrid>
+                  </FormSection>
 
-                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                    <FormControl isRequired>
-                      <FormLabel>PSRN ID</FormLabel>
-                      <Input name="psrn_id" placeholder="e.g. P1999" value={primary.psrn_id} onChange={handlePrimaryChange} focusBorderColor="blue.500" />
-                    </FormControl>
-                    <FormControl isRequired>
-                      <FormLabel>Full Name</FormLabel>
-                      <Input name="name" placeholder="Full Name" value={primary.name} onChange={handlePrimaryChange} focusBorderColor="blue.500" textTransform="capitalize" />
-                    </FormControl>
-                  </SimpleGrid>
+                  <FormSection title="Dependants" subtitle="Optional family members linked to this PSRN ID" icon={FiUsers} accent="bitsGold">
+                    <Flex justify="space-between" align="center" mb={dependants.length > 0 ? 3 : 0}>
+                      <Text fontSize="xs" color="gray.600">
+                        {dependants.length === 0 ? 'No dependants queued yet. Add any eligible family members below.' : `${dependants.length} dependant${dependants.length > 1 ? 's' : ''} queued`}
+                      </Text>
+                      <Button leftIcon={<FiPlus />} colorScheme="green" variant="outline" size="sm" onClick={addDependantRow}>
+                        Add Dependant
+                      </Button>
+                    </Flex>
 
-                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                    <FormControl isRequired>
-                      <FormLabel>Email</FormLabel>
-                      <Input name="email" type="email" placeholder="Email Address" value={primary.email} onChange={handlePrimaryChange} focusBorderColor="blue.500" />
-                    </FormControl>
-                    <FormControl isRequired>
-                      <FormLabel>Patient Type</FormLabel>
-                      <Select name="patient_type" placeholder="Select Type" value={primary.patient_type} onChange={handlePrimaryChange} focusBorderColor="blue.500">
-                        <option value="Faculty">Faculty</option>
-                        <option value="Staff">Staff</option>
-                      </Select>
-                    </FormControl>
-                  </SimpleGrid>
+                    <VStack spacing={3} align="stretch">
+                      {dependants.map((dep, index) => (
+                        <Box key={index} p={3.5} bg="bg.subtle" borderWidth="1px" borderColor="gray.200" borderRadius="lg" position="relative">
+                          <IconButton
+                            icon={<FiTrash2 />}
+                            colorScheme="red"
+                            variant="ghost"
+                            size="xs"
+                            aria-label="Remove dependant"
+                            position="absolute"
+                            top={2.5}
+                            right={2.5}
+                            onClick={() => removeDependantRow(index)}
+                          />
+                          <Text fontSize="sm" fontWeight="bold" color="brand.800" mb={2.5}>Dependant #{index + 1}</Text>
+                          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
+                            <FormControl isRequired>
+                              <FormLabel>Name</FormLabel>
+                              <Input value={dep.name} onChange={(e) => handleDependantChange(index, 'name', e.target.value)} />
+                            </FormControl>
+                            <FormControl>
+                              <FormLabel>Email (Optional)</FormLabel>
+                              <Input type="email" value={dep.email} onChange={(e) => handleDependantChange(index, 'email', e.target.value)} placeholder="Defaults to primary email" />
+                            </FormControl>
+                            <FormControl isRequired>
+                              <FormLabel>Date of Birth</FormLabel>
+                              <Input type="date" max={getDateISTString()} value={dep.date_of_birth} onChange={(e) => handleDependantChange(index, 'date_of_birth', e.target.value)} />
+                            </FormControl>
+                            <FormControl isRequired>
+                              <FormLabel>Gender</FormLabel>
+                              <Select placeholder="Gender" value={dep.gender} onChange={(e) => handleDependantChange(index, 'gender', e.target.value)}>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                              </Select>
+                            </FormControl>
+                            <FormControl isRequired>
+                              <FormLabel>Relation</FormLabel>
+                              <Select placeholder="Select Relation" value={dep.relation} onChange={(e) => handleDependantChange(index, 'relation', e.target.value)}>
+                                {getRelationOptions(dep.gender).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                              </Select>
+                            </FormControl>
+                            {dep.relation === 'Other' && (
+                              <FormControl isRequired>
+                                <FormLabel>Specify Relation</FormLabel>
+                                <Input value={dep.custom_relation} onChange={(e) => handleDependantChange(index, 'custom_relation', e.target.value)} />
+                              </FormControl>
+                            )}
+                          </SimpleGrid>
+                        </Box>
+                      ))}
+                    </VStack>
+                  </FormSection>
 
-                  <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
-                    <FormControl isRequired>
-                      <FormLabel>Date of Birth</FormLabel>
-                      <Input name="date_of_birth" type="date" max={getDateISTString()} value={primary.date_of_birth} onChange={handlePrimaryChange} focusBorderColor="blue.500" />
-                    </FormControl>
-                    <FormControl isRequired>
-                      <FormLabel>Gender</FormLabel>
-                      <Select name="gender" placeholder="Gender" value={primary.gender} onChange={handlePrimaryChange} focusBorderColor="blue.500">
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                      </Select>
-                    </FormControl>
-                    <FormControl isRequired>
-                      <FormLabel>Contact Number</FormLabel>
-                      <Input name="contact_no" type="tel" maxLength={10} placeholder="Contact No." value={primary.contact_no} onChange={handlePrimaryChange} focusBorderColor="blue.500" />
-                    </FormControl>
-                  </SimpleGrid>
-
-                  <FormControl isRequired>
-                    <FormLabel>Address / Quarters</FormLabel>
-                    <Input name="address" placeholder="Address" value={primary.address} onChange={handlePrimaryChange} focusBorderColor="blue.500" />
-                  </FormControl>
-
-                  <Divider my={4} />
-
-                  <Flex justify="space-between" align="center">
-                    <Heading size="md" color="blue.600">Dependants</Heading>
-                    <Button leftIcon={<FiPlus />} colorScheme="green" variant="outline" size="sm" onClick={addDependantRow}>
-                      Add Dependant
+                  <Flex justify="flex-end">
+                    <Button type="submit" colorScheme="brand" size="md" px={8} isLoading={loading}>
+                      Register Staff & Dependants
                     </Button>
                   </Flex>
-
-                  {dependants.map((dep, index) => (
-                    <Box key={index} p={4} borderWidth="1px" borderRadius="md" position="relative">
-                      <IconButton
-                        icon={<FiTrash2 />}
-                        colorScheme="red"
-                        variant="ghost"
-                        size="sm"
-                        position="absolute"
-                        top={2}
-                        right={2}
-                        onClick={() => removeDependantRow(index)}
-                      />
-                      <Text fontWeight="bold" mb={4}>Dependant #{index + 1}</Text>
-                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
-                        <FormControl isRequired>
-                          <FormLabel>Name</FormLabel>
-                          <Input value={dep.name} onChange={(e) => handleDependantChange(index, 'name', e.target.value)} />
-                        </FormControl>
-                        <FormControl>
-                          <FormLabel>Email (Optional)</FormLabel>
-                          <Input type="email" value={dep.email} onChange={(e) => handleDependantChange(index, 'email', e.target.value)} placeholder="Defaults to primary email" />
-                        </FormControl>
-                        <FormControl isRequired>
-                          <FormLabel>Date of Birth</FormLabel>
-                          <Input type="date" max={getDateISTString()} value={dep.date_of_birth} onChange={(e) => handleDependantChange(index, 'date_of_birth', e.target.value)} />
-                        </FormControl>
-                        <FormControl isRequired>
-                          <FormLabel>Gender</FormLabel>
-                          <Select placeholder="Gender" value={dep.gender} onChange={(e) => handleDependantChange(index, 'gender', e.target.value)}>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                            <option value="Other">Other</option>
-                          </Select>
-                        </FormControl>
-                      </SimpleGrid>
-                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
-                        <FormControl isRequired>
-                          <FormLabel>Relation</FormLabel>
-                          <Select placeholder="Select Relation" value={dep.relation} onChange={(e) => handleDependantChange(index, 'relation', e.target.value)}>
-                            {getRelationOptions(dep.gender).map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                          </Select>
-                        </FormControl>
-                        {dep.relation === 'Other' && (
-                          <FormControl isRequired>
-                            <FormLabel>Specify Relation</FormLabel>
-                            <Input value={dep.custom_relation} onChange={(e) => handleDependantChange(index, 'custom_relation', e.target.value)} />
-                          </FormControl>
-                        )}
-                      </SimpleGrid>
-                    </Box>
-                  ))}
-
-                  <Button type="submit" colorScheme="blue" size="lg" w="100%" borderRadius="xl" isLoading={loading} mt={4}>
-                    Register Staff & Dependants
-                  </Button>
                 </VStack>
               </form>
             </TabPanel>
 
-            <TabPanel>
+            <TabPanel px={0} py={2}>
               <form onSubmit={submitAddDependant}>
-                <VStack spacing={6} align="stretch">
-                  <FormControl isRequired>
-                    <FormLabel>Existing PSRN ID</FormLabel>
-                    <Input placeholder="Enter the PSRN ID of the primary staff member" value={existingPsrn} onChange={(e) => { setExistingPsrn(e.target.value); setIsVerified(false); }} focusBorderColor="blue.500" />
-                  </FormControl>
-                  <Box>
-                    <Button
-                      colorScheme={isVerified ? "green" : "blue"}
-                      onClick={handleVerify}
-                      isLoading={verifying || fetchingDependants}
-                      isDisabled={isVerified}
-                      leftIcon={isVerified ? <FiUserCheck /> : undefined}
-                    >
-                      {isVerified ? "Verified" : "Verify PSRN"}
-                    </Button>
-                  </Box>
+                <VStack spacing={4} align="stretch">
+                  <FormSection title="Verify Primary Staff Member" subtitle="Look up an existing PSRN ID to manage dependants" icon={FiUser}>
+                    <Flex direction={{ base: 'column', sm: 'row' }} gap={3} align={{ sm: 'flex-end' }}>
+                      <FormControl isRequired flex="1">
+                        <FormLabel>Existing PSRN ID</FormLabel>
+                        <Input placeholder="Enter the PSRN ID of the primary staff member" value={existingPsrn} onChange={(e) => { setExistingPsrn(e.target.value); setIsVerified(false); }} />
+                      </FormControl>
+                      <Button
+                        size="sm"
+                        colorScheme={isVerified ? "green" : "brand"}
+                        onClick={handleVerify}
+                        isLoading={verifying || fetchingDependants}
+                        isDisabled={isVerified}
+                        leftIcon={isVerified ? <FiUserCheck /> : undefined}
+                      >
+                        {isVerified ? "Verified" : "Verify PSRN"}
+                      </Button>
+                    </Flex>
+                  </FormSection>
 
                   {isVerified && (
                     <>
                       {hasFetched && (
-                        <Box mt={2} mb={2} p={4} borderWidth="1px" borderRadius="md" bg="gray.50">
-                          <Heading size="sm" mb={3} color="gray.700">Currently Registered Dependants:</Heading>
+                        <FormSection title="Currently Registered Dependants" icon={FiUsers} accent="bitsGold">
                           {existingDependants.length > 0 ? (
-                            <VStack align="stretch" spacing={2}>
+                            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5}>
                               {existingDependants.map((dep, idx) => (
-                                <HStack key={idx} p={3} bg="white" borderRadius="md" shadow="sm" justify="space-between">
+                                <HStack key={idx} p={3} bg="bg.subtle" borderWidth="1px" borderColor="gray.200" borderRadius="md" justify="space-between">
                                   <Box>
-                                    <Text fontWeight="bold">{dep.name}</Text>
-                                    <Text fontSize="sm" color="gray.600">ID: {dep.institute_id} | Relation: {dep.relation}</Text>
+                                    <Text fontWeight="bold" fontSize="sm" color="brand.800">{dep.name}</Text>
+                                    <Text fontSize="xs" color="gray.600">ID: {dep.institute_id} | Relation: {dep.relation}</Text>
                                   </Box>
                                   <HStack>
-                                    <IconButton icon={<FiEdit2 />} size="sm" colorScheme="blue" variant="ghost" onClick={() => handleEditClick(dep)} aria-label="Edit" />
+                                    <IconButton icon={<FiEdit2 />} size="sm" colorScheme="brand" variant="ghost" onClick={() => handleEditClick(dep)} aria-label="Edit" />
                                     <IconButton icon={<FiTrash2 />} size="sm" colorScheme="red" variant="ghost" onClick={() => confirmDeleteDependant(dep)} aria-label="Delete" />
                                   </HStack>
                                 </HStack>
                               ))}
-                            </VStack>
+                            </SimpleGrid>
                           ) : (
-                            <Text color="gray.600" fontStyle="italic">No dependants are currently registered under this PSRN ID.</Text>
+                            <Text color="gray.600" fontSize="sm" fontStyle="italic">No dependants are currently registered under this PSRN ID.</Text>
                           )}
-                        </Box>
+                        </FormSection>
                       )}
 
-                      <Divider my={2} />
-                      <Heading size="md" color="blue.600">New Dependant Details</Heading>
+                      <FormSection title="New Dependant Details" subtitle="Add a new dependant linked to this primary staff member" icon={FiPlus}>
+                        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
+                          <FormControl isRequired>
+                            <FormLabel>Full Name</FormLabel>
+                            <Input value={singleDependant.name} onChange={(e) => setSingleDependant({ ...singleDependant, name: e.target.value })} />
+                          </FormControl>
+                          <FormControl>
+                            <FormLabel>Email (Optional)</FormLabel>
+                            <Input type="email" value={singleDependant.email} onChange={(e) => setSingleDependant({ ...singleDependant, email: e.target.value })} placeholder="Defaults to primary" />
+                          </FormControl>
+                          <FormControl isRequired>
+                            <FormLabel>Date of Birth</FormLabel>
+                            <Input type="date" max={getDateISTString()} value={singleDependant.date_of_birth} onChange={(e) => setSingleDependant({ ...singleDependant, date_of_birth: e.target.value })} />
+                          </FormControl>
+                          <FormControl isRequired>
+                            <FormLabel>Gender</FormLabel>
+                            <Select placeholder="Select Gender" value={singleDependant.gender} onChange={(e) => setSingleDependant({ ...singleDependant, gender: e.target.value })}>
+                              <option value="Male">Male</option>
+                              <option value="Female">Female</option>
+                              <option value="Other">Other</option>
+                            </Select>
+                          </FormControl>
+                          <FormControl isRequired>
+                            <FormLabel>Relation</FormLabel>
+                            <Select placeholder="Select Relation" value={singleDependant.relation} onChange={(e) => setSingleDependant({ ...singleDependant, relation: e.target.value })}>
+                              {getRelationOptions(singleDependant.gender).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                            </Select>
+                          </FormControl>
+                          {singleDependant.relation === 'Other' && (
+                            <FormControl isRequired>
+                              <FormLabel>Specify Relation</FormLabel>
+                              <Input value={singleDependant.custom_relation} onChange={(e) => setSingleDependant({ ...singleDependant, custom_relation: e.target.value })} />
+                            </FormControl>
+                          )}
+                        </SimpleGrid>
 
-                      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
-                        <FormControl isRequired>
-                          <FormLabel>Full Name</FormLabel>
-                          <Input value={singleDependant.name} onChange={(e) => setSingleDependant({ ...singleDependant, name: e.target.value })} focusBorderColor="blue.500" />
-                        </FormControl>
-                        <FormControl>
-                          <FormLabel>Email (Optional)</FormLabel>
-                          <Input type="email" value={singleDependant.email} onChange={(e) => setSingleDependant({ ...singleDependant, email: e.target.value })} focusBorderColor="blue.500" placeholder="Defaults to primary" />
-                        </FormControl>
-                        <FormControl isRequired>
-                          <FormLabel>Date of Birth</FormLabel>
-                          <Input type="date" max={getDateISTString()} value={singleDependant.date_of_birth} onChange={(e) => setSingleDependant({ ...singleDependant, date_of_birth: e.target.value })} focusBorderColor="blue.500" />
-                        </FormControl>
-                      </SimpleGrid>
-
-                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                        <FormControl isRequired>
-                          <FormLabel>Gender</FormLabel>
-                          <Select placeholder="Select Gender" value={singleDependant.gender} onChange={(e) => setSingleDependant({ ...singleDependant, gender: e.target.value })} focusBorderColor="blue.500">
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                            <option value="Other">Other</option>
-                          </Select>
-                        </FormControl>
-                        <FormControl isRequired>
-                          <FormLabel>Relation</FormLabel>
-                          <Select placeholder="Select Relation" value={singleDependant.relation} onChange={(e) => setSingleDependant({ ...singleDependant, relation: e.target.value })} focusBorderColor="blue.500">
-                            {getRelationOptions(singleDependant.gender).map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                          </Select>
-                        </FormControl>
-                      </SimpleGrid>
-
-                      {singleDependant.relation === 'Other' && (
-                        <FormControl isRequired>
-                          <FormLabel>Specify Relation</FormLabel>
-                          <Input value={singleDependant.custom_relation} onChange={(e) => setSingleDependant({ ...singleDependant, custom_relation: e.target.value })} focusBorderColor="blue.500" />
-                        </FormControl>
-                      )}
-
-                      <Button type="submit" colorScheme="green" size="lg" w="100%" borderRadius="xl" isLoading={loading} mt={4}>
-                        Add Dependant
-                      </Button>
+                        <Flex justify="flex-end" mt={4}>
+                          <Button type="submit" colorScheme="green" size="md" px={8} isLoading={loading}>
+                            Add Dependant
+                          </Button>
+                        </Flex>
+                      </FormSection>
                     </>
                   )}
                 </VStack>
@@ -608,7 +612,8 @@ const ReceptionistStaffRegistration = () => {
             </TabPanel>
           </TabPanels>
         </Tabs>
-      </Box>
+        </SectionCard>
+      </PageContainer>
 
       {/* Edit Dependant Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} size="xl">
@@ -716,7 +721,6 @@ const ReceptionistStaffRegistration = () => {
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Box>
 
       {/* Booking Prompt Modal */}
       <Modal isOpen={showBookingModal} onClose={() => navigate('/receptionist/register-patient')} isCentered>

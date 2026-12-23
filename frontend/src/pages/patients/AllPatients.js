@@ -34,8 +34,11 @@ import {
 import {
   FiSearch,
   FiFileText,
+  FiUsers,
+  FiClock,
 } from 'react-icons/fi';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 
 // Custom Spinner Component Using Provided CSS Animation
 function CustomSpinner() {
@@ -248,38 +251,38 @@ export default function AllPatients({ onLogout }) {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg={containerBg}>
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="All Patients"
         username={loginUsername}
         displayName={displayName}
         onLogout={handleLogout}
-        showWelcome={false}
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/doctor.html"
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" display="flex" flexDirection="column" p={{ base: 4, md: 6 }}>
-        <Box
-          w="full"
-          maxW="1200px"
-          mx="auto"
+      <PageContainer maxW="1360px" display="flex" flexDirection="column">
+        <SectionCard
           bg={cardBg}
-          boxShadow="md"
-          borderRadius="lg"
-          p={{ base: 4, md: 6 }}
           display="flex"
           flexDirection="column"
           h="100%"
           flex="1"
         >
-          <Heading fontSize="xl" mb={4} color="blue.800">
+          <Heading fontSize="xl" mb={4} color="brand.800">
             Patient Visit History
           </Heading>
 
-          <Tabs variant="soft-rounded" colorScheme="blue" display="flex" flexDirection="column" flex="1">
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: 'Recent Visits (7 Days)', value: patients.length, icon: FiClock, accent: 'brand' },
+              { label: 'Filtered Results', value: filteredPatients.length, icon: FiUsers, accent: 'green' },
+              { label: 'Archive Matches', value: searchResults.length, icon: FiFileText, accent: 'bitsGold' },
+            ]}
+          />
+
+          <Tabs variant="soft-rounded" colorScheme="brand" size="sm" display="flex" flexDirection="column" flex="1">
             <TabList mb={4}>
               <Tab fontSize="sm" fontWeight="bold">Recent Visits (Past 7 Days)</Tab>
               <Tab fontSize="sm" fontWeight="bold">Search Past Patients</Tab>
@@ -289,21 +292,10 @@ export default function AllPatients({ onLogout }) {
               {/* Tab 1: Recent Visits */}
               <TabPanel p={0} display="flex" flexDirection="column" flex="1">
                 {/* Filter Bar */}
-                <Box
-                  display="flex"
-                  flexDir={{ base: 'column', md: 'row' }}
-                  alignItems={{ base: 'flex-start', md: 'center' }}
-                  justifyContent="space-between"
-                  mb={4}
-                  gap={4}
-                >
-                  <Flex flex="1" align="center" gap={4} flexWrap="wrap">
-                    <Text fontSize="sm" fontWeight="medium" color="gray.600" minW="50px">
-                      FILTER
-                    </Text>
-
+                <ToolbarBand mb={4}>
+                  <Flex flex="1" align="center" gap={3} flexWrap="wrap">
                     {/* Search */}
-                    <InputGroup w={{ base: '100%', sm: '200px', md: '250px' }}>
+                    <InputGroup size="sm" w={{ base: '100%', sm: '200px', md: '250px' }}>
                       <InputLeftElement pointerEvents="none">
                         <FiSearch color="gray" />
                       </InputLeftElement>
@@ -316,12 +308,13 @@ export default function AllPatients({ onLogout }) {
 
                     {/* Date Filter */}
                     <Flex align="center" gap={2}>
-                      <Text fontSize="sm" color="gray.600">
+                      <Text fontSize="xs" fontWeight="semibold" color="gray.600">
                         Date
                       </Text>
                       <Input
                         type="date"
-                        w={{ base: '150px', md: '200px' }}
+                        size="sm"
+                        w={{ base: '150px', md: '170px' }}
                         value={dateFilter}
                         onChange={(e) => setDateFilter(e.target.value)}
                       />
@@ -329,12 +322,13 @@ export default function AllPatients({ onLogout }) {
 
                     {/* Status Filter */}
                     <Flex align="center" gap={2}>
-                      <Text fontSize="sm" color="gray.600">
+                      <Text fontSize="xs" fontWeight="semibold" color="gray.600">
                         Status
                       </Text>
                       <Select
                         placeholder="Default"
-                        w={{ base: '120px', md: '150px' }}
+                        size="sm"
+                        w={{ base: '120px', md: '140px' }}
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
                       >
@@ -346,12 +340,13 @@ export default function AllPatients({ onLogout }) {
 
                   {/* Sort By */}
                   <Flex align="center" gap={2}>
-                    <Text fontSize="sm" color="gray.600">
+                    <Text fontSize="xs" fontWeight="semibold" color="gray.600">
                       Sort By
                     </Text>
                     <Select
                       placeholder="Default"
-                      w={{ base: '100px', md: '150px' }}
+                      size="sm"
+                      w={{ base: '110px', md: '140px' }}
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
                     >
@@ -359,13 +354,13 @@ export default function AllPatients({ onLogout }) {
                       <option value="date">Date</option>
                     </Select>
                   </Flex>
-                </Box>
+                </ToolbarBand>
 
                 {/* Table Section */}
                 <Box flex="1" overflowY="auto">
-                  <Box overflowX="auto">
-                    <Table variant="simple">
-                      <Thead bg="gray.100">
+                  <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+                    <Table variant="simple" size="sm">
+                      <Thead>
                         <Tr>
                           <Th>Institute ID</Th>
                           <Th>Patient Info</Th>
@@ -512,9 +507,9 @@ export default function AllPatients({ onLogout }) {
                     </Flex>
                   ) : (
                     <Box flex="1" overflowY="auto">
-                      <Box overflowX="auto">
-                        <Table variant="simple">
-                          <Thead bg="gray.100">
+                      <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+                        <Table variant="simple" size="sm">
+                          <Thead>
                             <Tr>
                               <Th>Institute ID</Th>
                               <Th>Patient Info</Th>
@@ -580,8 +575,8 @@ export default function AllPatients({ onLogout }) {
               </TabPanel>
             </TabPanels>
           </Tabs>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

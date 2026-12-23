@@ -5,7 +5,6 @@ import {
   Select,
   useToast,
   Text,
-  Divider,
   IconButton,
   Flex,
   Stack,
@@ -21,9 +20,10 @@ import {
   ModalFooter,
   ModalCloseButton
 } from "@chakra-ui/react";
-import { FiPlus, FiTrash2, FiSave } from "react-icons/fi";
+import { FiPlus, FiTrash2, FiSave, FiCalendar } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
+import { SectionCard, FormSection } from '../../components/ui';
 
 const DEFAULT_SCHEDULE = { 
   duty_days: [], 
@@ -214,15 +214,14 @@ export default function ManageSchedule() {
   };
 
   return (
-    <Box bg="white" p="8" borderRadius="lg" boxShadow="md" maxW="700px" w="full" mx="auto">
-      <Heading size="lg" mb="6" color="brand.700">
+    <SectionCard maxW="960px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
+      <Heading size="md" mb={4} color="brand.800">
         Manage Doctor Schedules
       </Heading>
 
-      <FormControl mb="6">
+      <FormControl mb={5}>
         <FormLabel>Select Doctor</FormLabel>
         <Select 
-          size="lg" 
           placeholder="-- Select a Doctor --"
           value={selectedDoctor}
           onChange={handleDoctorChange}
@@ -236,22 +235,21 @@ export default function ManageSchedule() {
       </FormControl>
 
       {selectedDoctor && (
-        <Stack spacing="5" bg="gray.50" p="4" borderRadius="md" border="1px solid" borderColor="gray.200">
-          <Flex justify="space-between" align="center">
-            <Text fontWeight="bold" color="blue.700">Active Shifts</Text>
-            <Button size="sm" colorScheme="blue" leftIcon={<FiPlus />} onClick={() => setScheduleState(prev => [...prev, { ...DEFAULT_SCHEDULE }])}>
+        <FormSection title="Active Shifts" subtitle="Configure duty days and consultation hours" icon={FiCalendar} accent="bitsGold">
+          <Stack spacing={3.5}>
+          <Flex justify="flex-end" align="center">
+            <Button size="sm" colorScheme="brand" variant="outline" leftIcon={<FiPlus />} onClick={() => setScheduleState(prev => [...prev, { ...DEFAULT_SCHEDULE }])}>
               Add Shift
             </Button>
           </Flex>
-          <Divider borderColor="gray.300" />
 
           {scheduleState.length === 0 ? (
             <Text fontSize="sm" color="gray.500" textAlign="center" py="4">No shifts scheduled.</Text>
           ) : (
             scheduleState.map((shift, idx) => (
-              <Box key={idx} p="3" border="1px dashed" borderColor="gray.300" borderRadius="md">
-                <Flex justify="space-between" align="center" mb="3">
-                  <Text fontSize="sm" fontWeight="semibold" color="gray.600">Shift {idx + 1}</Text>
+              <Box key={idx} p={3.5} bg="bg.subtle" border="1px solid" borderColor="gray.200" borderRadius="lg">
+                <Flex justify="space-between" align="center" mb={2.5}>
+                  <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" color="brand.800">Shift {idx + 1}</Text>
                   <IconButton size="xs" colorScheme="red" aria-label={`Remove shift ${idx + 1}`} icon={<FiTrash2 />} onClick={() => {
                       const updated = [...scheduleState];
                       updated.splice(idx, 1);
@@ -368,17 +366,21 @@ export default function ManageSchedule() {
             ))
           )}
 
-          <Button 
-             mt="2" 
-             size="lg" 
-             colorScheme="green" 
-             leftIcon={<FiSave />} 
-             onClick={handleValidationAndSave}
-             isLoading={loading}
-          >
-            Save Changes
-          </Button>
-        </Stack>
+          <Flex justify="flex-end">
+            <Button 
+               mt={1}
+               size="md" 
+               px={8}
+               colorScheme="green" 
+               leftIcon={<FiSave />} 
+               onClick={handleValidationAndSave}
+               isLoading={loading}
+            >
+              Save Changes
+            </Button>
+          </Flex>
+          </Stack>
+        </FormSection>
       )}
 
       {/* Warning Modal for Zero Shifts */}
@@ -405,6 +407,6 @@ export default function ManageSchedule() {
         </ModalContent>
       </Modal>
 
-    </Box>
+    </SectionCard>
   );
 }

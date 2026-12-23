@@ -34,11 +34,12 @@ import {
   Checkbox,
   Image,
 } from '@chakra-ui/react';
-import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiUsers, FiClock, FiCheckCircle } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
 
@@ -312,7 +313,12 @@ function MedicalCounterDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setSelectedPatient(prev => ({ ...prev, ...response.data }));
+      setSelectedPatient(prev => ({
+        ...prev,
+        ...response.data,
+        bill_status: 'paid',
+        payment_date: new Date().toISOString(),
+      }));
       setPaymentStatus('completed');
       fetchRegistrations(); // Refresh list to remove from queue behind the modal
     } catch (error) {
@@ -492,7 +498,11 @@ function MedicalCounterDashboard() {
     const relAbbrev = relationCodeMap[relation] || relation;
     const relationSuffix = isFaculty ? ` (${relAbbrev})` : '';
 
-    const todayStr = new Date(selectedPatient.payment_date || new Date()).toLocaleDateString('en-GB').replace(/\//g, '-');
+    const previewDate =
+      selectedPatient.bill_status === 'paid' && selectedPatient.payment_date
+        ? new Date(selectedPatient.payment_date)
+        : new Date();
+    const todayStr = previewDate.toLocaleDateString('en-GB').replace(/\//g, '-');
     const invoiceNo = selectedPatient.invoice_no || 'INV-DRAFT';
     const city = 'Pilani';
     const doctorName = selectedPatient.doctor_name || selectedPatient.doctor_assigned || 'Dr. Assigned';
@@ -543,7 +553,10 @@ function MedicalCounterDashboard() {
           totalFinal += finalAmt;
         });
 
-        const pDate = selectedPatient.payment_date ? new Date(selectedPatient.payment_date) : new Date();
+        const pDate =
+          selectedPatient.bill_status === 'paid' && selectedPatient.payment_date
+            ? new Date(selectedPatient.payment_date)
+            : new Date();
         const formattedDateShort = formatDateIST_Short(pDate);
         const formattedDateTime12HStr = formatDateTime12H(pDate);
 
@@ -899,28 +912,17 @@ function MedicalCounterDashboard() {
     <Flex direction="column" minH="100vh" bg={bodyBg}>
       <AppHeader
         title="Medical Counter"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={defaultLogout}
-        showWelcome={false}
         guideUrl="/guides/medical-store.html"
-        buttonSize="sm"
-        px={{ base: 4, md: 6 }}
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
-        <Box
-          w="full"
-          maxW="1200px"
-          mx="auto"
-          bg={cardBg}
-          boxShadow="md"
-          borderRadius="lg"
-          p={{ base: 4, md: 6 }}
-        >
-          <Flex align="center" justify="space-between" mb={4}>
+      <PageContainer maxW="1360px" bg={bodyBg}>
+        <SectionCard bg={cardBg}>
+          <Flex align="center" justify="space-between" mb={4} wrap="wrap" gap={2}>
             <Flex align="center">
-              <Heading fontSize="xl" color="blue.800" mr={2}>
+              <Heading fontSize="xl" color="brand.800" mr={2}>
                 Active Patients
               </Heading>
               <IconButton
@@ -933,8 +935,8 @@ function MedicalCounterDashboard() {
             </Flex>
             <Button
               leftIcon={<FiHelpCircle />}
-              variant="ghost"
-              colorScheme="blue"
+              variant="outline"
+              colorScheme="brand"
               size="sm"
               onClick={onGuideOpen}
             >
@@ -942,21 +944,36 @@ function MedicalCounterDashboard() {
             </Button>
           </Flex>
 
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: 'Active Counter Queue', value: filteredRegistrations.length, icon: FiUsers, accent: 'brand' },
+              { label: 'Pending Bills', value: filteredRegistrations.filter(p => p.bill_status === 'pending').length, icon: FiClock, accent: 'orange' },
+              { label: 'Paid Today', value: filteredRegistrations.filter(p => p.bill_status === 'paid').length, icon: FiCheckCircle, accent: 'green' },
+            ]}
+          />
+
           {/* Search Bar */}
-          <InputGroup mb={4} maxW="300px">
-            <InputLeftElement pointerEvents="none">
-              <FiSearch color="gray" />
-            </InputLeftElement>
-            <Input
-              placeholder="Search by name, Institute ID or age"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </InputGroup>
+          <ToolbarBand>
+            <InputGroup size="sm" maxW={{ base: '100%', md: '340px' }}>
+              <InputLeftElement pointerEvents="none">
+                <FiSearch color="gray" />
+              </InputLeftElement>
+              <Input
+                placeholder="Search by name, Institute ID or age"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </InputGroup>
+            <Text fontSize="xs" color="gray.500" fontWeight="medium">
+              Showing {paginatedRegistrations.length} of {filteredRegistrations.length} active patients
+            </Text>
+          </ToolbarBand>
 
           {/* Table list of patients with Full Status details */}
-          <Box overflowX="auto">
-            <Table variant="simple" size="sm" fontSize="sm">
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+            <Table variant="simple" size="sm">
               <Thead bg={tableHeaderBg}>
                 <Tr>
                   <Th>Institute ID</Th>
@@ -1058,7 +1075,7 @@ function MedicalCounterDashboard() {
               />
             </HStack>
           </Flex>
-        </Box>
+        </SectionCard>
 
         {/* Redesigned Modal */}
         <Modal
@@ -1069,22 +1086,22 @@ function MedicalCounterDashboard() {
           size="5xl"
         >
           <ModalOverlay />
-          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden">
+          <ModalContent bg={modalBg} maxW="1450px" maxH="90vh" borderRadius="2xl" overflow="hidden" borderTop="4px solid" borderTopColor="brand.600">
             {/* Modal Header with patient basic info */}
-            <Box bg="blue.800" color="white" p={4}>
+            <Box bg="brand.50" color="brand.800" p={4} borderBottom="1px solid" borderColor="gray.200">
               {selectedPatient && (
                 <Flex direction="column" align="center">
-                  <Heading size="md">
+                  <Heading size="md" color="brand.800">
                     {toTitleCase(selectedPatient.name || selectedPatient.patient_name || '')} (ID: {selectedPatient.institute_id})
                   </Heading>
-                  <Text fontSize="sm">Patient Type: {selectedPatient.patient_type} • Age: {calculateAge(selectedPatient.age)}</Text>
+                  <Text fontSize="sm" color="gray.600">Patient Type: {selectedPatient.patient_type} • Age: {calculateAge(selectedPatient.age)}</Text>
                   {(selectedPatient.consultation_completed_time || selectedPatient.booked_at) && (
-                    <Text fontSize="xs" mt={1}>Order Date: {formatDateTimeIST(selectedPatient.consultation_completed_time || selectedPatient.booked_at)}</Text>
+                    <Text fontSize="xs" color="gray.500" mt={1}>Order Date: {formatDateTimeIST(selectedPatient.consultation_completed_time || selectedPatient.booked_at)}</Text>
                   )}
                 </Flex>
               )}
             </Box>
-            <ModalCloseButton color="white" />
+            <ModalCloseButton />
             {/* Panelled Modal Body */}
             <ModalBody p={6} overflowY="auto">
               <Grid templateColumns={{ base: "1fr", lg: "0.7fr 1.3fr" }} gap={6} alignItems="start">
@@ -1249,7 +1266,7 @@ function MedicalCounterDashboard() {
 
         {/* ===== Status Guide Modal ===== */}
         <StatusGuideModal isOpen={isGuideOpen} onClose={onGuideClose} />
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

@@ -7,52 +7,31 @@ import {
   Button,
   HStack,
   Input,
+  SimpleGrid,
+  Badge,
 } from "@chakra-ui/react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import AppHeader from "../../components/AppHeader";
+import { PageContainer, SectionCard, ToolbarBand } from "../../components/ui";
+import { isFullTimeDoctor } from "../../utils/scheduleHelpers";
 
 export default function DoctorSchedulePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const fromDashboard = location.state?.fromDashboard || false; // check flag
+  const isAdminEmbedded = location.pathname.startsWith("/admin");
   const [viewMode, setViewMode] = useState("list"); // "calendar" | "list"
+  const [showAllDoctors, setShowAllDoctors] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-
-  const [schedule, setSchedule] = useState({
-    Monday: [],
-    Tuesday: [],
-    Wednesday: [],
-    Thursday: [],
-    Friday: [],
-    Saturday: [],
-    Sunday: [],
-  });
+  const [doctorsData, setDoctorsData] = useState([]);
 
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
         const response = await axios.get(`${BASE_URL}/public/doctors`);
-        const newSchedule = {
-          Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
-        };
-
-        response.data.forEach((doc) => {
-          if (doc.schedule && doc.schedule.length > 0) {
-            doc.schedule.forEach((shift) => {
-              shift.duty_days.forEach((day) => {
-                if (newSchedule[day]) {
-                  newSchedule[day].push({
-                    name: `${doc.display_name} (${doc.department})`,
-                    time: `${shift.start_time} - ${shift.end_time}`,
-                  });
-                }
-              });
-            });
-          }
-        });
-        setSchedule(newSchedule);
+        setDoctorsData(Array.isArray(response.data) ? response.data : []);
       } catch (err) {
         console.error("Error fetching doctor schedule", err);
       }
@@ -69,6 +48,33 @@ export default function DoctorSchedulePage() {
     "Saturday",
     "Sunday",
   ];
+
+  const schedule = {
+    Monday: [],
+    Tuesday: [],
+    Wednesday: [],
+    Thursday: [],
+    Friday: [],
+    Saturday: [],
+    Sunday: [],
+  };
+
+  doctorsData
+    .filter((doc) => showAllDoctors || !isFullTimeDoctor(doc))
+    .forEach((doc) => {
+      if (doc.schedule && doc.schedule.length > 0) {
+        doc.schedule.forEach((shift) => {
+          (shift.duty_days || []).forEach((day) => {
+            if (schedule[day]) {
+              schedule[day].push({
+                name: `${doc.display_name} (${doc.department || "General"})`,
+                time: `${shift.start_time} - ${shift.end_time}`,
+              });
+            }
+          });
+        });
+      }
+    });
 
   // Convert schedule into doctor-based list
   const doctorList = [];
@@ -94,21 +100,36 @@ export default function DoctorSchedulePage() {
     matchesSearch(docName)
   );
 
-  return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
-      {localStorage.getItem("token") && <AppHeader title="Doctor Schedule" />}
-      <Box p={6} flex="1">
-      <Flex justify="space-between" align="center" mb={6}>
-        <Heading>Visiting Doctor Schedule</Heading>
-        <HStack spacing={3}>
+  const scheduleContent = (
+    <>
+      <Flex justify="space-between" align="center" mb={4} wrap="wrap" gap={3}>
+        <Box>
+          <Heading size="lg" color="brand.800">Visiting Doctor Schedule</Heading>
+          <Text fontSize="sm" color="gray.600">
+            Weekly consulting schedule for visiting specialists
+          </Text>
+        </Box>
+        <HStack spacing={2} wrap="wrap">
           <Button
-            colorScheme={viewMode === "calendar" ? "blue" : "gray"}
+            size="sm"
+            variant={showAllDoctors ? "solid" : "outline"}
+            colorScheme="gray"
+            onClick={() => setShowAllDoctors((prev) => !prev)}
+          >
+            {showAllDoctors ? "Showing All Doctors" : "Visiting Only"}
+          </Button>
+          <Button
+            size="sm"
+            colorScheme={viewMode === "calendar" ? "brand" : "gray"}
+            variant={viewMode === "calendar" ? "solid" : "outline"}
             onClick={() => setViewMode("calendar")}
           >
             Calendar View
           </Button>
           <Button
-            colorScheme={viewMode === "list" ? "blue" : "gray"}
+            size="sm"
+            colorScheme={viewMode === "list" ? "brand" : "gray"}
+            variant={viewMode === "list" ? "solid" : "outline"}
             onClick={() => setViewMode("list")}
           >
             List View
@@ -116,111 +137,121 @@ export default function DoctorSchedulePage() {
         </HStack>
       </Flex>
 
-      {/* Search field shown in both views */}
-      <Box mb={4}>
+      <ToolbarBand>
         <Input
+          id="doctor-schedule-search"
+          name="search"
+          aria-label="Search by doctor name or department"
           placeholder="Search by doctor name or department..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          bg="white"
+          maxW={{ base: "100%", md: "360px" }}
         />
-      </Box>
+        <Badge colorScheme="brand" variant="subtle" px={3} py={1} borderRadius="full">
+          {filteredDoctors.length} Doctor{filteredDoctors.length === 1 ? "" : "s"}
+        </Badge>
+      </ToolbarBand>
 
-      {/* Calendar View */}
+      {/* Calendar View — responsive grid with zero horizontal scroll */}
       {viewMode === "calendar" && (
-        <Box overflowX="auto">
-          <Flex gap={4} minW="1200px">
-            {days.map((day) => {
-              const filteredEvents = schedule[day].filter((event) =>
-                matchesSearch(event.name)
-              );
-              return (
-                <Box
-                  key={day}
-                  flex="1"
-                  border="1px solid"
-                  borderColor="gray.300"
-                  borderRadius="md"
-                  p={3}
-                  bg="white"
-                  minW="160px"
+        <SimpleGrid columns={{ base: 1, md: 2, lg: 4, xl: 7 }} spacing={3}>
+          {days.map((day) => {
+            const filteredEvents = schedule[day].filter((event) =>
+              matchesSearch(event.name)
+            );
+            return (
+              <SectionCard key={day} p={3}>
+                <Text
+                  fontWeight="bold"
+                  fontSize="sm"
+                  textAlign="center"
+                  mb={3}
+                  pb={2}
+                  borderBottom="2px solid"
+                  borderColor="brand.100"
+                  color="brand.800"
                 >
-                  <Text
-                    fontWeight="bold"
-                    fontSize="lg"
-                    textAlign="center"
-                    mb={2}
-                    color="blue.600"
-                  >
-                    {day}
+                  {day}
+                </Text>
+                {filteredEvents.length > 0 ? (
+                  filteredEvents.map((event, i) => (
+                    <Box
+                      key={i}
+                      bg="brand.50"
+                      borderLeft="3px solid"
+                      borderColor="brand.600"
+                      borderRadius="md"
+                      p={2}
+                      mb={2}
+                    >
+                      <Text fontSize="xs" fontWeight="bold" color="brand.800">
+                        {event.time}
+                      </Text>
+                      <Text fontSize="xs" color="gray.700">{event.name}</Text>
+                    </Box>
+                  ))
+                ) : (
+                  <Text fontSize="xs" color="gray.400" textAlign="center" py={2}>
+                    No Doctors
                   </Text>
-                  {filteredEvents.length > 0 ? (
-                    filteredEvents.map((event, i) => (
-                      <Box
-                        key={i}
-                        bg="blue.100"
-                        borderLeft="4px solid"
-                        borderColor="blue.500"
-                        borderRadius="md"
-                        p={2}
-                        mb={2}
-                      >
-                        <Text fontSize="sm" fontWeight="bold">
-                          {event.time}
-                        </Text>
-                        <Text fontSize="sm">{event.name}</Text>
-                      </Box>
-                    ))
-                  ) : (
-                    <Text fontSize="sm" color="gray.400" textAlign="center">
-                      No Doctors
-                    </Text>
-                  )}
-                </Box>
-              );
-            })}
-          </Flex>
-        </Box>
+                )}
+              </SectionCard>
+            );
+          })}
+        </SimpleGrid>
       )}
 
       {/* List View */}
       {viewMode === "list" && (
-        <Box
-          bg="white"
-          border="1px solid"
-          borderColor="gray.300"
-          borderRadius="md"
-          p={4}
-        >
+        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={4}>
           {filteredDoctors.length > 0 ? (
             filteredDoctors.map((docName) => (
-              <Box key={docName} mb={4} borderBottom="1px solid #eee" pb={2}>
-                <Text fontWeight="bold" fontSize="md" color="blue.700" mb={2}>
+              <SectionCard key={docName} p={4}>
+                <Text fontWeight="bold" fontSize="sm" color="brand.800" mb={2} pb={1.5} borderBottom="1px solid" borderColor="gray.100">
                   {docName}
                 </Text>
                 {groupedByDoctor[docName].map((entry, idx) => (
-                  <Text key={idx} fontSize="sm" mb={1}>
-                    {entry.day}: {entry.time}
+                  <Text key={idx} fontSize="xs" py={0.5} color="gray.700">
+                    {`${entry.day}: ${entry.time}`}
                   </Text>
                 ))}
-              </Box>
+              </SectionCard>
             ))
           ) : (
-            <Text fontSize="sm" color="gray.500" textAlign="center">
-              No doctors found
-            </Text>
+            <SectionCard gridColumn="1 / -1">
+              <Text fontSize="sm" color="gray.500" textAlign="center">
+                No doctors found
+              </Text>
+            </SectionCard>
           )}
-        </Box>
+        </SimpleGrid>
       )}
 
       {fromDashboard && (
         <Box textAlign="center" mt={6}>
-          <Button colorScheme="blue" onClick={() => navigate("/")}>
+          <Button colorScheme="brand" onClick={() => navigate("/")}>
             Back to Register Patient
           </Button>
         </Box>
       )}
-      </Box>
+    </>
+  );
+
+  if (isAdminEmbedded) {
+    return <Box maxW="1440px" w="full" mx="auto">{scheduleContent}</Box>;
+  }
+
+  return (
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
+      {localStorage.getItem("token") && (
+        <AppHeader
+          title="Doctor Schedule"
+          guideUrl={localStorage.getItem("role") === "receptionist" ? "/guides/receptionist.html" : undefined}
+        />
+      )}
+      <PageContainer>
+        {scheduleContent}
+      </PageContainer>
     </Flex>
   );
 }

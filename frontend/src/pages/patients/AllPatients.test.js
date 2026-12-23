@@ -216,7 +216,7 @@ describe('AllPatients Component', () => {
     delete window.location;
     window.location = { href: '' };
 
-    const menuBtnText = screen.getByText('Dr. Test');
+    const menuBtnText = screen.getByText(/Dr\. Test/i);
     const menuBtn = menuBtnText.closest('button');
     fireEvent.click(menuBtn);
 

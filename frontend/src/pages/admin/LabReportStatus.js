@@ -250,7 +250,7 @@ export default function LabReportStatus() {
 
   return (
     <Box>
-      <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
+      <Box as="form" onSubmit={submit} bg="bg.subtle" border="1px solid" borderColor="gray.200" p={4} borderRadius="xl" boxShadow="xs" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
           <FormControl id="lab-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
@@ -278,8 +278,8 @@ export default function LabReportStatus() {
             <FormLabel fontSize="xs">PATIENT NAME OR ID</FormLabel>
             <Input id="lab-filter-query" name="q" size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
           </FormControl>
-          <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
-          <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
+          <Button type="submit" size="sm" colorScheme="brand" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
+          <Button size="sm" variant="outline" bg="white" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
         </Flex>
         {formError && <Text color="red.500" fontSize="sm" mt={2}>{formError}</Text>}
       </Box>
@@ -287,17 +287,19 @@ export default function LabReportStatus() {
       {summary && (
         <SimpleGrid columns={{ base: 2, md: 4, lg: 7 }} spacing={3} mb={4}>
           <Box as="button" type="button" onClick={() => pickStatus('all')} aria-pressed={activeStatus === 'all'}
-            textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow="sm" borderTop="3px solid" borderColor="gray.400"
-            outline={activeStatus === 'all' ? '2px solid' : 'none'} outlineColor="blue.400">
-            <Text fontSize="xs" color="gray.600">All orders</Text>
-            <Text fontSize="2xl" fontWeight="bold">{summary.total}</Text>
+            textAlign="left" bg="white" p={3.5} borderRadius="xl" boxShadow={activeStatus === 'all' ? 'md' : 'xs'}
+            border="1px solid" borderColor={activeStatus === 'all' ? 'brand.400' : 'gray.200'}
+            borderLeftWidth="4px" borderLeftColor="gray.500">
+            <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" color="gray.500">All orders</Text>
+            <Text fontSize="2xl" fontWeight="extrabold" color="brand.900">{summary.total}</Text>
           </Box>
           {Object.entries(LAB_STATUS).map(([key, info]) => (
             <Box key={key} as="button" type="button" onClick={() => pickStatus(key)} aria-pressed={activeStatus === key}
-              textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow="sm" borderTop="3px solid" borderColor={`${info.color}.400`}
-              outline={activeStatus === key ? '2px solid' : 'none'} outlineColor="blue.400">
-              <Text fontSize="xs" color="gray.600">{info.label}</Text>
-              <Text fontSize="2xl" fontWeight="bold">{summary[key] ?? 0}</Text>
+              textAlign="left" bg="white" p={3.5} borderRadius="xl" boxShadow={activeStatus === key ? 'md' : 'xs'}
+              border="1px solid" borderColor={activeStatus === key ? 'brand.400' : 'gray.200'}
+              borderLeftWidth="4px" borderLeftColor={`${info.color}.500`}>
+              <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" color="gray.500">{info.label}</Text>
+              <Text fontSize="2xl" fontWeight="extrabold" color="brand.900">{summary[key] ?? 0}</Text>
             </Box>
           ))}
         </SimpleGrid>
@@ -323,7 +325,7 @@ export default function LabReportStatus() {
         </Alert>
       )}
 
-      <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
+      <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
         <Flex justify="space-between" align="center" mb={3} wrap="wrap" gap={2}>
           <Box>
             <Text fontWeight="bold">
@@ -349,7 +351,7 @@ export default function LabReportStatus() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box overflowX="auto" opacity={loading ? 0.5 : 1}>
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" opacity={loading ? 0.5 : 1}>
             <Table size="sm">
               <Thead>
                 <Tr><Th>Date & Time</Th><Th>Patient</Th><Th>Institute ID</Th><Th>Doctor</Th><Th>Tests done</Th><Th>Reports</Th><Th>Status</Th><Th /></Tr>

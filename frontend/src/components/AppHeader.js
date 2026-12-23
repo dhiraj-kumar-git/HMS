@@ -10,10 +10,12 @@ import {
   MenuItem,
   Button,
   Avatar,
+  IconButton,
 } from '@chakra-ui/react';
-import { FiLogOut, FiBookOpen } from 'react-icons/fi';
+import { FiLogOut, FiBookOpen, FiMenu } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../utils/Config';
+import { useMobileNav } from './MobileNavContext';
 
 export const formatAvatarName = (name) => {
   if (!name) return 'User';
@@ -59,12 +61,13 @@ export default function AppHeader({
   onLogout,
   guideUrl,
   showWelcome = true,
-  sticky = false,
+  sticky = true,
   avatarSize = 'sm',
-  buttonSize,
-  px = 4,
-  borderBottom = false,
+  buttonSize = 'sm',
+  px = { base: 4, md: 6 },
+  borderBottom = true,
 }) {
+  const mobileNav = useMobileNav();
   const rawName =
     displayName ||
     username ||
@@ -77,34 +80,58 @@ export default function AppHeader({
   return (
     <Flex
       as="header"
+      className="no-print"
       position={sticky ? 'sticky' : 'relative'}
       top={sticky ? '0' : undefined}
-      zIndex={sticky ? 1000 : undefined}
+      zIndex={sticky ? 900 : undefined}
       w="100%"
-      h="64px"
+      h="60px"
       bg="white"
-      boxShadow="sm"
       borderBottom={borderBottom ? '1px solid' : undefined}
-      borderColor={borderBottom ? 'gray.200' : undefined}
+      borderColor={borderBottom ? 'border.subtle' : undefined}
       align="center"
       px={px}
-      justify={title ? 'space-between' : 'flex-end'}
+      justify="space-between"
       flexShrink={0}
+      gap={3}
     >
-      {title && (
-        <Heading size="md" color="blue.800">
-          {title}
-        </Heading>
-      )}
-      <HStack spacing={4}>
+      <HStack spacing={3} minW={0}>
+        {mobileNav && (
+          <IconButton
+            aria-label="Open navigation menu"
+            icon={<FiMenu size={18} />}
+            variant="ghost"
+            size="sm"
+            color="brand.700"
+            display={{ base: 'inline-flex', md: 'none' }}
+            onClick={mobileNav.onOpen}
+          />
+        )}
+        {title && (
+          <Heading size="md" color="brand.800" fontWeight="bold" noOfLines={1}>
+            {title}
+          </Heading>
+        )}
+      </HStack>
+
+      <HStack spacing={3} flexShrink={0}>
         <Menu>
           <MenuButton
             as={Button}
             variant="ghost"
             size={buttonSize}
-            rightIcon={<Avatar size={avatarSize} name={formatAvatarName(rawName)} />}
+            px={2}
+            rightIcon={
+              <Avatar
+                size={avatarSize}
+                name={formatAvatarName(rawName)}
+                bg="brand.600"
+                color="white"
+              />
+            }
+            _hover={{ bg: 'brand.50' }}
           >
-            <Text fontWeight="medium" fontSize={buttonSize === 'sm' ? 'sm' : undefined}>
+            <Text fontWeight="medium" fontSize="sm" color="gray.700">
               {labelText}
             </Text>
           </MenuButton>

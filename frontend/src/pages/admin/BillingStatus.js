@@ -232,17 +232,17 @@ export default function BillingStatus() {
 
   const statusCard = (key, label, color, value) => (
     <Box key={key} as="button" type="button" onClick={() => pickStatus(key)} aria-pressed={activeStatus === key}
-      textAlign="left" bg="white" p={3} borderRadius="lg" boxShadow={activeStatus === key ? 'md' : 'sm'}
-      border="1px solid" borderColor={activeStatus === key ? 'blue.400' : 'gray.100'}
-      borderTopWidth="3px" borderTopColor={`${color}.400`}>
-      <Text fontSize="xs" color="gray.600">{label}</Text>
-      <Text fontSize="2xl" fontWeight="bold">{value}</Text>
+      textAlign="left" bg="white" p={3.5} borderRadius="xl" boxShadow={activeStatus === key ? 'md' : 'xs'}
+      border="1px solid" borderColor={activeStatus === key ? 'brand.400' : 'gray.200'}
+      borderLeftWidth="4px" borderLeftColor={`${color}.500`}>
+      <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" color="gray.500">{label}</Text>
+      <Text fontSize="2xl" fontWeight="extrabold" color="brand.900">{value}</Text>
     </Box>
   );
 
   return (
     <Box>
-      <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
+      <Box as="form" onSubmit={submit} bg="bg.subtle" border="1px solid" borderColor="gray.200" p={4} borderRadius="xl" boxShadow="xs" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
           <FormControl id="billing-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
@@ -292,8 +292,8 @@ export default function BillingStatus() {
             <FormLabel fontSize="xs">PATIENT NAME, ID OR INVOICE</FormLabel>
             <Input id="billing-filter-query" name="q" size="sm" aria-label="Patient name, ID or invoice" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann, 2025H1120147P or INV-20261024-0001" />
           </FormControl>
-          <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
-          <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
+          <Button type="submit" size="sm" colorScheme="brand" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
+          <Button size="sm" variant="outline" bg="white" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
         </Flex>
         {formError && <Text color="red.500" fontSize="sm" mt={2}>{formError}</Text>}
       </Box>
@@ -310,9 +310,9 @@ export default function BillingStatus() {
               ['Reimbursed by the institute', money.reimbursed, 'Faculty, staff and dependants', `${summary.reimbursed_count ?? counts.paid} reimbursed bill${(summary.reimbursed_count ?? counts.paid) === 1 ? '' : 's'}`],
               ['Paid by patients', money.self_paid, 'After reimbursement', `${counts.paid} paid bill${counts.paid === 1 ? '' : 's'}`],
             ].map(([label, value, note, countLabel]) => (
-              <Box key={label} bg="white" p={3} borderRadius="lg" boxShadow="sm">
-                <Text fontSize="xs" color="gray.600">{label}</Text>
-                <Text fontSize="xl" fontWeight="bold">{rupees(value)}</Text>
+              <Box key={label} bg="white" p={3.5} borderRadius="xl" border="1px solid" borderColor="gray.200" borderLeft="4px solid" borderLeftColor="brand.500" boxShadow="xs">
+                <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" color="gray.500">{label}</Text>
+                <Text fontSize="xl" fontWeight="extrabold" color="brand.900">{rupees(value)}</Text>
                 <Text fontSize="xs" color="gray.500">{note} · {countLabel}</Text>
               </Box>
             ))}
@@ -344,7 +344,7 @@ export default function BillingStatus() {
         </Alert>
       )}
 
-      <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
+      <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
         <Flex justify="space-between" align="center" mb={3} wrap="wrap" gap={2}>
           <Box>
             <Text fontWeight="bold">{result ? `${total.toLocaleString('en-IN')} bill${total === 1 ? '' : 's'}` : 'Bills'}</Text>
@@ -368,15 +368,15 @@ export default function BillingStatus() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="md" bg="white" opacity={loading ? 0.5 : 1}>
+          <Box w="100%" overflowX="auto" borderWidth="1px" borderRadius="xl" borderColor="gray.200" bg="white" opacity={loading ? 0.5 : 1}>
             <Table size="sm" variant="simple">
-              <Thead bg="gray.50">
+              <Thead>
                 <Tr>
-                  <Th px={2}>Date & Time</Th><Th px={2}>Status</Th><Th px={2}>Invoice</Th><Th px={2}>Patient</Th><Th px={2}>Institute ID</Th><Th px={2}>Doctor</Th>
-                  <Th px={2}>Category</Th><Th px={2}>Payment</Th><Th px={2} isNumeric>Items</Th><Th px={2} isNumeric>Total</Th><Th px={2} isNumeric>Reimbursed</Th><Th px={2} isNumeric>Paid by patient</Th><Th px={2}>Details</Th>
+                  <Th px={1.5}>Date &amp; Time</Th><Th px={1.5}>Status</Th><Th px={1.5}>Invoice</Th><Th px={1.5}>Patient</Th><Th px={1.5}>Inst. ID</Th><Th px={1.5}>Doctor</Th>
+                  <Th px={1.5}>Category</Th><Th px={1.5}>Pay</Th><Th px={1.5} isNumeric>Items</Th><Th px={1.5} isNumeric>Total</Th><Th px={1.5} isNumeric>Reimb.</Th><Th px={1.5} isNumeric>Self Paid</Th><Th px={1.5} textAlign="center">Details</Th>
                 </Tr>
               </Thead>
-              <Tbody>
+              <Tbody fontSize="xs">
                 {rows.length === 0 && (
                   <Tr><Td colSpan={13}><Text color="gray.500" py={6} textAlign="center">No bills match these filters.</Text></Td></Tr>
                 )}
@@ -384,25 +384,25 @@ export default function BillingStatus() {
                   const info = billStatusInfo(r.status);
                   return (
                     <Tr key={`${r.kind}-${r.key}`}>
-                      <Td px={2} fontWeight="bold" whiteSpace="nowrap">{formatReceptionistDateTime(r.date)}</Td>
-                      <Td px={2}><Badge colorScheme={info.color}>{info.label.toUpperCase()}</Badge></Td>
-                      <Td px={2} whiteSpace="nowrap">{r.invoice_no || '—'}</Td>
-                      <Td px={2}>
-                        <Text fontWeight="bold">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
-                        {r.patient_type && <Text fontSize="xs" color="gray.500">{r.patient_type}</Text>}
+                      <Td px={1.5} fontWeight="semibold">{formatReceptionistDateTime(r.date)}</Td>
+                      <Td px={1.5}><Badge colorScheme={info.color} fontSize="2xs">{info.label.toUpperCase()}</Badge></Td>
+                      <Td px={1.5}>{r.invoice_no || '—'}</Td>
+                      <Td px={1.5}>
+                        <Text fontWeight="bold" fontSize="xs">{r.patient_name ? toTitleCase(r.patient_name) : 'Unknown patient'}</Text>
+                        {r.patient_type && <Text fontSize="2xs" color="gray.500">{r.patient_type}</Text>}
                       </Td>
-                      <Td px={2} whiteSpace="nowrap">{r.institute_id}</Td>
-                      <Td px={2}>{r.doctor_name || '—'}</Td>
-                      <Td px={2} whiteSpace="nowrap">{categoryLabel(r.category)}</Td>
-                      <Td px={2}>{r.payment_mode || '—'}</Td>
-                      <Td px={2} isNumeric>{r.item_count}</Td>
-                      <Td px={2} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
-                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
-                      <Td px={2} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
-                      <Td px={2} whiteSpace="nowrap">
-                        <Button size="xs" colorScheme="teal" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
+                      <Td px={1.5}>{r.institute_id}</Td>
+                      <Td px={1.5}>{r.doctor_name || '—'}</Td>
+                      <Td px={1.5}>{categoryLabel(r.category)}</Td>
+                      <Td px={1.5}>{r.payment_mode || '—'}</Td>
+                      <Td px={1.5} isNumeric>{r.item_count}</Td>
+                      <Td px={1.5} isNumeric fontWeight="bold" whiteSpace="nowrap">{rupees(r.total_amount)}</Td>
+                      <Td px={1.5} isNumeric whiteSpace="nowrap">{rupees(r.reimbursed_amount)}</Td>
+                      <Td px={1.5} isNumeric whiteSpace="nowrap">{rupees(r.self_paid_amount)}</Td>
+                      <Td px={1.5} textAlign="center" whiteSpace="nowrap">
+                        <Button size="xs" px={2} colorScheme="brand" variant="outline" leftIcon={unlocked ? <FiUnlock /> : <FiLock />}
                           aria-label={`View details of ${r.invoice_no || r.patient_name || r.institute_id}`} onClick={() => viewDetails(r)}>
-                          View details
+                          View
                         </Button>
                       </Td>
                     </Tr>

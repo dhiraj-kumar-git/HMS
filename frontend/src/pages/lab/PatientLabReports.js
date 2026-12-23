@@ -6,7 +6,7 @@ import {
   useColorModeValue, Input, InputGroup, InputLeftElement,
   HStack, VStack, Stack, Grid, GridItem, Badge,
 } from "@chakra-ui/react";
-import { FiSearch, FiRefreshCw, FiEye, FiMail, FiExternalLink } from "react-icons/fi";
+import { FiSearch, FiRefreshCw, FiEye, FiMail, FiExternalLink, FiFileText, FiClipboard, FiUploadCloud } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import "jspdf-autotable";
@@ -14,6 +14,7 @@ import { formatDateTimeIST, toTitleCase } from "../../utils/utils";
 import LabReportSlip from "../../components/LabReportSlip";
 import { generateLabReportPdf } from "../../utils/labReportPdf";
 import AppHeader, { formatStaffName } from "../../components/AppHeader";
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from "../../components/ui";
 
 const PAGE_SIZE = 10;
 
@@ -354,18 +355,18 @@ export default function PatientLabReports() {
   }
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Lab Reports"
         username={formatStaffName(username)}
         displayName={displayName}
         guideUrl="/guides/lab-staff.html"
       />
-      <Box p={6} maxW="1600px" mx="auto" w="100%" flex="1">
-      <Flex justify="space-between" align="center" mb={6}>
+      <PageContainer maxW="1400px">
+      <Flex justify="space-between" align="center" mb={4}>
         <Box>
-          <Heading size="lg" color="blue.900" fontWeight="bold">Patient Lab Reports History</Heading>
-          <Text fontSize="sm" color="gray.500" mt={1}>Complete history of all completed lab visits, grouped by visit</Text>
+          <Heading size="md" color="brand.800" fontWeight="bold">Patient Lab Reports History</Heading>
+          <Text fontSize="xs" color="gray.500" mt={0.5}>Complete history of all completed lab visits, grouped by visit</Text>
         </Box>
         <IconButton
           aria-label="Refresh"
@@ -373,14 +374,25 @@ export default function PatientLabReports() {
           onClick={fetchReports}
           isLoading={refreshing}
           variant="outline"
+          size="sm"
           borderRadius="full"
-          colorScheme="blue"
+          colorScheme="brand"
         />
       </Flex>
 
-      <Box bg={cardBg} borderRadius="2xl" boxShadow="md" border="1px solid" borderColor="gray.200" p={6}>
-        <Flex direction={{ base: "column", lg: "row" }} justify="space-between" gap={4} mb={6} align={{ base: "stretch", lg: "center" }}>
-          <InputGroup maxW={{ base: "100%", lg: "380px" }}>
+      <StatStrip
+        mb={4}
+        columns={{ base: 2, md: 3 }}
+        items={[
+          { label: "Total Lab Visits", value: visitRows.length, icon: FiFileText, accent: "brand" },
+          { label: "Visits With Typed Results", value: visitRows.filter(r => r.enteredCount > 0).length, icon: FiClipboard, accent: "green" },
+          { label: "Visits With Uploaded Files", value: visitRows.filter(r => r.fileCount > 0).length, icon: FiUploadCloud, accent: "bitsGold" },
+        ]}
+      />
+
+      <SectionCard bg={cardBg}>
+        <ToolbarBand mb={4}>
+          <InputGroup size="sm" maxW={{ base: "100%", lg: "360px" }}>
             <InputLeftElement pointerEvents="none">
               <FiSearch color="gray.400" />
             </InputLeftElement>
@@ -388,11 +400,6 @@ export default function PatientLabReports() {
               placeholder="Search name, ID, test, or doctor..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              bg="gray.50"
-              borderRadius="xl"
-              border="1px solid"
-              borderColor="gray.200"
-              _focus={{ borderColor: "blue.400", bg: "white" }}
             />
           </InputGroup>
           <Flex
@@ -409,10 +416,6 @@ export default function PatientLabReports() {
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   w="140px"
-                  bg="gray.50"
-                  borderRadius="xl"
-                  border="1px solid"
-                  borderColor="gray.200"
                   size="sm"
                 />
                 <Text fontSize="xs" color="gray.400">to</Text>
@@ -421,10 +424,6 @@ export default function PatientLabReports() {
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   w="140px"
-                  bg="gray.50"
-                  borderRadius="xl"
-                  border="1px solid"
-                  borderColor="gray.200"
                   size="sm"
                 />
               </HStack>
@@ -435,18 +434,18 @@ export default function PatientLabReports() {
               </Button>
             )}
           </Flex>
-        </Flex>
+        </ToolbarBand>
 
         <Box borderRadius="xl" border="1px solid" borderColor="gray.200" overflowX="auto" boxShadow="xs" bg="white" mb={4}>
-          <Table variant="simple" size="md" minW="900px">
-            <Thead bg="gray.50">
+          <Table variant="simple" size="sm">
+            <Thead>
               <Tr>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="12%">Date & Time</Th>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="18%">Patient</Th>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Institute ID</Th>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Doctor</Th>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="27%">Tests Covered</Th>
-                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="13%" textAlign="center">Actions</Th>
+                <Th py={3}>Date &amp; Time</Th>
+                <Th py={3}>Patient</Th>
+                <Th py={3}>Institute ID</Th>
+                <Th py={3}>Doctor</Th>
+                <Th py={3}>Tests Covered</Th>
+                <Th py={3} textAlign="center">Actions</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -498,23 +497,23 @@ export default function PatientLabReports() {
             <IconButton aria-label="Next page" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>} size="sm" variant="outline" borderRadius="md" isDisabled={page === totalPages} onClick={() => setPage((p) => p + 1)} />
           </HStack>
         </Flex>
-      </Box>
+      </SectionCard>
 
       {/* DETAIL VIEW MODAL */}
       <Modal isOpen={isDetailOpen} onClose={handleCloseDetail} size="6xl" isCentered scrollBehavior="inside">
         <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
-        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl">
-          <ModalHeader bg="blue.600" color="white" py={5} px={6}>
+        <ModalContent borderRadius="2xl" overflow="hidden" boxShadow="2xl" borderTop="4px solid" borderTopColor="brand.600">
+          <ModalHeader bg="brand.50" color="brand.800" py={4} px={6}>
             <Flex justify="space-between" align="center">
               <Box>
                 <Text fontSize="lg" fontWeight="bold">{toTitleCase(selectedRow?.patientName)}</Text>
-                <Text fontSize="xs" fontWeight="medium" opacity={0.9} mt={0.5}>
+                <Text fontSize="xs" fontWeight="medium" color="gray.600" mt={0.5}>
                   Institute ID: {selectedRow?.instituteId} &middot; {selectedRow?.age} yrs &middot; {selectedRow?.gender}{selectedRow?.patientType ? ` \u00b7 ${toTitleCase(selectedRow.patientType)}` : ""}
                 </Text>
               </Box>
             </Flex>
           </ModalHeader>
-          <ModalCloseButton color="white" top="20px" right="20px" />
+          <ModalCloseButton top="16px" right="16px" />
 
           <ModalBody bg="gray.50" p={6}>
             {selectedRow && (
@@ -695,7 +694,7 @@ export default function PatientLabReports() {
           </ModalFooter>
         </ModalContent>
       </Modal>
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }

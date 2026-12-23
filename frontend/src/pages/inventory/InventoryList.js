@@ -17,10 +17,12 @@ import {
   Badge,
   Text,
 } from '@chakra-ui/react';
-import { FiSearch } from 'react-icons/fi';
+import { FiSearch, FiPackage, FiAlertTriangle, FiAlertCircle } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
-import AppHeader from '../../components/AppHeader';
+import AppHeader, { formatStaffName } from '../../components/AppHeader';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
+import { toTitleCase } from '../../utils/utils';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -125,49 +127,56 @@ function InventoryList() {
     );
   }
 
+  const lowStockCount = inventory.filter(i => { const q = Number(i.qty ?? 0); return q > 0 && q <= 10; }).length;
+  const outOfStockCount = inventory.filter(i => Number(i.qty ?? 0) <= 0).length;
+
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader
         title="Medical Store - Inventory"
-        username={loginUsername}
+        username={formatStaffName(loginUsername)}
+        displayName={toTitleCase(formatStaffName(loginUsername))}
         onLogout={defaultLogout}
-        showWelcome={false}
-        avatarSize="xs"
-        buttonSize="sm"
-        px={{ base: 2, md: 3 }}
+        guideUrl="/guides/medical-store.html"
       />
 
-      {/* Main Content */}
-      <Box as="main" flex="1" overflowY="auto" p={{ base: 4, md: 6 }}>
-        <Box 
-          w="full" 
-          maxW="1200px" 
-          mx="auto" 
-          bg="white" 
-          boxShadow="md" 
-          borderRadius="lg" 
-          p={{ base: 4, md: 6 }}
-        >
-          <Heading fontSize="xl" mb={4} color="blue.800">
+      <PageContainer maxW="1360px">
+        <SectionCard>
+          <Heading fontSize="xl" mb={4} color="brand.800">
             Inventory List
           </Heading>
 
-          {/* Search Bar */}
-          <InputGroup mb={4} maxW="300px">
-            <InputLeftElement pointerEvents="none">
-              <FiSearch color="gray" />
-            </InputLeftElement>
-            <Input
-              placeholder="Search by ID, name or manufacturer"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </InputGroup>
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: 'Total Stock Items', value: inventory.length, icon: FiPackage, accent: 'brand' },
+              { label: 'Low Stock (<= 10)', value: lowStockCount, icon: FiAlertTriangle, accent: 'orange' },
+              { label: 'Out of Stock Items', value: outOfStockCount, icon: FiAlertCircle, accent: 'red' },
+            ]}
+          />
 
-          {/* Inventory Table, same as AllPatients.js style */}
-          <Box overflowX="auto">
-            <Table variant="simple">
-              <Thead bg="gray.100">
+          {/* Search Bar */}
+          <ToolbarBand>
+            <InputGroup size="sm" maxW={{ base: '100%', md: '360px' }}>
+              <InputLeftElement pointerEvents="none">
+                <FiSearch color="gray" />
+              </InputLeftElement>
+              <Input
+                placeholder="Search by ID, name or manufacturer"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </InputGroup>
+            <Text fontSize="xs" color="gray.600" fontWeight="medium">
+              Showing {filteredInventory.length} of {inventory.length} items
+            </Text>
+          </ToolbarBand>
+
+          {/* Inventory Table */}
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+            <Table variant="simple" size="sm">
+              <Thead>
                 <Tr>
                   <Th>Medicine ID</Th>
                   <Th>Item Name</Th>
@@ -229,8 +238,8 @@ function InventoryList() {
               </Tbody>
             </Table>
           </Box>
-        </Box>
-      </Box>
+        </SectionCard>
+      </PageContainer>
     </Flex>
   );
 }

@@ -22,12 +22,13 @@ import {
   Button,
   IconButton
 } from '@chakra-ui/react';
-import { FiRefreshCw, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiRefreshCw, FiChevronLeft, FiChevronRight, FiCalendar, FiCheckCircle, FiClipboard, FiClock } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 import PrescriptionModal from '../../components/PrescriptionModal';
 import AppHeader from '../../components/AppHeader';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 
 export default function ReceptionistHistory() {
   const [queue, setQueue] = useState([]);
@@ -97,55 +98,52 @@ export default function ReceptionistHistory() {
   const totalPages = Math.ceil(queue.length / ITEMS_PER_PAGE);
 
   return (
-    <Flex direction="column" minH="100vh" bg="gray.50">
+    <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
-      <Box p={{ base: "4", md: "6" }} flex="1" overflowY="auto">
-      <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
-        <Heading size="md" mb={4}>Appointment History</Heading>
+      <PageContainer maxW="1400px">
+      <SectionCard>
+        <Heading size="md" color="brand.800" mb={4}>Appointment History</Heading>
+        <StatStrip
+          mb={4}
+          columns={{ base: 2, md: 4 }}
+          items={[
+            { label: 'Total Records', value: queue.length, icon: FiCalendar, accent: 'brand' },
+            { label: 'Checked In', value: queue.filter((a) => a.status === 'checked_in').length, icon: FiClipboard, accent: 'blue' },
+            { label: 'Completed', value: queue.filter((a) => a.status === 'completed').length, icon: FiCheckCircle, accent: 'green' },
+            { label: 'Cancelled / No Show', value: queue.filter((a) => a.status === 'cancelled' || a.status === 'no_show').length, icon: FiClock, accent: 'orange' },
+          ]}
+        />
         <VStack spacing={4} align="stretch">
           {/* Controls / Filters */}
-          <Flex
-            bg="gray.50"
-            p={4}
-            borderRadius="md"
-            border="1px solid"
-            borderColor="gray.200"
-            justify="space-between"
-            align="flex-end"
-            wrap="wrap"
-            gap={4}
-          >
-            <HStack spacing={4} wrap="wrap">
+          <ToolbarBand mb={0} align="flex-end">
+            <HStack spacing={3} wrap="wrap">
               <FormControl w="auto">
-                <FormLabel htmlFor="start-date" fontSize="sm" mb={1}>Start Date</FormLabel>
+                <FormLabel htmlFor="start-date" mb={1}>Start Date</FormLabel>
                 <Input
                   id="start-date"
                   type="date"
                   size="sm"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  bg="white"
                 />
               </FormControl>
               <FormControl w="auto">
-                <FormLabel htmlFor="end-date" fontSize="sm" mb={1}>End Date</FormLabel>
+                <FormLabel htmlFor="end-date" mb={1}>End Date</FormLabel>
                 <Input
                   id="end-date"
                   type="date"
                   size="sm"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  bg="white"
                 />
               </FormControl>
               <FormControl w="auto">
-                <FormLabel htmlFor="status-filter" fontSize="sm" mb={1}>Status</FormLabel>
+                <FormLabel htmlFor="status-filter" mb={1}>Status</FormLabel>
                 <Select
                   id="status-filter"
                   size="sm"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  bg="white"
                   minW="150px"
                 >
                   <option value="all">All Statuses</option>
@@ -160,7 +158,7 @@ export default function ReceptionistHistory() {
             </HStack>
             <Button
               leftIcon={<FiRefreshCw />}
-              colorScheme="blue"
+              colorScheme="brand"
               size="sm"
               onClick={fetchQueue}
               variant="outline"
@@ -168,7 +166,7 @@ export default function ReceptionistHistory() {
             >
               Refresh
             </Button>
-          </Flex>
+          </ToolbarBand>
 
           <Box overflowX="auto">
             {loading ? (
@@ -176,11 +174,11 @@ export default function ReceptionistHistory() {
                 <Spinner size="xl" />
               </Flex>
             ) : queue.length === 0 ? (
-              <Box p={6} bg="white" borderRadius="md" shadow="sm" textAlign="center">
+              <Box p={6} bg="bg.subtle" borderRadius="xl" border="1px solid" borderColor="gray.200" textAlign="center">
                 <Text color="gray.500">No appointments found for the selected criteria.</Text>
               </Box>
             ) : (
-              <Box overflowX="auto" bg="white" p={4} borderRadius="md" shadow="sm">
+              <Box overflowX="auto" bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
                 <Table variant="simple" size="sm">
                   <Thead>
                     <Tr>
@@ -261,7 +259,7 @@ export default function ReceptionistHistory() {
               </Box>
             )}</Box>
         </VStack>
-      </Box>
+      </SectionCard>
 
       {printData && (
         <PrescriptionModal
@@ -270,7 +268,7 @@ export default function ReceptionistHistory() {
           prescriptionData={printData}
         />
       )}
-      </Box>
+      </PageContainer>
     </Flex>
   );
 }
