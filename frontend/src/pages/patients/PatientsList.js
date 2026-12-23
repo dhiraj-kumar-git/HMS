@@ -21,12 +21,12 @@ import {
   IconButton,
   Spinner
 } from '@chakra-ui/react';
-import { FiRefreshCw, FiChevronDown, FiHelpCircle, FiChevronRight } from 'react-icons/fi';
+import { FiRefreshCw, FiChevronDown, FiHelpCircle, FiChevronRight, FiUsers, FiActivity, FiUserCheck } from 'react-icons/fi';
 import { Select } from '@chakra-ui/react';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
-import { SectionCard } from '../../components/ui';
+import { SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 import { formatDateTimeIST, toTitleCase, formatReceptionistDateTime } from '../../utils/utils';
 
 export default function PatientsList() {
@@ -101,12 +101,14 @@ export default function PatientsList() {
   const indexOfFirst = indexOfLast - patientsPerPage;
   const currentPatients = filtered.slice(indexOfFirst, indexOfLast);
 
+  const activeVisitCount = patients.filter(p => p.workflow_status && p.workflow_status !== 'completed' && p.workflow_status !== 'inactive' && p.workflow_status !== 'none').length;
+
   return (
-    <SectionCard maxW="1200px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
+    <SectionCard maxW="1360px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
       {/* Header Row */}
-      <Flex mb="6" align="center" justify="space-between" flexWrap="wrap" gap={3}>
+      <Flex mb={4} align="center" justify="space-between" flexWrap="wrap" gap={3}>
         <Flex align="center">
-          <Heading size="lg" color="brand.800" mr="2">Patients List</Heading>
+          <Heading size="md" color="brand.800" mr={2}>Patients List</Heading>
           <IconButton
             aria-label="Refresh list"
             icon={<FiRefreshCw />}
@@ -118,8 +120,8 @@ export default function PatientsList() {
         <HStack spacing={3}>
           <Button
             leftIcon={<FiHelpCircle />}
-            variant="ghost"
-            colorScheme="blue"
+            variant="outline"
+            colorScheme="brand"
             size="sm"
             onClick={onGuideOpen}
           >
@@ -128,19 +130,28 @@ export default function PatientsList() {
         </HStack>
       </Flex>
 
+      <StatStrip
+        mb={4}
+        columns={{ base: 2, md: 3 }}
+        items={[
+          { label: 'Total Registered', value: patients.length, icon: FiUsers, accent: 'brand' },
+          { label: 'In Active Workflow', value: activeVisitCount, icon: FiActivity, accent: 'green' },
+          { label: 'Filtered Results', value: filtered.length, icon: FiUserCheck, accent: 'bitsGold' },
+        ]}
+      />
+
       {/* Search Bar */}
-      <Flex mb="4" gap="4">
+      <ToolbarBand>
         <Input
           placeholder="Search by Institute ID, name, or contact..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          bg="gray.50"
           flex="1"
+          minW={{ base: '100%', md: '280px' }}
         />
         <Select 
           placeholder="All Doctors" 
-          w="250px" 
-          bg="gray.50"
+          w={{ base: '100%', md: '240px' }}
           value={doctorFilter}
           onChange={(e) => setDoctorFilter(e.target.value)}
         >
@@ -148,17 +159,17 @@ export default function PatientsList() {
             <option key={doc} value={doc}>{doc}</option>
           ))}
         </Select>
-      </Flex>
+      </ToolbarBand>
 
       {/* Patients Table */}
-      <Box overflowX="auto">
+      <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
         {loading ? (
           <Flex justify="center" align="center" py="10">
-            <Spinner size="xl" color="blue.500" thickness="4px" speed="0.65s" />
+            <Spinner size="xl" color="brand.500" thickness="4px" speed="0.65s" />
           </Flex>
         ) : (
-          <Table variant="simple" size="sm" fontSize="sm">
-          <Thead bg="gray.50">
+          <Table variant="simple" size="sm">
+          <Thead>
             <Tr>
               <Th w="40px"></Th>
               <Th>Institute ID</Th>

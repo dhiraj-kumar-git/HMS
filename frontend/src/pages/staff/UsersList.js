@@ -26,11 +26,11 @@ import {
   FormControl,
   FormLabel,
 } from '@chakra-ui/react';
-import { FiTrash2, FiPlus, FiEdit, FiRefreshCw } from 'react-icons/fi';
+import { FiTrash2, FiPlus, FiEdit, FiRefreshCw, FiUsers, FiUserCheck, FiShield } from 'react-icons/fi';
 import axios from 'axios';
 import CryptoJS from 'crypto-js';
 import BASE_URL from '../../utils/Config';
-import { SectionCard } from '../../components/ui';
+import { SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 import { useNavigate } from 'react-router-dom';
 
 export default function UsersList() {
@@ -130,11 +130,14 @@ export default function UsersList() {
   const indexOfFirst = indexOfLast - usersPerPage;
   const currentUsers = filtered.slice(indexOfFirst, indexOfLast);
 
+  const doctorCount = users.filter(u => u.role === 'doctor').length;
+  const staffCount = users.filter(u => u.role !== 'doctor' && u.role !== 'admin').length;
+
   return (
-    <SectionCard maxW="1200px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
-      <Flex mb="6" align="center" justify="space-between" flexWrap="wrap" gap={3}>
+    <SectionCard maxW="1360px" w="full" mx="auto" p={{ base: 4, md: 6 }}>
+      <Flex mb={4} align="center" justify="space-between" flexWrap="wrap" gap={3}>
         <Flex align="center">
-          <Heading size="lg" color="brand.800" mr="2">Users List</Heading>
+          <Heading size="md" color="brand.800" mr="2">Users List</Heading>
           <IconButton
             aria-label="Refresh list"
             icon={<FiRefreshCw />}
@@ -153,7 +156,17 @@ export default function UsersList() {
         </Button>
       </Flex>
 
-      <Flex mb="4">
+      <StatStrip
+        mb={4}
+        columns={{ base: 2, md: 3 }}
+        items={[
+          { label: 'Total Accounts', value: users.length, icon: FiUsers, accent: 'brand' },
+          { label: 'Doctors', value: doctorCount, icon: FiUserCheck, accent: 'green' },
+          { label: 'Staff & Admin', value: staffCount + users.filter(u => u.role === 'admin').length, icon: FiShield, accent: 'bitsGold' },
+        ]}
+      />
+
+      <ToolbarBand>
         <Input
           id="users-search-input"
           name="search"
@@ -161,13 +174,16 @@ export default function UsersList() {
           placeholder="Search by username or role..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          bg="gray.50"
+          maxW={{ base: '100%', md: '380px' }}
         />
-      </Flex>
+        <Text fontSize="xs" color="gray.500" fontWeight="medium">
+          Showing {currentUsers.length} of {filtered.length} users
+        </Text>
+      </ToolbarBand>
 
-      <Box overflowX="auto">
-        <Table variant="simple" size="sm" fontSize="sm">
-          <Thead bg="gray.50">
+      <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+        <Table variant="simple" size="sm">
+          <Thead>
             <Tr>
               <Th>Username</Th>
               <Th>Role</Th>

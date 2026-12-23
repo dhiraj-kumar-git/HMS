@@ -47,9 +47,12 @@ import {
   FiCheckCircle,
   FiSearch,
   FiMail,
+  FiClipboard,
+  FiClock,
+  FiActivity,
 } from "react-icons/fi";
 import AppHeader, { formatStaffName } from "../../components/AppHeader";
-import { PageContainer, SectionCard } from "../../components/ui";
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from "../../components/ui";
 import axios from "axios";
 import BASE_URL from '../../utils/Config';
 import { formatDateTimeIST, toTitleCase } from '../../utils/utils';
@@ -838,17 +841,21 @@ export default function LabTestDashboard() {
         guideUrl="/guides/lab-staff.html"
       />
 
-      <PageContainer maxW="1600px">
+      <PageContainer maxW="1400px">
         <SectionCard>
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: "Confirmed Orders", value: filteredConfirmed.length, icon: FiClipboard, accent: "brand" },
+              { label: "Upcoming Orders", value: filteredUpcoming.length, icon: FiClock, accent: "bitsGold" },
+              { label: "Ready to Complete", value: filteredConfirmed.filter(isPatientLabComplete).length, icon: FiActivity, accent: "green" },
+            ]}
+          />
+
           {/* Filter Toolbar */}
-          <Flex
-            direction={{ base: "column", lg: "row" }}
-            justify="space-between"
-            gap={4}
-            mb={6}
-            align={{ base: "stretch", lg: "center" }}
-          >
-            <InputGroup maxW={{ base: "100%", lg: "380px" }}>
+          <ToolbarBand mb={5}>
+            <InputGroup size="sm" maxW={{ base: "100%", lg: "360px" }}>
               <InputLeftElement pointerEvents="none">
                 <FiSearch color="gray.400" />
               </InputLeftElement>
@@ -856,11 +863,6 @@ export default function LabTestDashboard() {
                 placeholder="Search patient, ID, or doctor..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                bg="gray.50"
-                borderRadius="xl"
-                border="1px solid"
-                borderColor="gray.200"
-                _focus={{ borderColor: "blue.400", bg: "white" }}
               />
             </InputGroup>
             <Flex
@@ -877,10 +879,6 @@ export default function LabTestDashboard() {
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     w="140px"
-                    bg="gray.50"
-                    borderRadius="xl"
-                    border="1px solid"
-                    borderColor="gray.200"
                     size="sm"
                   />
                   <Text fontSize="xs" color="gray.400">to</Text>
@@ -889,16 +887,12 @@ export default function LabTestDashboard() {
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     w="140px"
-                    bg="gray.50"
-                    borderRadius="xl"
-                    border="1px solid"
-                    borderColor="gray.200"
                     size="sm"
                   />
                 </HStack>
               </HStack>
               <HStack spacing={2} align="center" justify="space-between" alignSelf={{ base: "stretch", sm: "auto" }}>
-                <Badge colorScheme="blue" variant="subtle" fontSize="xs" px={3} py={1} borderRadius="full">
+                <Badge colorScheme="brand" variant="subtle" fontSize="xs" px={3} py={1} borderRadius="full">
                   Pending: {filteredConfirmed.length}
                 </Badge>
                 <IconButton
@@ -907,12 +901,13 @@ export default function LabTestDashboard() {
                   onClick={fetchPatients}
                   isLoading={listLoading}
                   variant="outline"
+                  size="sm"
                   borderRadius="full"
-                  colorScheme="blue"
+                  colorScheme="brand"
                 />
               </HStack>
             </Flex>
-          </Flex>
+          </ToolbarBand>
 
           {listLoading ? (
             <Flex align="center" justify="center" py="12">
@@ -933,14 +928,14 @@ export default function LabTestDashboard() {
                   </Flex>
                 ) : (
                   <>
-                    <Table variant="simple" size="md" minW="900px">
-                      <Thead bg="gray.50">
+                    <Table variant="simple" size="sm">
+                      <Thead>
                         <Tr>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Institute ID</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%">Patient Details</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Doctor</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%" textAlign="center">Lab Test Order Time</Th>
-                          <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="30%" textAlign="center">Actions</Th>
+                          <Th py={3}>Institute ID</Th>
+                          <Th py={3}>Patient Details</Th>
+                          <Th py={3}>Doctor</Th>
+                          <Th py={3} textAlign="center">Lab Test Order Time</Th>
+                          <Th py={3} textAlign="center">Actions</Th>
                         </Tr>
                       </Thead>
                       <Tbody>
@@ -1072,14 +1067,14 @@ export default function LabTestDashboard() {
                         </Flex>
                       ) : (
                         <>
-                          <Table variant="simple" size="md" minW="900px">
-                            <Thead bg="gray.50">
+                          <Table variant="simple" size="sm">
+                            <Thead>
                               <Tr>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Institute ID</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%">Patient Details</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="15%">Doctor</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="20%" textAlign="center">Lab Test Order Time</Th>
-                                <Th color="gray.600" fontSize="2xs" fontWeight="bold" textTransform="uppercase" py={4} w="30%">Lab Test Name</Th>
+                                <Th py={3}>Institute ID</Th>
+                                <Th py={3}>Patient Details</Th>
+                                <Th py={3}>Doctor</Th>
+                                <Th py={3} textAlign="center">Lab Test Order Time</Th>
+                                <Th py={3}>Lab Test Name</Th>
                               </Tr>
                             </Thead>
                             <Tbody>

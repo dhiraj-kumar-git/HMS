@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
+  Box,
   Flex,
   Heading,
   Text,
@@ -21,11 +22,11 @@ import {
   Icon,
   HStack
 } from "@chakra-ui/react";
-import { FiCalendar, FiTrash2, FiUser, FiPlusCircle } from "react-icons/fi";
+import { FiCalendar, FiTrash2, FiUser, FiPlusCircle, FiUsers } from "react-icons/fi";
 import axios from "axios";
 import BASE_URL from "../../utils/Config";
 import AppHeader from "../../components/AppHeader";
-import { PageContainer, SectionCard } from "../../components/ui";
+import { PageContainer, FormSection, StatStrip } from "../../components/ui";
 
 export default function ManageLeaves() {
   const [doctors, setDoctors] = useState([]);
@@ -162,26 +163,37 @@ export default function ManageLeaves() {
   return (
     <Flex direction="column" minH="100vh" bg="bg.canvas">
       <AppHeader title="Receptionist Portal" guideUrl="/guides/receptionist.html" />
-      <PageContainer>
-      <Heading size="md" color="brand.800" mb={6} display="flex" alignItems="center">
-        <Icon as={FiCalendar} mr={3} /> Manage Doctor Leaves
-      </Heading>
-
-      <Flex direction={{ base: "column", lg: "row" }} gap={6} alignItems="start">
-        {/* Left Side: Create Leave Card */}
-        <SectionCard flex="1" w="100%">
-          <Heading size="xs" color="brand.700" mb={4} display="flex" alignItems="center" textTransform="uppercase">
-            <Icon as={FiPlusCircle} mr={2} /> Record Doctor Leave
+      <PageContainer maxW="1360px">
+      <Flex justify="space-between" align="center" mb={4} wrap="wrap" gap={2}>
+        <Flex align="center" gap={2.5}>
+          <Icon as={FiCalendar} color="brand.600" boxSize={5} />
+          <Heading size="md" color="brand.800">
+            Manage Doctor Leaves
           </Heading>
+        </Flex>
+      </Flex>
+
+      <StatStrip
+        mb={5}
+        columns={{ base: 2, md: 3 }}
+        items={[
+          { label: "Total Leave Records", value: leaves.length, icon: FiCalendar, accent: "brand" },
+          { label: "Doctors on Roster", value: doctors.length, icon: FiUsers, accent: "bitsGold" },
+          { label: "Unique Doctors With Leaves", value: new Set(leaves.map((l) => l.doctor_username || l.doctor_name)).size, icon: FiUser, accent: "green" },
+        ]}
+      />
+
+      <Flex direction={{ base: "column", lg: "row" }} gap={5} alignItems="start">
+        {/* Left Side: Create Leave Card */}
+        <FormSection title="Record Doctor Leave" subtitle="Block consultation dates for a doctor" icon={FiPlusCircle} flex="1" w="100%">
           <form onSubmit={handleCreateLeave}>
-            <VStack spacing={4} align="stretch">
+            <VStack spacing={3.5} align="stretch">
               <FormControl isRequired>
-                <FormLabel fontSize="sm" fontWeight="bold">Select Doctor</FormLabel>
+                <FormLabel>Select Doctor</FormLabel>
                 <Select
                   placeholder="Choose Doctor"
                   value={selectedDoctor}
                   onChange={(e) => setSelectedDoctor(e.target.value)}
-                  focusBorderColor="blue.500"
                 >
                   {doctors.map((doc) => (
                     <option key={doc.username} value={doc.username}>
@@ -192,65 +204,60 @@ export default function ManageLeaves() {
               </FormControl>
 
               <FormControl isRequired>
-                <FormLabel fontSize="sm" fontWeight="bold">Start Date</FormLabel>
+                <FormLabel>Start Date</FormLabel>
                 <Input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  focusBorderColor="blue.500"
                 />
               </FormControl>
 
               <FormControl isRequired>
-                <FormLabel fontSize="sm" fontWeight="bold">End Date</FormLabel>
+                <FormLabel>End Date</FormLabel>
                 <Input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  focusBorderColor="blue.500"
                 />
               </FormControl>
 
               <FormControl>
-                <FormLabel fontSize="sm" fontWeight="bold">Reason / Notes</FormLabel>
+                <FormLabel>Reason / Notes</FormLabel>
                 <Input
                   placeholder="e.g. Health checkup, Medical conference"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  focusBorderColor="blue.500"
                 />
               </FormControl>
 
               <Button
                 type="submit"
                 colorScheme="brand"
+                size="md"
                 isLoading={submitting}
                 loadingText="Saving..."
-                mt={2}
+                mt={1}
               >
                 Mark Doctor On Leave
               </Button>
             </VStack>
           </form>
-        </SectionCard>
+        </FormSection>
 
         {/* Right Side: Leaves List Table */}
-        <SectionCard flex="2" w="100%" overflowX="auto">
-          <Heading size="xs" color="brand.700" mb={4} textTransform="uppercase">
-            Leave Records List
-          </Heading>
-
+        <FormSection title="Leave Records List" subtitle="Scheduled and active doctor leaves" icon={FiCalendar} accent="bitsGold" flex="2" w="100%">
           {loading ? (
             <Flex justify="center" align="center" py={10}>
-              <Spinner size="md" color="blue.500" />
+              <Spinner size="md" color="brand.500" />
             </Flex>
           ) : leaves.length === 0 ? (
             <Text color="gray.500" fontSize="sm" textAlign="center" py={10}>
               No leave records found.
             </Text>
           ) : (
+            <Box overflowX="auto">
             <Table variant="simple" size="sm">
-              <Thead bg="gray.50">
+              <Thead>
                 <Tr>
                   <Th>Doctor</Th>
                   <Th>Start Date</Th>
@@ -264,12 +271,12 @@ export default function ManageLeaves() {
                   <Tr key={leave.leave_id}>
                     <Td fontWeight="medium">
                       <HStack spacing={2}>
-                        <Icon as={FiUser} color="blue.500" />
+                        <Icon as={FiUser} color="brand.500" />
                         <Text fontSize="xs">{leave.doctor_name}</Text>
                       </HStack>
                     </Td>
-                    <Td fontSize="xs">{leave.start_date}</Td>
-                    <Td fontSize="xs">{leave.end_date}</Td>
+                    <Td fontSize="xs" whiteSpace="nowrap">{leave.start_date}</Td>
+                    <Td fontSize="xs" whiteSpace="nowrap">{leave.end_date}</Td>
                     <Td fontSize="xs" color="gray.600">
                       {leave.reason || <Text as="span" color="gray.400" fontStyle="italic">-</Text>}
                     </Td>
@@ -287,8 +294,9 @@ export default function ManageLeaves() {
                 ))}
               </Tbody>
             </Table>
+            </Box>
           )}
-        </SectionCard>
+        </FormSection>
       </Flex>
       </PageContainer>
     </Flex>

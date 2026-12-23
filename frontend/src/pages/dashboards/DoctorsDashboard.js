@@ -35,9 +35,12 @@ import {
   FiRefreshCw,
   FiSearch,
   FiCheckCircle,
+  FiUsers,
+  FiClock,
+  FiActivity,
 } from "react-icons/fi";
 import AppHeader from "../../components/AppHeader";
-import { PageContainer, SectionCard } from "../../components/ui";
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from "../../components/ui";
 import axios from "axios";
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import EMRForm from '../../components/EMRForm';
@@ -599,21 +602,21 @@ export default function DoctorsDashboard() {
           {title} ({patientsList.length})
         </Heading>
         {patientsList.length === 0 ? (
-          <Flex h="100px" align="center" justify="center" bg="gray.50" borderRadius="md">
-            <Text color="gray.500" fontSize="md">
+          <Flex h="88px" align="center" justify="center" bg="bg.subtle" borderRadius="xl" border="1px solid" borderColor="gray.200">
+            <Text color="gray.500" fontSize="sm">
               No patients right now.
             </Text>
           </Flex>
         ) : (
-          <Box overflowX="auto">
-            <Table variant="simple">
-              <Thead bg="gray.100">
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white" boxShadow="xs">
+            <Table variant="simple" size="sm">
+              <Thead>
                 <Tr>
-                  <Th w="20%">Institute ID</Th>
-                  <Th w="25%">Patient Details</Th>
-                  <Th w="25%" textAlign="center">Appointment Time</Th>
-                  <Th w="15%" textAlign="center">Visit History</Th>
-                  <Th w="15%" textAlign="center">Actions</Th>
+                  <Th>Institute ID</Th>
+                  <Th>Patient Details</Th>
+                  <Th textAlign="center">Appointment Time</Th>
+                  <Th textAlign="center">Visit History</Th>
+                  <Th textAlign="center">Actions</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -736,12 +739,10 @@ export default function DoctorsDashboard() {
         guideUrl="/guides/doctor.html"
       />
 
-      <PageContainer maxW="1200px">
+      <PageContainer maxW="1360px">
         <SectionCard>
-        {/* Top layout removed for optimized real estate */}
-
         {/* Upcoming Patients + Refresh */}
-        <Flex align="center" mb="4" justify="space-between">
+        <Flex align="center" mb={4} justify="space-between" wrap="wrap" gap={2}>
           <Flex align="center">
             <Heading as="h3" size="md" color="brand.800" mr="2">
               Upcoming Patients
@@ -756,23 +757,36 @@ export default function DoctorsDashboard() {
           </Flex>
         </Flex>
 
-        {/* Filter Bar */}
-        <Box
-          display="flex"
-          flexDir={{ base: 'column', md: 'row' }}
-          alignItems={{ base: 'flex-start', md: 'center' }}
-          justifyContent="space-between"
+        <StatStrip
           mb={4}
-          gap={4}
-          p={0}
-        >
-          <Flex flex="1" align="center" gap={4} flexWrap="wrap">
-            <Text fontSize="sm" fontWeight="medium" color="gray.600" minW="50px">
-              FILTER
-            </Text>
+          columns={{ base: 2, md: 3 }}
+          items={[
+            {
+              label: "Checked-In / Consultation",
+              value: displayedPatients.filter(p => p.workflow_status === 'checked_in' || p.workflow_status === 'consultation').length,
+              icon: FiActivity,
+              accent: "green",
+            },
+            {
+              label: "Confirmed Waiting",
+              value: displayedPatients.filter(p => p.workflow_status === 'confirmed').length,
+              icon: FiClock,
+              accent: "bitsGold",
+            },
+            {
+              label: "Total Upcoming",
+              value: displayedPatients.length,
+              icon: FiUsers,
+              accent: "brand",
+            },
+          ]}
+        />
 
+        {/* Filter Bar */}
+        <ToolbarBand>
+          <Flex flex="1" align="center" gap={3} flexWrap="wrap">
             {/* Search */}
-            <InputGroup w={{ base: '100%', sm: '200px', md: '250px' }}>
+            <InputGroup size="sm" w={{ base: '100%', sm: '220px', md: '260px' }}>
               <InputLeftElement pointerEvents="none">
                 <FiSearch color="gray" />
               </InputLeftElement>
@@ -788,36 +802,32 @@ export default function DoctorsDashboard() {
 
             {/* Date Filter */}
             <Flex align="center" gap={2}>
-              <Text fontSize="sm" color="gray.600">
+              <Text fontSize="xs" fontWeight="semibold" color="gray.600">
                 Date
               </Text>
               <Input
                 type="date"
                 size="sm"
-                borderRadius="md"
-                w={{ base: '150px', md: '200px' }}
+                w={{ base: '150px', md: '170px' }}
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
               />
             </Flex>
 
             {/* Counters */}
-            <Flex align="center" gap={3} ml={{ base: 0, md: 4 }}>
-              <Badge colorScheme="blue" px={3} py={1} borderRadius="full" fontSize="xs">
-                Current Patients: {displayedPatients.length}
-              </Badge>
-            </Flex>
+            <Badge colorScheme="brand" px={3} py={1} borderRadius="full" fontSize="xs">
+              Current Patients: {displayedPatients.length}
+            </Badge>
           </Flex>
 
           {/* Sort By */}
           <Flex align="center" gap={2}>
-            <Text fontSize="sm" color="gray.600">
+            <Text fontSize="xs" fontWeight="semibold" color="gray.600">
               Sort By
             </Text>
             <Select
               size="sm"
-              borderRadius="md"
-              w={{ base: '100px', md: '150px' }}
+              w={{ base: '120px', md: '150px' }}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >
@@ -825,7 +835,7 @@ export default function DoctorsDashboard() {
               <option value="name">Name</option>
             </Select>
           </Flex>
-        </Box>
+        </ToolbarBand>
 
         {/* Upcoming Patients List */}
         <Box flex="1" overflowY="auto" position="relative" pb="12" mb="6">

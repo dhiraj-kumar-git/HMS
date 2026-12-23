@@ -132,7 +132,7 @@ export default function AppointmentSearch() {
 
   return (
     <Box>
-      <Box as="form" onSubmit={submit} bg="white" p={4} borderRadius="lg" boxShadow="sm" mb={4}>
+      <Box as="form" onSubmit={submit} bg="bg.subtle" border="1px solid" borderColor="gray.200" p={4} borderRadius="xl" boxShadow="xs" mb={4}>
         <Flex gap={3} wrap="wrap" align="flex-end">
           <FormControl id="appt-filter-start-date" maxW="160px">
             <FormLabel fontSize="xs">FROM</FormLabel>
@@ -168,8 +168,8 @@ export default function AppointmentSearch() {
             <FormLabel fontSize="xs">PATIENT NAME OR ID</FormLabel>
             <Input id="appt-filter-query" name="q" size="sm" aria-label="Patient name or ID" maxLength={100} value={filters.q} onChange={setField('q')} placeholder="e.g. Ann or 2025H1120147P" />
           </FormControl>
-          <Button type="submit" size="sm" colorScheme="blue" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
-          <Button size="sm" variant="outline" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
+          <Button type="submit" size="sm" colorScheme="brand" leftIcon={<FiSearch />} isLoading={loading}>Search</Button>
+          <Button size="sm" variant="outline" bg="white" leftIcon={<FiRotateCcw />} onClick={reset}>Reset</Button>
         </Flex>
         {formError && <Text color="red.500" fontSize="sm" mt={2}>{formError}</Text>}
       </Box>
@@ -182,7 +182,7 @@ export default function AppointmentSearch() {
         </Alert>
       )}
 
-      <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
+      <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
         <Flex justify="space-between" align="center" mb={3} wrap="wrap" gap={2}>
           <Text fontWeight="bold">
             {result ? `${total.toLocaleString('en-IN')} appointment${total === 1 ? '' : 's'} found` : 'Appointments'}
@@ -206,7 +206,7 @@ export default function AppointmentSearch() {
         {loading && !result ? (
           <Flex justify="center" py={10}><Spinner size="lg" color="blue.500" /></Flex>
         ) : (
-          <Box overflowX="auto" opacity={loading ? 0.5 : 1}>
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" opacity={loading ? 0.5 : 1}>
             <Table size="sm">
               <Thead>
                 <Tr><Th>Date & Time</Th><Th>Patient</Th><Th>Institute ID</Th><Th>Doctor</Th><Th>Booked by</Th><Th>Status</Th></Tr>

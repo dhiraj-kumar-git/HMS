@@ -90,18 +90,28 @@ export default function TodayAppointments() {
 
       {data && (
         <>
-          <SimpleGrid columns={{ base: 2, md: 4, lg: 7 }} spacing={3} mb={6}>
+          <SimpleGrid columns={{ base: 2, md: 4, lg: 7 }} spacing={3} mb={5}>
             {cards.map((c) => (
-              <Stat key={c.key} bg="white" p={3} borderRadius="lg" boxShadow="sm" borderTop="3px solid" borderColor={`${c.color}.400`}>
-                <StatLabel fontSize="xs" color="gray.600">{c.label}</StatLabel>
-                <StatNumber fontSize="2xl">{c.value ?? 0}</StatNumber>
+              <Stat
+                key={c.key}
+                bg="white"
+                p={3.5}
+                borderRadius="xl"
+                border="1px solid"
+                borderColor="gray.200"
+                borderLeft="4px solid"
+                borderLeftColor={`${c.color}.500`}
+                boxShadow="xs"
+              >
+                <StatLabel fontSize="xs" fontWeight="bold" textTransform="uppercase" color="gray.500">{c.label}</StatLabel>
+                <StatNumber fontSize="2xl" fontWeight="extrabold" color="brand.900">{c.value ?? 0}</StatNumber>
               </Stat>
             ))}
           </SimpleGrid>
 
-          <Box bg="white" p={4} borderRadius="lg" boxShadow="sm">
-            <Text fontWeight="bold" mb={3}>Active appointments ({active.length})</Text>
-            <Box overflowX="auto">
+          <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="xs">
+            <Text fontWeight="bold" color="brand.800" mb={3}>Active appointments ({active.length})</Text>
+            <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl">
               <Table size="sm">
                 <Thead>
                   <Tr>

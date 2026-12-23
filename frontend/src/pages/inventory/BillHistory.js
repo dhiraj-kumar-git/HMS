@@ -3,14 +3,14 @@ import {
     Box, Flex, Heading, Text, Button, Spinner, Grid, useToast, useColorModeValue,
     Modal, ModalOverlay, ModalContent, ModalHeader, ModalFooter, ModalBody, ModalCloseButton,
     useDisclosure, Divider, Input, InputGroup, InputLeftElement, Table, Thead, Tbody, Tr, Th, Td,
-    HStack, IconButton, Stat, StatLabel, StatNumber, StatHelpText, Image
+    HStack, IconButton, Image
 } from '@chakra-ui/react';
-import { FiSearch, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail } from 'react-icons/fi';
+import { FiSearch, FiCalendar, FiPrinter, FiChevronLeft, FiChevronRight, FiMail, FiFileText, FiTrendingUp, FiCreditCard } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import bitsLogo from '../../assets/bits-logo.png';
 import AppHeader, { formatStaffName } from '../../components/AppHeader';
-import { PageContainer, SectionCard } from '../../components/ui';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 import { formatDateIST, toTitleCase, numberToWords, generateHtmlReceipt, buildPrintableReceiptHtml, calculateAge, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 
 function BillHistory() {
@@ -31,7 +31,6 @@ function BillHistory() {
 
     const cardBg = useColorModeValue('white', 'gray.800');
     const modalBg = useColorModeValue('white', 'gray.700');
-    const tableHeaderBg = useColorModeValue('gray.50', 'gray.700');
 
     const loginUsername = localStorage.getItem('username') || 'User';
     const defaultLogout = () => {
@@ -557,50 +556,52 @@ function BillHistory() {
                 guideUrl="/guides/medical-store.html"
             />
 
-            <PageContainer maxW="1200px">
+            <PageContainer maxW="1360px">
                 <SectionCard bg={cardBg}>
-                    <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={4} mb={6}>
-                        <Box>
-                            <Heading fontSize="xl" color="brand.800" mb={4}>Bill History</Heading>
-                            <HStack spacing={2} mb={4}>
-                                <InputGroup maxW="200px" size="sm">
-                                    <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
-                                    <Input
-                                        placeholder="Search..."
-                                        value={billSearchQuery}
-                                        onChange={(e) => {
-                                            setBillSearchQuery(e.target.value);
-                                            setBillPage(1);
-                                        }}
-                                    />
-                                </InputGroup>
-                                <InputGroup maxW="150px" size="sm">
-                                    <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>
-                                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                                </InputGroup>
-                                <Text fontSize="sm">to</Text>
-                                <InputGroup maxW="150px" size="sm">
-                                    <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>
-                                    <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-                                </InputGroup>
-                            </HStack>
-                        </Box>
-                        <Box display="flex" justifyContent={{ base: "flex-start", md: "flex-end" }} alignItems="center">
-                            <Stat maxW="200px" bg="green.50" p={3} borderRadius="md" border="1px solid" borderColor="green.200">
-                                <StatLabel fontSize="xs" color="green.700">Total Revenue</StatLabel>
-                                <StatNumber fontSize="2xl" color="green.800">₹{totalRevenue.toFixed(2)}</StatNumber>
-                                <StatHelpText m={0} fontSize="xs">for selected period</StatHelpText>
-                            </Stat>
-                        </Box>
-                    </Grid>
+                    <Heading fontSize="xl" color="brand.800" mb={4}>Bill History</Heading>
 
-                    <Box overflowX="auto">
+                    <StatStrip
+                        mb={4}
+                        columns={{ base: 1, sm: 3 }}
+                        items={[
+                            { label: 'Total Revenue', value: `₹${totalRevenue.toFixed(2)}`, helper: 'for selected period', icon: FiTrendingUp, accent: 'green' },
+                            { label: 'Total Bills Found', value: billHistoryTotalCount, helper: 'matching filter criteria', icon: FiFileText, accent: 'brand' },
+                            { label: 'Shown on Page', value: billHistory.length, helper: `Page ${billPage}`, icon: FiCreditCard, accent: 'bitsGold' },
+                        ]}
+                    />
+
+                    <ToolbarBand>
+                        <Flex gap={3} align="center" wrap="wrap" flex="1">
+                            <InputGroup maxW={{ base: '100%', sm: '240px' }} size="sm">
+                                <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
+                                <Input
+                                    placeholder="Search..."
+                                    value={billSearchQuery}
+                                    onChange={(e) => {
+                                        setBillSearchQuery(e.target.value);
+                                        setBillPage(1);
+                                    }}
+                                />
+                            </InputGroup>
+                            <InputGroup maxW="160px" size="sm">
+                                <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>
+                                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                            </InputGroup>
+                            <Text fontSize="xs" color="gray.500" fontWeight="semibold">to</Text>
+                            <InputGroup maxW="160px" size="sm">
+                                <InputLeftElement pointerEvents="none"><FiCalendar color="gray" /></InputLeftElement>
+                                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                            </InputGroup>
+                        </Flex>
+                    </ToolbarBand>
+
+                    <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
                         {billLoading ? (
                             <Flex justify="center" p={8}><Spinner /></Flex>
                         ) : (
                             <>
-                                <Table variant="simple" size="sm" fontSize="sm">
-                                    <Thead bg={tableHeaderBg}>
+                                <Table variant="simple" size="sm">
+                                    <Thead>
                                         <Tr>
                                             <Th>Date</Th><Th>Invoice No</Th><Th>Patient Name</Th><Th>Institute ID</Th><Th isNumeric>Items</Th><Th isNumeric>Amount</Th><Th textAlign="center">Actions</Th>
                                         </Tr>
@@ -628,7 +629,7 @@ function BillHistory() {
                                         )}
                                     </Tbody>
                                 </Table>
-                                <Flex justify="space-between" mt={4} align="center">
+                                <Flex justify="space-between" px={4} py={3} borderTop="1px solid" borderColor="gray.100" align="center">
                                     <Text fontSize="sm" color="gray.500">Showing {billHistory.length} of {billHistoryTotalCount} bills</Text>
                                     <HStack>
                                         <IconButton icon={<FiChevronLeft />} size="sm" isDisabled={billPage === 1} onClick={() => setBillPage(billPage - 1)} aria-label="Previous" />

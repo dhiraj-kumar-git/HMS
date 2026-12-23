@@ -34,12 +34,12 @@ import {
   Checkbox,
   Image,
 } from '@chakra-ui/react';
-import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiSearch, FiRefreshCw, FiHelpCircle, FiPrinter, FiChevronLeft, FiChevronRight, FiUsers, FiClock, FiCheckCircle } from 'react-icons/fi';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import StatusGuideModal from '../../components/StatusGuideModal';
 import AppHeader, { formatStaffName } from '../../components/AppHeader';
-import { PageContainer, SectionCard } from '../../components/ui';
+import { PageContainer, SectionCard, StatStrip, ToolbarBand } from '../../components/ui';
 import { calculateAge, formatDateTimeIST, numberToWords, toTitleCase, generateHtmlReceipt, buildPrintableReceiptHtml, amountToWords, formatDateIST_Short, formatDateTime12H, getPaymentNo } from '../../utils/utils';
 import bitsLogo from '../../assets/bits-logo.png';
 
@@ -918,9 +918,9 @@ function MedicalCounterDashboard() {
         guideUrl="/guides/medical-store.html"
       />
 
-      <PageContainer maxW="1200px" bg={bodyBg}>
+      <PageContainer maxW="1360px" bg={bodyBg}>
         <SectionCard bg={cardBg}>
-          <Flex align="center" justify="space-between" mb={4}>
+          <Flex align="center" justify="space-between" mb={4} wrap="wrap" gap={2}>
             <Flex align="center">
               <Heading fontSize="xl" color="brand.800" mr={2}>
                 Active Patients
@@ -935,8 +935,8 @@ function MedicalCounterDashboard() {
             </Flex>
             <Button
               leftIcon={<FiHelpCircle />}
-              variant="ghost"
-              colorScheme="blue"
+              variant="outline"
+              colorScheme="brand"
               size="sm"
               onClick={onGuideOpen}
             >
@@ -944,21 +944,36 @@ function MedicalCounterDashboard() {
             </Button>
           </Flex>
 
+          <StatStrip
+            mb={4}
+            columns={{ base: 2, md: 3 }}
+            items={[
+              { label: 'Active Counter Queue', value: filteredRegistrations.length, icon: FiUsers, accent: 'brand' },
+              { label: 'Pending Bills', value: filteredRegistrations.filter(p => p.bill_status === 'pending').length, icon: FiClock, accent: 'orange' },
+              { label: 'Paid Today', value: filteredRegistrations.filter(p => p.bill_status === 'paid').length, icon: FiCheckCircle, accent: 'green' },
+            ]}
+          />
+
           {/* Search Bar */}
-          <InputGroup mb={4} maxW="300px">
-            <InputLeftElement pointerEvents="none">
-              <FiSearch color="gray" />
-            </InputLeftElement>
-            <Input
-              placeholder="Search by name, Institute ID or age"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </InputGroup>
+          <ToolbarBand>
+            <InputGroup size="sm" maxW={{ base: '100%', md: '340px' }}>
+              <InputLeftElement pointerEvents="none">
+                <FiSearch color="gray" />
+              </InputLeftElement>
+              <Input
+                placeholder="Search by name, Institute ID or age"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </InputGroup>
+            <Text fontSize="xs" color="gray.500" fontWeight="medium">
+              Showing {paginatedRegistrations.length} of {filteredRegistrations.length} active patients
+            </Text>
+          </ToolbarBand>
 
           {/* Table list of patients with Full Status details */}
-          <Box overflowX="auto">
-            <Table variant="simple" size="sm" fontSize="sm">
+          <Box overflowX="auto" border="1px solid" borderColor="gray.200" borderRadius="xl" bg="white">
+            <Table variant="simple" size="sm">
               <Thead bg={tableHeaderBg}>
                 <Tr>
                   <Th>Institute ID</Th>
