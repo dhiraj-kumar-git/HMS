@@ -11,7 +11,7 @@ describe('BITS Medical Centre Chakra Theme', () => {
   it('defines consistent semantic tokens and font stacks', () => {
     expect(theme.fonts.heading).toContain('Inter');
     expect(theme.fonts.body).toContain('Inter');
-    expect(theme.semanticTokens.colors['bg.canvas']).toBe('#F5F7FB');
+    expect(theme.semanticTokens.colors['bg.canvas']).toBe('#EFF3F8');
     expect(theme.semanticTokens.colors['bg.surface']).toBe('#FFFFFF');
     expect(theme.semanticTokens.colors['brand.primary']).toBe('brand.600');
   });

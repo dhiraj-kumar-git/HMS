@@ -603,16 +603,16 @@ const PatientBooking = () => {
           {location.state?.skipOtp ? 'Back to Dashboard' : 'Back to Portal'}
         </Button>
 
-        <Flex align="center" mb={6}>
-          <Icon as={FiCalendar} w={8} h={8} color="brand.600" mr={3} />
-          <Heading as="h2" size="xl" color="brand.800">
+        <Flex align="center" mb={5}>
+          <Icon as={FiCalendar} w={7} h={7} color="brand.600" mr={3} />
+          <Heading as="h2" size="lg" color="brand.800">
             {(location.state?.skipOtp || localStorage.getItem('role') === 'receptionist') ? 'Book Patient Appointment' : 'Patient Portal'}
           </Heading>
         </Flex>
 
         {!verifiedPatient ? (
-          <VStack spacing={6}>
-            <Text color="gray.600" w="100%">
+          <VStack spacing={4}>
+            <Text color="gray.600" fontSize="sm" w="100%">
               Enter your Institute ID or PSRN No. to fetch your patient record and book an appointment. Once booked, please visit the reception desk to confirm your appointment and collect your prescription slip printout.
             </Text>
             <FormControl>
@@ -622,14 +622,14 @@ const PatientBooking = () => {
                 value={instituteId}
                 onChange={(e) => setInstituteId(e.target.value.toUpperCase().slice(0, 13))}
                 focusBorderColor="brand.500"
-                size="lg"
+                size="md"
               />
             </FormControl>
             <Button
               colorScheme="brand"
-              size="lg"
+              size="md"
               w="100%"
-              borderRadius="xl"
+              borderRadius="lg"
               isLoading={verifying}
               onClick={() => handleVerify(instituteId)}
             >
@@ -646,21 +646,21 @@ const PatientBooking = () => {
                     <Box>
                       <Text fontSize="xs" color="brand.700" fontWeight="bold">Verified Patient</Text>
                       <Text fontSize="md" color="brand.900" fontWeight="bold">{toTitleCase(verifiedPatient.name)}</Text>
-                      <Text fontSize="10px" color="brand.600">ID: {verifiedPatient.institute_id}</Text>
+                      <Text fontSize="xs" color="brand.600">ID: {verifiedPatient.institute_id}</Text>
                     </Box>
                   </Flex>
 
                   {familyMembers.length > 1 && (
-                    <Box p={3} bg="white" borderRadius="lg" border="1px solid" borderColor="teal.100" boxShadow="sm">
+                    <Box p={3} bg="white" borderRadius="lg" border="1px solid" borderColor="brand.200" boxShadow="xs">
                       <FormControl>
-                        <FormLabel fontWeight="bold" color="teal.800" fontSize="xs" mb={1}>Who is this appointment for?</FormLabel>
+                        <FormLabel fontWeight="bold" color="brand.800" fontSize="xs" mb={1}>Who is this appointment for?</FormLabel>
                         <Select
                           value={verifiedPatient.institute_id}
                           onChange={(e) => {
                             const selected = familyMembers.find(f => f.institute_id === e.target.value);
                             if (selected) setVerifiedPatient(selected);
                           }}
-                          focusBorderColor="teal.500"
+                          focusBorderColor="brand.500"
                           size="sm"
                           bg="gray.50"
                         >
@@ -675,13 +675,13 @@ const PatientBooking = () => {
                   )}
 
                   {prevDoc && (
-                    <Box p={3} bg="blue.50" borderRadius="lg" border="1px solid" borderColor="blue.200">
-                      <Text fontSize="xs" color="blue.800" mb={2}>
+                    <Box p={3} bg="brand.50" borderRadius="lg" border="1px solid" borderColor="brand.200">
+                      <Text fontSize="xs" color="brand.800" mb={2}>
                         You previously visited <strong>{toTitleCase(prevDoc.display_name)}</strong> ({prevDoc.department}).
                       </Text>
                       <Button
                         size="xs"
-                        colorScheme="blue"
+                        colorScheme="brand"
                         onClick={() => handleQuickBookClick(prevDoc.username)}
                       >
                         Book with {toTitleCase(prevDoc.display_name)} Again
@@ -689,8 +689,8 @@ const PatientBooking = () => {
                     </Box>
                   )}
 
-                  <Box bg="white" p={4} borderRadius="lg" border="1px solid" borderColor="teal.100" boxShadow="sm">
-                    <Heading size="xs" mb={3} color="teal.800" display="flex" alignItems="center">
+                  <Box bg="white" p={4} borderRadius="lg" border="1px solid" borderColor="gray.200" boxShadow="xs">
+                    <Heading size="xs" mb={3} color="brand.800" display="flex" alignItems="center">
                       <Box w="2.5" h="2.5" bg="green.400" borderRadius="full" mr={2} className="pulsing-dot" />
                       Doctors Available Today ({todayName})
                     </Heading>
@@ -700,16 +700,16 @@ const PatientBooking = () => {
                           const shift = doc.schedule.find(s => s.duty_days.includes(todayName));
                           return (
                             <GridItem key={idx}>
-                              <Flex direction="column" justify="space-between" h="100%" p={3} bg="gray.50" borderRadius="md" border="1px solid" borderColor="gray.200">
+                              <Flex direction="column" justify="space-between" h="100%" p={3} bg="bg.subtle" borderRadius="lg" border="1px solid" borderColor="gray.200">
                                 <Box mb={2}>
-                                  <Text fontWeight="bold" fontSize="xs" color="gray.700">{toTitleCase(doc.display_name)} ({doc.department})</Text>
-                                  <Badge colorScheme="green" mt={1.5} borderRadius="md" textTransform="none" fontSize="9px">
+                                  <Text fontWeight="bold" fontSize="xs" color="brand.900">{toTitleCase(doc.display_name)} ({doc.department})</Text>
+                                  <Badge colorScheme="green" mt={1.5} borderRadius="md" textTransform="none" fontSize="2xs">
                                     Today: {shift.start_time} - {shift.end_time}
                                   </Badge>
                                 </Box>
                                 <Button
                                   w="100%"
-                                  colorScheme="teal"
+                                  colorScheme="brand"
                                   size="xs"
                                   variant="solid"
                                   onClick={() => handleQuickBookClick(doc.username)}
@@ -873,8 +873,8 @@ const PatientBooking = () => {
                       <Select
                         value={bookingData.timeSlot}
                         onChange={(e) => setBookingData({ ...bookingData, timeSlot: e.target.value })}
-                        focusBorderColor="teal.500"
-                        size="lg"
+                        focusBorderColor="brand.500"
+                        size="md"
                         bg="white"
                       >
                         {availableTimeSlots.map((slot, idx) => {
@@ -913,12 +913,12 @@ const PatientBooking = () => {
                     })()}
 
                     <Flex gap={4} mt={4}>
-                      <Button flex="1" size="lg" variant="outline" onClick={() => setBookingFlow('dashboard')}>
+                      <Button flex="1" size="md" variant="outline" onClick={() => setBookingFlow('dashboard')}>
                         Cancel
                       </Button>
                       <Button
                         flex="2"
-                        size="lg"
+                        size="md"
                         colorScheme="brand"
                         type="submit"
                         isLoading={bookingLoading}
@@ -1064,10 +1064,10 @@ const PatientBooking = () => {
                           )}
                         <Button
                           type="submit"
-                          colorScheme="teal"
+                          colorScheme="brand"
                           size="md"
                           w="100%"
-                          borderRadius="xl"
+                          borderRadius="lg"
                           mt={4}
                           isLoading={bookingLoading}
                           loadingText="Confirming..."
