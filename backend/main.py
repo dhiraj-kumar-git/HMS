@@ -19,9 +19,12 @@ jwt = JWTManager(app)
 def check_if_token_is_revoked(jwt_header, jwt_payload):
     jti = jwt_payload["jti"]
     if database.redis_client:
-        token_in_redis = database.redis_client.get(f"blocklist_{jti}")
-        if token_in_redis is not None:
-            return True
+        try:
+            token_in_redis = database.redis_client.get(f"blocklist_{jti}")
+            if token_in_redis is not None:
+                return True
+        except Exception as exc:
+            logger.warning("Redis blocklist lookup failed; falling back to DB sessions: %s", exc)
     session_id = jwt_payload.get("session_id")
     if session_id:
         try:

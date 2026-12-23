@@ -104,3 +104,14 @@ def test_end_all_sessions(mocker):
     mock_sessions.update_many.return_value.modified_count = 2
     assert auth_db.end_all_sessions("admin_user") == 2
     mock_sessions.update_many.assert_called_once()
+
+
+def test_end_session_survives_redis_outage(mocker):
+    mock_sessions = mocker.patch.object(auth_db, "sessions")
+    mock_sessions.update_one.return_value.modified_count = 1
+    mock_redis = MagicMock()
+    mock_redis.setex.side_effect = RuntimeError("Redis down")
+    mocker.patch.object(auth_db, "redis_client", mock_redis)
+
+    import time
+    assert auth_db.end_session("admin_user", "session123", jti="j1", exp=time.time() + 3600) is True

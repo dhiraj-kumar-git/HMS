@@ -22,8 +22,15 @@ client = MongoClient(MONGO_URI, tz_aware=True)
 # Redis connection setup with Graceful Fallback
 redis_client = None
 try:
-    # Look for docker container named 'redis' 
-    redis_client = redis.Redis(host='redis', port=6379, db=0, decode_responses=True)
+    # Look for docker container named 'redis' with short timeouts so outages fail fast
+    redis_client = redis.Redis(
+        host='redis',
+        port=6379,
+        db=0,
+        decode_responses=True,
+        socket_connect_timeout=1,
+        socket_timeout=1,
+    )
     redis_client.ping()
     logger.info("Successfully connected to Redis cache.")
 except (redis.ConnectionError, redis.TimeoutError):
