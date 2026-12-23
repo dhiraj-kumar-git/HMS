@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Box,
   Flex,
-  VStack,
   Heading,
   FormControl,
   FormLabel,
@@ -11,13 +10,15 @@ import {
   Button,
   useToast,
   Icon,
-  SimpleGrid
+  SimpleGrid,
+  Text
 } from '@chakra-ui/react';
-import { FiArrowLeft, FiUserCheck } from 'react-icons/fi';
+import { FiArrowLeft, FiUserCheck, FiUser, FiMapPin } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString } from '../../utils/utils';
+import { PageContainer, SectionCard, FormSection } from '../../components/ui';
 
 const PatientRegistration = () => {
   const navigate = useNavigate();
@@ -104,171 +105,170 @@ const PatientRegistration = () => {
   };
 
   return (
-    <Flex minH="100vh" bg="gray.50" align="center" justify="center" p={6}>
-      <Box w="100%" maxW="800px" bg="white" borderRadius="2xl" boxShadow="xl" p={8}>
-        <Button
-          leftIcon={<FiArrowLeft />}
-          variant="ghost"
-          colorScheme="blue"
-          mb={6}
-          onClick={() => navigate('/portal')}
-        >
-          Back to Portal
-        </Button>
-
-        <Flex align="center" mb={8}>
-          <Icon as={FiUserCheck} w={8} h={8} color="blue.500" mr={3} />
-          <Heading as="h2" size="xl" color="gray.800">
-            Self Registration
-          </Heading>
-        </Flex>
-
-        <form onSubmit={handleSubmit}>
-          <VStack spacing={6}>
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6} w="100%">
-              <FormControl isRequired>
-                <FormLabel color="gray.700">BITS Institute ID</FormLabel>
-                <Input
-                  name="institute_id"
-                  placeholder="e.g. 2025H1120147P"
-                  value={formData.institute_id}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                />
-              </FormControl>
-
-              <FormControl isRequired>
-                <FormLabel color="gray.700">Full Name</FormLabel>
-                <Input
-                  name="name"
-                  placeholder="e.g. Dhiraj Kumar"
-                  value={formData.name}
-                  onChange={handleChange}
-                  textTransform="capitalize"
-                  focusBorderColor="blue.500"
-                />
-              </FormControl>
-            </SimpleGrid>
-
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6} w="100%">
-              <FormControl isRequired>
-                <FormLabel color="gray.700">BITS Email ID</FormLabel>
-                <Input
-                  name="email"
-                  type="email"
-                  placeholder="e.g. h20250147@pilani.bits-pilani.ac.in"
-                  value={formData.email}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                />
-              </FormControl>
-
-              <FormControl isRequired>
-                <FormLabel color="gray.700">Patient Type</FormLabel>
-                <Select
-                  name="patient_type"
-                  placeholder="Select Type"
-                  value={formData.patient_type}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                >
-                  <option value="Student">Student</option>
-                  <option value="Other">Other</option>
-                </Select>
-              </FormControl>
-            </SimpleGrid>
-
-            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6} w="100%">
-              <FormControl isRequired>
-                <FormLabel color="gray.700">Date of Birth</FormLabel>
-                <Input
-                  name="date_of_birth"
-                  type="date"
-                  max={getDateISTString()}
-                  value={formData.date_of_birth}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                />
-              </FormControl>
-
-              <FormControl isRequired>
-                <FormLabel color="gray.700">Gender</FormLabel>
-                <Select
-                  name="gender"
-                  placeholder="Select Gender"
-                  value={formData.gender}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </Select>
-              </FormControl>
-
-              <FormControl isRequired>
-                <FormLabel color="gray.700">Contact Number</FormLabel>
-                <Input
-                  name="contact_no"
-                  type="tel"
-                  maxLength={10}
-                  placeholder="e.g. 9876543210"
-                  value={formData.contact_no}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                />
-              </FormControl>
-            </SimpleGrid>
-
-            <SimpleGrid columns={{ base: 1, md: formData.address === 'Other' ? 2 : 1 }} spacing={6} w="100%">
-              <FormControl isRequired w="100%">
-                <FormLabel color="gray.700">Address / Hostel</FormLabel>
-                <Select
-                  name="address"
-                  placeholder="Select Address / Hostel"
-                  value={formData.address}
-                  onChange={handleChange}
-                  focusBorderColor="blue.500"
-                >
-                  {hostels.map((hostel) => (
-                    <option key={hostel} value={hostel}>
-                      {hostel}
-                    </option>
-                  ))}
-                  <option value="Other">Other</option>
-                </Select>
-              </FormControl>
-
-              {formData.address === 'Other' && (
-                <FormControl isRequired w="100%">
-                  <FormLabel color="gray.700">Custom Address Details</FormLabel>
-                  <Input
-                    name="customAddress"
-                    placeholder="e.g. Details..."
-                    value={formData.customAddress}
-                    onChange={handleChange}
-                    focusBorderColor="blue.500"
-                  />
-                </FormControl>
-              )}
-            </SimpleGrid>
-
+    <Box minH="100vh" bg="bg.canvas" py={{ base: 4, md: 8 }}>
+      <PageContainer maxW="1100px">
+        <SectionCard borderTop="4px solid" borderTopColor="brand.700" p={{ base: 5, md: 6 }}>
+          <Flex justify="space-between" align="center" wrap="wrap" gap={3} mb={5} pb={3} borderBottom="1px solid" borderColor="gray.100">
+            <Flex align="center" gap={2.5}>
+              <Icon as={FiUserCheck} w={6} h={6} color="brand.600" />
+              <Box>
+                <Heading as="h2" size="md" color="brand.800">
+                  Self Registration
+                </Heading>
+                <Text fontSize="xs" color="gray.500">
+                  BITS Pilani Medical Centre — Register student or campus profile.
+                </Text>
+              </Box>
+            </Flex>
             <Button
-              type="submit"
-              colorScheme="blue"
-              size="lg"
-              w="100%"
-              borderRadius="xl"
-              isLoading={loading}
-              loadingText="Registering..."
-              mt={4}
+              leftIcon={<FiArrowLeft />}
+              variant="outline"
+              size="sm"
+              colorScheme="brand"
+              onClick={() => navigate('/portal')}
             >
-              Complete Registration
+              Back to Portal
             </Button>
-          </VStack>
-        </form>
-      </Box>
-    </Flex>
+          </Flex>
+
+          <form onSubmit={handleSubmit}>
+            <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} alignItems="start">
+              <FormSection title="Student / Member Identity" subtitle="Institute ID and email" icon={FiUser}>
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                  <FormControl isRequired>
+                    <FormLabel>BITS Institute ID</FormLabel>
+                    <Input
+                      name="institute_id"
+                      placeholder="e.g. 2025H1120147P"
+                      value={formData.institute_id}
+                      onChange={handleChange}
+                    />
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>Full Name</FormLabel>
+                    <Input
+                      name="name"
+                      placeholder="e.g. Dhiraj Kumar"
+                      value={formData.name}
+                      onChange={handleChange}
+                      textTransform="capitalize"
+                    />
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>BITS Email ID</FormLabel>
+                    <Input
+                      name="email"
+                      type="email"
+                      placeholder="e.g. h20250147@pilani.bits-pilani.ac.in"
+                      value={formData.email}
+                      onChange={handleChange}
+                    />
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>Patient Type</FormLabel>
+                    <Select
+                      name="patient_type"
+                      placeholder="Select Type"
+                      value={formData.patient_type}
+                      onChange={handleChange}
+                    >
+                      <option value="Student">Student</option>
+                      <option value="Other">Other</option>
+                    </Select>
+                  </FormControl>
+                </SimpleGrid>
+              </FormSection>
+
+              <FormSection title="Demographics & Residence" subtitle="Contact info and hostel" icon={FiMapPin} accent="bitsGold">
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                  <FormControl isRequired>
+                    <FormLabel>Date of Birth</FormLabel>
+                    <Input
+                      name="date_of_birth"
+                      type="date"
+                      max={getDateISTString()}
+                      value={formData.date_of_birth}
+                      onChange={handleChange}
+                    />
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>Gender</FormLabel>
+                    <Select
+                      name="gender"
+                      placeholder="Select Gender"
+                      value={formData.gender}
+                      onChange={handleChange}
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </Select>
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>Contact Number</FormLabel>
+                    <Input
+                      name="contact_no"
+                      type="tel"
+                      maxLength={10}
+                      placeholder="e.g. 9876543210"
+                      value={formData.contact_no}
+                      onChange={handleChange}
+                    />
+                  </FormControl>
+
+                  <FormControl isRequired>
+                    <FormLabel>Address / Hostel</FormLabel>
+                    <Select
+                      name="address"
+                      placeholder="Select Address / Hostel"
+                      value={formData.address}
+                      onChange={handleChange}
+                    >
+                      {hostels.map((hostel) => (
+                        <option key={hostel} value={hostel}>
+                          {hostel}
+                        </option>
+                      ))}
+                      <option value="Other">Other</option>
+                    </Select>
+                  </FormControl>
+
+                  {formData.address === 'Other' && (
+                    <FormControl isRequired gridColumn={{ md: 'span 2' }}>
+                      <FormLabel>Custom Address Details</FormLabel>
+                      <Input
+                        name="customAddress"
+                        placeholder="e.g. Details..."
+                        value={formData.customAddress}
+                        onChange={handleChange}
+                      />
+                    </FormControl>
+                  )}
+                </SimpleGrid>
+              </FormSection>
+            </SimpleGrid>
+
+            <Flex justify="flex-end" mt={5}>
+              <Button
+                type="submit"
+                colorScheme="brand"
+                size="md"
+                px={8}
+                isLoading={loading}
+                loadingText="Registering..."
+              >
+                Complete Registration
+              </Button>
+            </Flex>
+          </form>
+        </SectionCard>
+      </PageContainer>
+    </Box>
   );
 };
 

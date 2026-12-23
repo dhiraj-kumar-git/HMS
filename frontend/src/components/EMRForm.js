@@ -288,14 +288,14 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
   return (
     <Accordion allowMultiple defaultIndex={[0, 1, 2, 3]}>
       {/* Subjective */}
-      <AccordionItem>
+      <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="xl" mb={3} bg="white" overflow="hidden">
         <h2>
-          <AccordionButton>
-            <Box flex="1" textAlign="left" fontWeight="bold">Subjective (Symptoms & History)</Box>
+          <AccordionButton bg="bg.subtle" _hover={{ bg: 'brand.50' }} py={2.5} borderLeft="4px solid" borderLeftColor="brand.600">
+            <Box flex="1" textAlign="left" fontWeight="bold" fontSize="sm" color="brand.800">Subjective (Symptoms &amp; History)</Box>
             <AccordionIcon />
           </AccordionButton>
         </h2>
-        <AccordionPanel pb={4}>
+        <AccordionPanel pb={4} pt={3}>
           <VStack align="stretch" spacing={3}>
             <FormControl isRequired>
               <FormLabel fontSize="xs">Chief Complaints</FormLabel>
@@ -399,18 +399,18 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
       </AccordionItem>
 
       {/* Objective */}
-      <AccordionItem>
+      <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="xl" mb={3} bg="white" overflow="hidden">
         <h2>
-          <AccordionButton>
-            <Box flex="1" textAlign="left" fontWeight="bold">Objective (Vitals & Exam)</Box>
+          <AccordionButton bg="bg.subtle" _hover={{ bg: 'brand.50' }} py={2.5} borderLeft="4px solid" borderLeftColor="brand.600">
+            <Box flex="1" textAlign="left" fontWeight="bold" fontSize="sm" color="brand.800">Objective (Vitals &amp; Exam)</Box>
             <AccordionIcon />
           </AccordionButton>
         </h2>
-        <AccordionPanel pb={4}>
-          <VStack align="stretch" spacing={4}>
-            <Box border="1px solid" borderColor="gray.200" borderRadius="md" p={3}>
-              <Text fontSize="sm" fontWeight="bold" mb={3}>Vitals</Text>
-              <Grid templateColumns={{ base: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }} gap={3}>
+        <AccordionPanel pb={4} pt={3}>
+          <VStack align="stretch" spacing={3}>
+            <Box bg="bg.subtle" border="1px solid" borderColor="gray.200" borderRadius="lg" p={3}>
+              <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" letterSpacing="0.04em" color="brand.800" mb={2.5}>Vitals</Text>
+              <Grid templateColumns={{ base: "repeat(2, 1fr)", sm: "repeat(4, 1fr)", xl: "repeat(7, 1fr)" }} gap={2.5}>
                 <FormControl><FormLabel fontSize="xs">BP (mmHg)</FormLabel><Input size="sm" value={vitals.blood_pressure || ''} onChange={(e) => handleUpdateVitals('blood_pressure', e.target.value)} /></FormControl>
                 <FormControl><FormLabel fontSize="xs">Pulse (bpm)</FormLabel><Input size="sm" value={vitals.pulse || ''} onChange={(e) => handleUpdateVitals('pulse', e.target.value)} /></FormControl>
                 <FormControl><FormLabel fontSize="xs">Temp (°F/°C)</FormLabel><Input size="sm" value={vitals.temperature || ''} onChange={(e) => handleUpdateVitals('temperature', e.target.value)} /></FormControl>
@@ -420,8 +420,8 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
                 <FormControl><FormLabel fontSize="xs">Resp. Rate (/min)</FormLabel><Input size="sm" value={vitals.respiratory_rate || ''} onChange={(e) => handleUpdateVitals('respiratory_rate', e.target.value)} /></FormControl>
               </Grid>
             </Box>
-            <Box border="1px solid" borderColor="gray.200" borderRadius="md" p={3}>
-              <Text fontSize="sm" fontWeight="bold" mb={3}>Examinations</Text>
+            <Box bg="bg.subtle" border="1px solid" borderColor="gray.200" borderRadius="lg" p={3}>
+              <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" letterSpacing="0.04em" color="brand.800" mb={2.5}>Examinations</Text>
               <VStack align="stretch" spacing={3}>
                 <FormControl>
                   <FormLabel fontSize="xs">General Examination</FormLabel>
@@ -496,14 +496,14 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
       </AccordionItem>
 
       {/* Assessment */}
-      <AccordionItem>
+      <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="xl" mb={3} bg="white" overflow="hidden">
         <h2>
-          <AccordionButton>
-            <Box flex="1" textAlign="left" fontWeight="bold">Assessment (Diagnosis)</Box>
+          <AccordionButton bg="bg.subtle" _hover={{ bg: 'brand.50' }} py={2.5} borderLeft="4px solid" borderLeftColor="brand.600">
+            <Box flex="1" textAlign="left" fontWeight="bold" fontSize="sm" color="brand.800">Assessment (Diagnosis)</Box>
             <AccordionIcon />
           </AccordionButton>
         </h2>
-        <AccordionPanel pb={4}>
+        <AccordionPanel pb={4} pt={3}>
           <FormControl isRequired>
             <FormLabel fontSize="xs">Provisional Diagnosis</FormLabel>
             <Flex wrap="wrap" gap={1.5} mb={2}>
@@ -538,16 +538,16 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
       </AccordionItem>
 
       {/* Plan */}
-      <AccordionItem>
+      <AccordionItem border="1px solid" borderColor="gray.200" borderRadius="xl" mb={1} bg="white" overflow="hidden">
         <h2>
-          <AccordionButton>
-            <Box flex="1" textAlign="left" fontWeight="bold">Plan (Medications, Labs, Advice)</Box>
+          <AccordionButton bg="bg.subtle" _hover={{ bg: 'brand.50' }} py={2.5} borderLeft="4px solid" borderLeftColor="brand.600">
+            <Box flex="1" textAlign="left" fontWeight="bold" fontSize="sm" color="brand.800">Plan (Medications, Labs, Advice)</Box>
             <AccordionIcon />
           </AccordionButton>
         </h2>
-        <AccordionPanel pb={4}>
-          <VStack align="stretch" spacing={6}>
-            <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={4}>
+        <AccordionPanel pb={4} pt={3}>
+          <VStack align="stretch" spacing={4}>
+            <Grid templateColumns={{ base: "1fr", md: "2fr 1fr" }} gap={3}>
               {/* Advice */}
               <FormControl>
                 <FormLabel fontSize="xs">Advice / General Instructions</FormLabel>
@@ -588,14 +588,14 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
             </Grid>
 
             {/* Medications */}
-            <Box border="1px solid" borderColor="gray.200" borderRadius="md" p={3}>
-              <Text fontSize="sm" fontWeight="bold" mb={2}>Medications</Text>
+            <Box bg="bg.subtle" border="1px solid" borderColor="gray.200" borderRadius="lg" p={3}>
+              <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" letterSpacing="0.04em" color="brand.800" mb={2}>Medications</Text>
 
               {/* Existing Meds */}
               {(plan.medications || []).length > 0 && (
-                <Flex wrap="wrap" gap={3} mb={4}>
+                <Flex wrap="wrap" gap={2.5} mb={3}>
                   {(plan.medications || []).map((m, idx) => (
-                    <Flex key={idx} justify="space-between" align="center" bg="gray.50" p={2} borderRadius="md" border="1px solid" borderColor="green.100" minW="max-content">
+                    <Flex key={idx} justify="space-between" align="center" bg="white" p={2} borderRadius="md" border="1px solid" borderColor="green.200" maxW="100%">
                       <Box mr={3}>
                         <Text fontSize="xs" fontWeight="bold">{m.drug} <Badge colorScheme="gray">{m.quantity || 'N/A'}</Badge></Text>
                         <Text fontSize="2xs" color="gray.500">{m.dose || 'N/A'} | {m.route || 'N/A'} | {m.frequency || 'N/A'} | {m.duration || 'N/A'}</Text>
@@ -607,8 +607,8 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
               )}
 
               {/* Add Med Form */}
-              <VStack align="stretch" spacing={3}>
-                <Grid templateColumns="2fr 1fr 1fr 1fr 1fr 1fr" gap={2}>
+              <VStack align="stretch" spacing={2.5}>
+                <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)", lg: "2.2fr 1fr 0.8fr 0.9fr 0.9fr 0.7fr" }} gap={2}>
                   <FormControl>
                     <FormLabel fontSize="xs">Drug Name</FormLabel>
                     <InputGroup size="sm">
@@ -631,8 +631,8 @@ export default function EMRForm({ initialEmrData, onChange, medicineOptions = []
             </Box>
 
             {/* Lab Tests */}
-            <Box border="1px solid" borderColor="gray.200" borderRadius="md" p={3}>
-              <Text fontSize="sm" fontWeight="bold" mb={2}>Investigations (Lab Tests)</Text>
+            <Box bg="bg.subtle" border="1px solid" borderColor="gray.200" borderRadius="lg" p={3}>
+              <Text fontSize="xs" fontWeight="bold" textTransform="uppercase" letterSpacing="0.04em" color="brand.800" mb={2}>Investigations (Lab Tests)</Text>
 
               {/* Existing Labs */}
               {(plan.investigations || []).length > 0 && (
