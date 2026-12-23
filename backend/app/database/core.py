@@ -4,6 +4,8 @@ from pymongo.errors import DuplicateKeyError
 from dotenv import load_dotenv
 import logging
 import os
+import re
+import time
 import uuid
 import bcrypt
 import redis
@@ -21,6 +23,7 @@ client = MongoClient(MONGO_URI, tz_aware=True)
 
 # Redis connection setup with Graceful Fallback
 redis_client = None
+_redis_backoff_until = 0.0
 try:
     # Look for docker container named 'redis' with short timeouts so outages fail fast
     redis_client = redis.Redis(
@@ -32,10 +35,41 @@ try:
         socket_timeout=1,
     )
     redis_client.ping()
+    # Pin to the resolved IP so subsequent requests avoid blocking in DNS getaddrinfo() if Redis stops
+    try:
+        conn = redis_client.connection_pool.get_connection("PING")
+        peer_ip = conn._sock.getpeername()[0] if conn and getattr(conn, "_sock", None) else None
+        if isinstance(peer_ip, str) and re.match(r"^\d+\.\d+\.\d+\.\d+$", peer_ip):
+            redis_client = redis.Redis(
+                host=peer_ip,
+                port=6379,
+                db=0,
+                decode_responses=True,
+                socket_connect_timeout=1,
+                socket_timeout=1,
+            )
+    except Exception:
+        pass
     logger.info("Successfully connected to Redis cache.")
 except (redis.ConnectionError, redis.TimeoutError):
     logger.warning("Redis container not found or offline. Caching disabled.")
     redis_client = None
+
+
+def is_redis_backoff_active():
+    """Return True while in cooldown after a live Redis error."""
+    return time.monotonic() < _redis_backoff_until
+
+
+def mark_redis_down(cooldown=30.0):
+    """Suppress Redis attempts briefly after a failure so requests fail over in <1ms."""
+    global _redis_backoff_until
+    _redis_backoff_until = time.monotonic() + cooldown
+
+
+def clear_redis_backoff():
+    global _redis_backoff_until
+    _redis_backoff_until = 0.0
 
 # Database and collections
 db = client.hospital_db

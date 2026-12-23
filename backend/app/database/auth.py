@@ -43,7 +43,7 @@ def end_session(username, session_id, jti=None, exp=None):
     )
     
     # Blocklist the JWT using redis (best-effort; MongoDB active=False still enforces revocation)
-    if redis_client and jti and exp:
+    if redis_client and jti and exp and not is_redis_backoff_active():
         # Calculate time remaining on the token
         now = datetime.timestamp(datetime.now(timezone.utc))
         expires_in = int(exp - now)
@@ -52,6 +52,7 @@ def end_session(username, session_id, jti=None, exp=None):
                 # We save the JTI with an expiration matching the token's remaining lifespan.
                 redis_client.setex(f"blocklist_{jti}", expires_in, "true")
             except Exception as exc:
+                mark_redis_down()
                 logger.warning("Redis blocklist write failed during logout: %s", exc)
             
     return result.modified_count > 0  # Return True if session was updated

@@ -127,5 +127,6 @@ def test_revoked_session_blocked_when_redis_raises_connection_error(client, mock
     with app.app_context():
         token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "revoked-sess"})
     response = client.get("/api/users", headers={"Authorization": f"Bearer {token}"})
+    database.clear_redis_backoff()
     database.redis_client = None
     assert response.status_code == 401
