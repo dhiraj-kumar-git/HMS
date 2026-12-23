@@ -329,8 +329,10 @@ def test_s3_view_url(client, mocker, app):
     assert "url" in data
     assert "/s3/proxy-download?key=reports/user1/test.pdf" in data["url"]
 
-def test_s3_view_url_rejects_traversal(client):
-    res = client.post("/api/s3/view-url", json={"s3_key": "reports/../secret.txt"})
+def test_s3_view_url_rejects_traversal(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.post("/api/s3/view-url", headers={"Authorization": f"Bearer {token}"}, json={"s3_key": "reports/../secret.txt"})
     assert res.status_code == 400
 
 def test_receptionist_get_queue(client, mock_db, mocker, app):
@@ -469,12 +471,16 @@ def test_s3_proxy_download_success(client, mocker, app):
     assert res.headers.get("X-Content-Type-Options") == "nosniff"
     assert res.headers.get("Cache-Control") == "no-store"
 
-def test_s3_proxy_download_rejects_invalid_key(client):
-    res = client.get("/api/s3/proxy-download?key=other/secret.pdf")
+def test_s3_proxy_download_rejects_invalid_key(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.get("/api/s3/proxy-download?key=other/secret.pdf", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 400
 
 def test_s3_proxy_download_missing_key(client, mocker, app):
-    res = client.get("/api/s3/proxy-download")
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.get("/api/s3/proxy-download", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 400
 
 def test_s3_proxy_upload_invalid_token(client, mocker, app):
@@ -537,3 +543,35 @@ def test_s3_urls_include_api_prefix_and_save_metadata_forwards_visit_id(client, 
     )
     assert res_meta.status_code == 200
     assert mock_add_report.call_args[0][1] == "v777"
+
+
+def test_s3_view_and_proxy_download_require_authorized_role(client, app):
+    assert client.post("/api/s3/view-url", json={"s3_key": "reports/lab1/test.pdf"}).status_code == 401
+    assert client.get("/api/s3/proxy-download?key=reports/lab1/test.pdf").status_code == 401
+
+    with app.app_context():
+        recep_token = create_access_token(identity="recep1", additional_claims={"role": "receptionist"})
+    assert client.post("/api/s3/view-url", headers={"Authorization": f"Bearer {recep_token}"}, json={"s3_key": "reports/lab1/test.pdf"}).status_code == 403
+    assert client.get("/api/s3/proxy-download?key=reports/lab1/test.pdf", headers={"Authorization": f"Bearer {recep_token}"}).status_code == 403
+
+
+def test_get_patient_strips_emr_for_non_clinical_and_rejects_unknown_role(client, mock_db, app):
+    mock_db["get_patient_by_id"].side_effect = lambda _: {
+        "institute_id": "123",
+        "emr_data": {"diagnosis": "Secret"},
+        "prescriptions": [{"drug": "Dolo"}],
+        "appointments": [{"emr_data": {"secret": 1}, "visit_id": "v1"}],
+    }
+    with app.app_context():
+        store_token = create_access_token(identity="store1", additional_claims={"role": "medical_store"})
+        other_token = create_access_token(identity="pat1", additional_claims={"role": "patient"})
+
+    res_store = client.get("/api/get_patient/123", headers={"Authorization": f"Bearer {store_token}"})
+    assert res_store.status_code == 200
+    body = res_store.get_json()
+    assert "emr_data" not in body
+    assert "prescriptions" not in body
+    assert "emr_data" not in body["appointments"][0]
+
+    res_pat = client.get("/api/get_patient/123", headers={"Authorization": f"Bearer {other_token}"})
+    assert res_pat.status_code == 403

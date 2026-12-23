@@ -79,24 +79,34 @@ def register_patient(patient_data):
     return institute_id  # Return the Institute ID
 
 
+_ALLOWED_DEPENDANT_UPDATE_FIELDS = {
+    "name", "date_of_birth", "gender", "contact_no", "email", "address", "relation",
+}
+
+
 def update_dependant(institute_id, updated_data):
     if institute_id:
         institute_id = institute_id.upper()
+    if not isinstance(updated_data, dict):
+        return False
+
+    safe_update = {
+        k: v for k, v in updated_data.items() if k in _ALLOWED_DEPENDANT_UPDATE_FIELDS
+    }
+    if not safe_update:
+        return False
+
     # Ensure date_of_birth is a datetime object if it was passed as string
-    dob = updated_data.get("date_of_birth")
+    dob = safe_update.get("date_of_birth")
     if dob and isinstance(dob, str):
         try:
-            updated_data["date_of_birth"] = datetime.strptime(dob, "%Y-%m-%d")
+            safe_update["date_of_birth"] = datetime.strptime(dob, "%Y-%m-%d")
         except ValueError as exc:
             logger.warning("Could not parse dependant date_of_birth '%s': %s", dob, exc)
 
-    # Prevent MongoDB from throwing "modifying immutable field" errors
-    updated_data.pop("_id", None)
-    updated_data.pop("institute_id", None)
-
     result = patients.update_one(
         {"institute_id": institute_id, "patient_type": "Dependant"},
-        {"$set": updated_data}
+        {"$set": safe_update}
     )
     return result.matched_count > 0
 
@@ -217,7 +227,7 @@ _PATIENT_EMR_KEYS = (
     "prescriptions", "prescription_details", "remarks", "prescription_summary",
     "prescription_remarks_summary", "lab_test_summary", "diagnosis_note",
     "prescriptions_draft", "prescription_details_draft", "lab_tests_draft",
-    "remarks_draft", "emr_data",
+    "remarks_draft", "emr_data", "otp", "otp_expires", "otp_attempts", "password",
 )
 _APPT_EMR_KEYS = (
     "emr_data", "prescriptions", "prescription_details", "remarks",
@@ -333,6 +343,9 @@ def _map_aggregated_patient(patient, active_doctor_username=None):
         derived_age = _derive_age_from_dob(patient["date_of_birth"])
         if derived_age is not None:
             patient["age"] = derived_age
+
+    for key in ["otp", "otp_expires", "otp_attempts", "password"]:
+        patient.pop(key, None)
 
     # Convert datetime objects to ISO strings for JSON safety
     for key in ["registration_time", "date_of_birth"]:
@@ -497,9 +510,6 @@ def get_receptionist_queue(start_date=None, end_date=None, status_filter=None):
             "email": "$patient_info.email",
             "address": "$patient_info.address",
             "registration_time": "$patient_info.registration_time",
-            "emr_data": 1,
-            "prescriptions": 1,
-            "lab_tests": 1,
             "opd_no": 1,
             "stored_uhid_no": "$patient_info.uhid_no"
         }},

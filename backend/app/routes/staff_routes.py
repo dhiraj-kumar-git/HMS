@@ -20,6 +20,9 @@ def get_users():
 @staff_bp.route('/api/users/<username>', methods=['GET'])
 @jwt_required()
 def get_user(username):
+    claims = get_jwt()
+    if claims.get("role") != "admin" and get_jwt_identity() != username:
+        return jsonify({"error": "Unauthorized"}), 403
     user = database.users.find_one({"username": username}, {"_id": 0, "password": 0})
     if not user:
         return jsonify({"error": "User not found"}), 404
@@ -57,7 +60,9 @@ def create_user():
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     username = data.get("username")
     password = data.get("password")
     role = data.get("role")
@@ -88,7 +93,9 @@ def update_doctor(username):
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     schedule = data.get("schedule")
     if schedule is None or not isinstance(schedule, list):
         return jsonify({"error": "Schedule is missing or invalid"}), 400

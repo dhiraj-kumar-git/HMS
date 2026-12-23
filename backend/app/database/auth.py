@@ -21,10 +21,19 @@ def start_session(username, session_id):
     session_data = {
         "username": username,
         "session_id": session_id,
-        "login_time": datetime.now(timezone.utc).isoformat(),
+        "login_time": datetime.now(timezone.utc),
         "active": True
     }
     sessions.insert_one(session_data)
+
+
+def end_all_sessions(username):
+    """Mark all active MongoDB sessions for a user inactive (e.g. after password change)."""
+    result = sessions.update_many(
+        {"username": username, "active": True},
+        {"$set": {"active": False, "logout_time": datetime.now(timezone.utc).isoformat()}},
+    )
+    return result.modified_count
 
 # End a session for a specific user
 def end_session(username, session_id, jti=None, exp=None):

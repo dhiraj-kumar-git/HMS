@@ -67,6 +67,8 @@ def test_start_session(mocker):
     assert called_args["session_id"] == "session123"
     assert called_args["active"] is True
     assert "login_time" in called_args
+    from datetime import datetime
+    assert isinstance(called_args["login_time"], datetime)
 
 def test_end_session_success(mocker):
     mock_sessions = mocker.patch.object(auth_db, 'sessions')
@@ -95,3 +97,10 @@ def test_end_session_no_redis(mocker):
     
     assert result is False
     mock_sessions.update_one.assert_called_once()
+
+
+def test_end_all_sessions(mocker):
+    mock_sessions = mocker.patch.object(auth_db, "sessions")
+    mock_sessions.update_many.return_value.modified_count = 2
+    assert auth_db.end_all_sessions("admin_user") == 2
+    mock_sessions.update_many.assert_called_once()

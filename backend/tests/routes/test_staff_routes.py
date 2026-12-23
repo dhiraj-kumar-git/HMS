@@ -158,3 +158,15 @@ def test_all_api_routes_use_single_api_prefix(app):
     for rule in rules:
         assert rule.startswith("/api/"), f"Expected /api/ prefix on route: {rule}"
         assert not rule.startswith("/api/api/"), f"Duplicate /api/ prefix on route: {rule}"
+
+
+def test_get_user_allows_self_and_forbids_other_user_for_non_admin(client, mock_db, app):
+    mock_db["users_collection"].find_one.return_value = {"username": "doc1", "display_name": "Dr. One"}
+    with app.app_context():
+        doc_token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    self_res = client.get("/api/users/doc1", headers={"Authorization": f"Bearer {doc_token}"})
+    assert self_res.status_code == 200
+
+    other_res = client.get("/api/users/doc2", headers={"Authorization": f"Bearer {doc_token}"})
+    assert other_res.status_code == 403

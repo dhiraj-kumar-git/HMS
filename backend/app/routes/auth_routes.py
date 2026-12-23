@@ -11,7 +11,9 @@ auth_bp = Blueprint('auth', __name__)
 # User login route
 @auth_bp.route('/api/login', methods=['POST'])
 def login():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     username = data.get("username")
     password = data.get("password")
 
@@ -55,7 +57,9 @@ def update_password(username):
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     new_password = data.get("new_password")
     
     if not new_password:
@@ -71,6 +75,7 @@ def update_password(username):
     )
 
     if result.modified_count > 0:
+        database.end_all_sessions(username)
         return jsonify({"message": "Password updated successfully"}), 200
     else:
         return jsonify({"error": "Failed to update password, or user not found"}), 400

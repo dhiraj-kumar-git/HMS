@@ -21,7 +21,9 @@ def pay_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     payment_mode = data.get("payment_mode", "UPI")
@@ -43,7 +45,9 @@ def cancel_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     if not institute_id:

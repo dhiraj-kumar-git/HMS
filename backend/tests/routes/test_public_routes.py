@@ -345,3 +345,18 @@ def test_check_active_appointments_uppercases_and_includes_booked(client, mock_d
     assert query["institute_id"] == "ABC123"
     assert "booked" in query["status"]["$in"]
     assert "confirmed" in query["status"]["$in"]
+
+
+def test_public_verify_smtp_failure_returns_502(client, mock_db, mocker):
+    mock_db["get_patient_by_id"].return_value = {"account_status": "active", "email": "test@example.com", "name": "Patient"}
+    mocker.patch("database.store_patient_otp", return_value=True)
+    mocker.patch("app.routes.public_routes.send_email", side_effect=RuntimeError("SMTP unavailable"))
+
+    response = client.post("/api/public/verify", json={"institute_id": "123"})
+    assert response.status_code == 502
+    assert "Failed to send OTP email" in json.loads(response.data)["error"]
+
+
+def test_public_routes_malformed_json_returns_400(client):
+    response = client.post("/api/public/book-appointment", data="{bad-json", content_type="application/json")
+    assert response.status_code == 400

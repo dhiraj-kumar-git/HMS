@@ -115,3 +115,14 @@ def test_delete_lab_report_success(client, mocker, app):
     res = client.delete("/api/lab/delete_report", headers={"Authorization": f"Bearer {token}"}, json=payload)
     assert res.status_code == 200
     assert res.json["message"] == "Lab report file deleted successfully"
+
+
+def test_lab_send_email_rejects_receptionist(client, app):
+    with app.app_context():
+        token = create_access_token(identity="recep1", additional_claims={"role": "receptionist"})
+    res = client.post(
+        "/api/lab/send_email",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"recipient_email": "a@b.com", "subject": "S", "body": "B"},
+    )
+    assert res.status_code == 403

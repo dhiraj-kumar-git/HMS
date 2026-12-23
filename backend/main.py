@@ -20,7 +20,16 @@ def check_if_token_is_revoked(jwt_header, jwt_payload):
     jti = jwt_payload["jti"]
     if database.redis_client:
         token_in_redis = database.redis_client.get(f"blocklist_{jti}")
-        return token_in_redis is not None
+        if token_in_redis is not None:
+            return True
+    session_id = jwt_payload.get("session_id")
+    if session_id:
+        try:
+            session = database.sessions.find_one({"session_id": session_id}, {"_id": 0, "active": 1})
+            if isinstance(session, dict) and session.get("active") is False:
+                return True
+        except Exception as exc:
+            logger.warning("Session revocation fallback check failed: %s", exc)
     return False
 cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin.strip()]
 CORS(app, supports_credentials=True, resources={r"/*": {"origins": cors_origins}})

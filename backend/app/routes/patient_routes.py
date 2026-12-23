@@ -23,7 +23,9 @@ def register_patient():
     if claims.get("role") != "receptionist":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
 
     doctor_username = data.get("doctor_assigned")
     doctor_name = None
@@ -106,17 +108,20 @@ def register_patient():
 @patient_bp.route('/api/get_patient/<institute_id>', methods=['GET'])
 @jwt_required()
 def get_patient(institute_id):
+    claims = get_jwt()
+    role = claims.get("role")
+    if role not in ("doctor", "receptionist", "admin", "lab_staff", "medical_store"):
+        return jsonify({"error": "Unauthorized"}), 403
     patient = database.get_patient_by_id(institute_id)
     if patient:
-        claims = get_jwt()
-        if claims.get("role") == "doctor":
+        if role == "doctor":
             username = get_jwt_identity()
             if "appointments" in patient:
                 patient["appointments"] = [
                     v for v in patient["appointments"]
                     if v.get("doctor_username") == username
                 ]
-        elif claims.get("role") == "receptionist":
+        elif role != "admin":
             database.strip_emr_fields(patient)
         return jsonify(patient), 200
     return jsonify({"error": "Patient not found"}), 404
@@ -220,7 +225,9 @@ def save_consultation_details_route(visit_id):
     if claims.get("role") != "doctor":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     doctor_username = get_jwt_identity()
     
     prescription_data = data.get("prescription_data", {})
@@ -238,7 +245,9 @@ def save_consultation_route(visit_id):
     if claims.get("role") != "doctor":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     has_labs = data.get("has_labs", False)
     has_meds = data.get("has_meds", False)
     doctor_username = get_jwt_identity()
@@ -263,7 +272,9 @@ def complete_consultation_route(visit_id):
 
 @patient_bp.route('/api/public/add_dependant', methods=['POST'])
 def add_dependant_later():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     psrn_id = data.get("psrn_id")
     dep = data.get("dependant")
 
@@ -315,7 +326,9 @@ def get_family(psrn_id):
 
 @patient_bp.route('/api/family/dependant/<institute_id>', methods=['PUT'])
 def edit_dependant(institute_id):
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     if not database.update_dependant(institute_id, data):
         return jsonify({"error": "Failed to update dependant"}), 400
     return jsonify({"message": "Dependant updated successfully"}), 200
@@ -568,10 +581,17 @@ def save_s3_metadata():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+S3_VIEW_ROLES = {"doctor", "lab_staff", "admin"}
+
+
 @patient_bp.route('/api/s3/view-url', methods=['POST'])
-@jwt_required(optional=True)
+@jwt_required()
 def generate_view_url():
-    data = request.json or {}
+    if get_jwt().get("role") not in S3_VIEW_ROLES:
+        return jsonify({"error": "Unauthorized"}), 403
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     key = data.get("s3_key")
 
     if not key:
@@ -586,8 +606,10 @@ def generate_view_url():
         return jsonify({"error": str(e)}), 500
 
 @patient_bp.route('/api/s3/proxy-download', methods=['GET'])
-@jwt_required(optional=True)
+@jwt_required()
 def proxy_download():
+    if get_jwt().get("role") not in S3_VIEW_ROLES:
+        return jsonify({"error": "Unauthorized"}), 403
     key = request.args.get('key')
     if not key:
         return jsonify({"error": "Missing key"}), 400
@@ -642,7 +664,9 @@ def update_appointment_status_route(visit_id):
     if claims.get("role") not in ["receptionist", "admin", "doctor"]:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     new_status = data.get("status")
     if not new_status:
         return jsonify({"error": "Status is required"}), 400
@@ -707,7 +731,9 @@ def receptionist_book_appointment():
     if claims.get("role") not in ["receptionist", "admin"]:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     doctor_username = data.get("doctor_username")
     appointment_time = data.get("time") 

@@ -31,7 +31,9 @@ def save_lab_report():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     test_name = data.get("test_name")
@@ -56,7 +58,9 @@ def complete_patient_report():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
 
@@ -78,7 +82,9 @@ def save_lab_draft():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     results_draft = data.get("results_draft")
@@ -137,8 +143,13 @@ def send_email(recipient_email, subject, body, attachment_path=None):
 @lab_bp.route('/api/lab/send_email', methods=['POST'])
 @jwt_required()
 def lab_send_email():
+    claims = get_jwt()
+    if claims.get("role") not in ("lab_staff", "doctor", "medical_store", "admin"):
+        return jsonify({"error": "Unauthorized"}), 403
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            data = {}
         recipient_email = data.get("recipient_email")
         subject = data.get("subject")
         body = data.get("body")
@@ -187,7 +198,9 @@ def delete_lab_report_route():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     visit_id = data.get("visit_id")
     s3_key = data.get("s3_key")
     test_name = data.get("test_name")

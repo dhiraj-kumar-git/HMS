@@ -72,7 +72,9 @@ def public_get_doctors():
 
 @public_bp.route('/api/public/register', methods=['POST'])
 def public_register_patient():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     name = data.get("name")
     date_of_birth = data.get("date_of_birth")
     gender = data.get("gender")
@@ -114,7 +116,9 @@ def public_register_patient():
 
 @public_bp.route('/api/public/register_staff', methods=['POST'])
 def public_register_staff():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     primary = data.get("primary")
     dependants = data.get("dependants", [])
 
@@ -170,7 +174,9 @@ def public_register_staff():
 
 @public_bp.route('/api/public/send_registration_otp', methods=['POST'])
 def send_registration_otp():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     email = data.get("email")
     if not email:
         return jsonify({"error": "Email is required"}), 400
@@ -184,13 +190,19 @@ def send_registration_otp():
     subject = "Your BITS Medical Centre Registration OTP"
     body = f"Hello,\n\nYour OTP to verify your Staff Registration is: {otp}\n\nThis code will expire in 5 minutes.\n\nRegards,\nBITS Pilani Medical Centre"
     
-    send_email(email, subject, body)
+    try:
+        send_email(email, subject, body)
+    except Exception as exc:
+        logger.error("Failed to send registration OTP email: %s", exc)
+        return jsonify({"error": "Failed to send OTP email"}), 502
     
     return jsonify({"message": "OTP sent successfully"}), 200
 
 @public_bp.route('/api/public/verify_registration_otp', methods=['POST'])
 def verify_registration_otp():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     email = data.get("email")
     user_otp = data.get("otp")
     
@@ -220,7 +232,9 @@ def verify_registration_otp():
 
 @public_bp.route('/api/public/verify', methods=['POST'])
 def public_verify_patient():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     if not institute_id:
         return jsonify({"error": "Institute ID is required"}), 400
@@ -265,7 +279,11 @@ def public_verify_patient():
     subject = "Your BITS Medical Centre OTP"
     body = f"Dear {patient.get('name')},\n\nYour OTP to verify your appointment booking is: {otp}\n\nThis code will expire in 5 minutes.\n\nRegards,\nBITS Pilani Medical Centre"
     
-    send_email(email, subject, body)
+    try:
+        send_email(email, subject, body)
+    except Exception as exc:
+        logger.error("Failed to send appointment OTP email: %s", exc)
+        return jsonify({"error": "Failed to send OTP email"}), 502
         
     return jsonify({
         "requires_otp": True,
@@ -274,7 +292,9 @@ def public_verify_patient():
 
 @public_bp.route('/api/public/verify-otp', methods=['POST'])
 def public_verify_otp():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     otp = data.get("otp")
     
@@ -508,7 +528,9 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
 
 @public_bp.route('/api/public/book-appointment', methods=['POST'])
 def public_book_appointment():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
     institute_id = data.get("institute_id")
     if institute_id:
         institute_id = institute_id.upper()

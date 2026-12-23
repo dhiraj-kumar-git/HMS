@@ -484,3 +484,26 @@ def test_doctor_history_sorts_deterministically_and_scopes_root_visit(mocker):
     assert res[0]["doctor_assigned"] == "doc1"
     assert res[0]["workflow_status"] == "completed"
 
+
+def test_update_dependant_allowlists_fields(mocker):
+    mock_patients = mocker.patch.object(patients_db, "patients")
+    mock_patients.update_one.return_value.matched_count = 1
+    assert patients_db.update_dependant("dep1", {
+        "name": "Updated Child",
+        "account_status": "archived",
+        "patient_type": "Faculty",
+        "otp": "999999",
+    }) is True
+    set_doc = mock_patients.update_one.call_args[0][1]["$set"]
+    assert set_doc == {"name": "Updated Child"}
+
+
+def test_receptionist_queue_projection_excludes_emr(mocker):
+    mock_visits = mocker.patch.object(patients_db, "visits")
+    mock_visits.aggregate.return_value = []
+    patients_db.get_receptionist_queue(status_filter="all")
+    project = [s["$project"] for s in mock_visits.aggregate.call_args[0][0] if "$project" in s][0]
+    assert "emr_data" not in project
+    assert "prescriptions" not in project
+    assert "lab_tests" not in project
+
