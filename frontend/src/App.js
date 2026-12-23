@@ -65,7 +65,14 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
 
   return (
     <MobileNavProvider>
-      <Flex minH="100vh" w="100%" bg="bg.canvas">
+      <Flex
+        h={!hideSidebar ? '100vh' : undefined}
+        minH="100vh"
+        w="100%"
+        bg="bg.canvas"
+        overflow={!hideSidebar ? 'hidden' : undefined}
+        sx={!hideSidebar ? { '@media print': { height: 'auto', overflow: 'visible' } } : undefined}
+      >
         {/* Render the sidebar only for non-admin authenticated roles (AdminDashboard mounts the unified sidebar within /admin/*) */}
         {!hideSidebar && role !== 'admin' && (
           <SidebarComponent
@@ -76,7 +83,14 @@ function AppContent({ isLoggedIn, username, role, handleLogout, onLogin }) {
           />
         )}
 
-        <Box flex="1" minW={0} overflow="auto">
+        <Box
+          flex="1"
+          minW={0}
+          h={!hideSidebar ? '100%' : undefined}
+          overflowY={!hideSidebar ? (role === 'admin' ? 'hidden' : 'auto') : 'visible'}
+          overflowX="hidden"
+          sx={!hideSidebar ? { '@media print': { height: 'auto', overflow: 'visible' } } : undefined}
+        >
         <Routes>
           <Route
             path="/login"

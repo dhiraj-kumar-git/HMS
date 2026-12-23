@@ -22,10 +22,23 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
 
   return (
     <MobileNavProvider>
-      <Flex w="100%" minH="100vh" bg="bg.canvas">
+      <Flex
+        w="100%"
+        h="100vh"
+        bg="bg.canvas"
+        overflow="hidden"
+        sx={{ '@media print': { height: 'auto', overflow: 'visible' } }}
+      >
         <SidebarComponent isLoggedIn role="admin" onLogout={onLogout} />
 
-        <Flex direction="column" flex="1" minW={0}>
+        <Flex
+          direction="column"
+          flex="1"
+          minW={0}
+          h="100%"
+          overflow="hidden"
+          sx={{ '@media print': { height: 'auto', overflow: 'visible' } }}
+        >
           <AppHeader
             title="Admin Dashboard"
             username={username}
@@ -37,7 +50,13 @@ export default function AdminDashboard({ username = 'Dr. Doctor Name', onLogout 
             }}
           />
 
-          <Box as="main" flex="1" p={{ base: 4, md: 6 }} overflowY="auto">
+          <Box
+            as="main"
+            flex="1"
+            p={{ base: 4, md: 6 }}
+            overflowY="auto"
+            sx={{ '@media print': { overflow: 'visible' } }}
+          >
             <Routes>
               <Route path="/" element={<DashboardOverview />} />
               <Route path="create-user" element={<CreateUser />} />
