@@ -6,28 +6,17 @@ import logging
 import os
 import uuid
 import bcrypt
-import redis
 from scripts.collection_format import Visit, User, Medicine
 
 load_dotenv()
 logger = logging.getLogger(__name__)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 # MongoDB connection setup
 MONGO_URI = os.getenv("MONGO_URI")
 if not MONGO_URI:
     raise ValueError("MONGO_URI is not set")
 client = MongoClient(MONGO_URI, tz_aware=True)
-
-# Redis connection setup with Graceful Fallback
-redis_client = None
-try:
-    # Look for docker container named 'redis' 
-    redis_client = redis.Redis(host='redis', port=6379, db=0, decode_responses=True)
-    redis_client.ping()
-    logger.info("Successfully connected to Redis cache.")
-except (redis.ConnectionError, redis.TimeoutError):
-    logger.warning("Redis container not found or offline. Caching disabled.")
-    redis_client = None
 
 # Database and collections
 db = client.hospital_db
@@ -39,6 +28,7 @@ visits = db.visits # Collection for storing individual patient visits
 bills = db.bills # Collection for storing permanent billing ledger
 leaves = db.leaves # Collection for storing doctor leave dates
 lab_view_access = db.lab_view_access # Short-lived records: admin windows for viewing lab results, and failed password attempts
+registration_otps = db.registration_otps # Short-lived staff registration email OTPs (5-minute TTL)
 counters = db.counters # Atomic sequence counters (OPD / UHID numbers)
 
 def next_sequence(name):
@@ -77,12 +67,14 @@ try:
 except Exception as e:
     logger.error("Error creating invoice_no unique index (resolve duplicate invoice numbers, then restart): %s", e)
 
-# Records in lab_view_access delete themselves when expires_at passes
+# Records in lab_view_access and registration_otps delete themselves when expires_at passes
 try:
     lab_view_access.create_index("expires_at", expireAfterSeconds=0)
     lab_view_access.create_index([("kind", 1), ("username", 1)])
+    registration_otps.create_index("expires_at", expireAfterSeconds=0)
+    registration_otps.create_index("email", unique=True)
 except Exception as e:
-    logger.error("Error creating lab_view_access indexes: %s", e)
+    logger.error("Error creating TTL collection indexes: %s", e)
 
 # ---------------------------------------------------------------------------
 # COMPUTE_AGE_STAGE — MongoDB aggregation stage that derives 'age' at query

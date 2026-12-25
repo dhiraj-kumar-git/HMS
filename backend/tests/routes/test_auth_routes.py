@@ -84,3 +84,33 @@ def test_update_password_non_admin(client, mock_db, app):
     assert response.status_code == 403
     data = json.loads(response.data)
     assert data["error"] == "Unauthorized"
+
+
+def test_revoked_session_blocked_in_mongo_sessions(client, mock_db, mocker, app):
+    import database
+    mock_sessions = mocker.patch.object(database, "sessions")
+    mock_sessions.find_one.return_value = {"active": False}
+    with app.app_context():
+        token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "revoked-sess"})
+    response = client.get("/api/users", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401
+
+
+def test_update_password_revokes_active_sessions(client, mock_db, mocker, app):
+    mock_db["users_collection"].update_one.return_value.modified_count = 1
+    mock_end_all = mocker.patch("database.end_all_sessions", return_value=1)
+    with app.app_context():
+        token = create_access_token(identity="admin_user", additional_claims={"role": "admin", "session_id": "12345"})
+    response = client.put(
+        "/api/update_password/target_user",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"new_password": "new_secure_password"},
+    )
+    assert response.status_code == 200
+    mock_end_all.assert_called_once_with("target_user")
+
+
+def test_login_malformed_json_returns_400(client, mock_db):
+    response = client.post("/api/login", data="not-json", content_type="application/json")
+    assert response.status_code == 400
+    assert client.post("/api/login", json=[1, 2, 3]).status_code == 400

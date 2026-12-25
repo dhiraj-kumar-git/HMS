@@ -128,18 +128,6 @@ def test_active_registrations_unauthorized(client, app):
     assert response.status_code == 403
 
 
-def test_doctor_schedule_update_clears_public_doctors_cache(client, mock_db, app, mocker):
-    import database
-    mock_redis = mocker.MagicMock()
-    mock_redis.get.return_value = None
-    mocker.patch.object(database, "redis_client", mock_redis)
-    with app.app_context():
-        token = create_access_token(identity="admin_user", additional_claims={"role": "admin"})
-    response = client.put("/api/update_doctor/doc", headers={"Authorization": f"Bearer {token}"}, json={"schedule": ["Mon"]})
-    assert response.status_code == 200
-    mock_redis.delete.assert_called_with("public_doctors_list")
-
-
 def test_delete_user_self_delete_rejected(client, mock_db, app):
     with app.app_context():
         token = create_access_token(identity="admin_user", additional_claims={"role": "admin"})
@@ -158,3 +146,15 @@ def test_all_api_routes_use_single_api_prefix(app):
     for rule in rules:
         assert rule.startswith("/api/"), f"Expected /api/ prefix on route: {rule}"
         assert not rule.startswith("/api/api/"), f"Duplicate /api/ prefix on route: {rule}"
+
+
+def test_get_user_allows_self_and_forbids_other_user_for_non_admin(client, mock_db, app):
+    mock_db["users_collection"].find_one.return_value = {"username": "doc1", "display_name": "Dr. One"}
+    with app.app_context():
+        doc_token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    self_res = client.get("/api/users/doc1", headers={"Authorization": f"Bearer {doc_token}"})
+    assert self_res.status_code == 200
+
+    other_res = client.get("/api/users/doc2", headers={"Authorization": f"Bearer {doc_token}"})
+    assert other_res.status_code == 403

@@ -227,27 +227,33 @@ def test_complete_consultation(client, mock_db, mocker, app):
     res = client.post("/api/doctor/complete_consultation/123", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
 
-def test_add_dependant_later(client, mock_db, mocker):
+@pytest.fixture
+def recep_headers(app):
+    with app.app_context():
+        token = create_access_token(identity="recep1", additional_claims={"role": "receptionist"})
+    return {"Authorization": f"Bearer {token}"}
+
+def test_add_dependant_later(client, mock_db, mocker, recep_headers):
     mocker.patch("database.get_family_by_psrn", return_value=[{"institute_id": "P123", "email": "a@b.com"}])
     mock_db["register_patient"].return_value = "P123-OTHER"
     
     payload = {"psrn_id": "P123", "dependant": {"name": "Dep1", "relation": "Son"}}
-    res = client.post("/api/public/add_dependant", json=payload)
+    res = client.post("/api/public/add_dependant", json=payload, headers=recep_headers)
     assert res.status_code == 201
 
-def test_get_family(client, mocker):
+def test_get_family(client, mocker, recep_headers):
     mocker.patch("database.get_family_by_psrn", return_value=[{"institute_id": "P123"}])
-    res = client.get("/api/family/P123")
+    res = client.get("/api/family/P123", headers=recep_headers)
     assert res.status_code == 200
 
-def test_edit_dependant(client, mocker):
+def test_edit_dependant(client, mocker, recep_headers):
     mocker.patch("database.update_dependant", return_value=True)
-    res = client.put("/api/family/dependant/D123", json={"name": "Dep New"})
+    res = client.put("/api/family/dependant/D123", json={"name": "Dep New"}, headers=recep_headers)
     assert res.status_code == 200
 
-def test_remove_dependant(client, mocker):
+def test_remove_dependant(client, mocker, recep_headers):
     mocker.patch("database.delete_dependant", return_value=True)
-    res = client.delete("/api/family/dependant/D123")
+    res = client.delete("/api/family/dependant/D123", headers=recep_headers)
     assert res.status_code == 200
 
 def test_admin_archive_patient(client, mock_db, mocker, app):
@@ -329,8 +335,10 @@ def test_s3_view_url(client, mocker, app):
     assert "url" in data
     assert "/s3/proxy-download?key=reports/user1/test.pdf" in data["url"]
 
-def test_s3_view_url_rejects_traversal(client):
-    res = client.post("/api/s3/view-url", json={"s3_key": "reports/../secret.txt"})
+def test_s3_view_url_rejects_traversal(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.post("/api/s3/view-url", headers={"Authorization": f"Bearer {token}"}, json={"s3_key": "reports/../secret.txt"})
     assert res.status_code == 400
 
 def test_receptionist_get_queue(client, mock_db, mocker, app):
@@ -363,7 +371,7 @@ def test_receptionist_book_appointment(client, mock_db, mocker, app):
     # Mock doctor user retrieval
     mocker.patch("database.users.find_one", return_value={"username": "doc1", "display_name": "Dr. Smith", "role": "doctor"})
     # Mock book_appointment to return True
-    mocker.patch("database.book_appointment", return_value=True)
+    mock_book = mocker.patch("database.book_appointment", return_value=True)
 
     data = {
         "institute_id": "f20250001",
@@ -374,6 +382,31 @@ def test_receptionist_book_appointment(client, mock_db, mocker, app):
     res = client.post("/api/receptionist/book-appointment", headers={"Authorization": f"Bearer {token}"}, json=data)
     assert res.status_code == 200
     assert "Appointment booked and confirmed successfully" in res.json["message"]
+    assert mock_book.call_args.kwargs == {"status": "confirmed", "booked_by": "receptionist"}
+
+@pytest.mark.parametrize("role", [None, "doctor"])
+def test_receptionist_book_appointment_needs_reception_login(client, mocker, app, role):
+    mock_book = mocker.patch("database.book_appointment")
+    headers = {}
+    if role:
+        with app.app_context():
+            headers = {"Authorization": f"Bearer {create_access_token(identity='u', additional_claims={'role': role})}"}
+    res = client.post("/api/receptionist/book-appointment", headers=headers,
+                      json={"institute_id": "f1", "doctor_username": "doc1", "time": "2026-06-25T10:00"})
+    assert res.status_code == (403 if role else 401)
+    mock_book.assert_not_called()
+
+def test_register_patient_with_appointment_is_booked_by_receptionist(client, mock_db, mocker, recep_headers):
+    mocker.patch("app.routes.public_routes.validate_appointment_slot", return_value=(True, None))
+    mocker.patch("app.routes.patient_routes.get_doctors_name", return_value={"doc1": "Dr. First"})
+    mocker.patch("database.users.find_one", return_value={"display_name": "Dr. First"})
+    mock_book = mocker.patch("database.book_appointment", return_value=True)
+    res = client.post("/api/register_patient", headers=recep_headers, json={
+        "name": "Pat", "date_of_birth": "1990-01-01", "gender": "M", "contact_no": "123", "email": "a@b.com",
+        "address": "Addr", "doctor_assigned": "doc1", "patient_type": "Student", "institute_id": "INST123",
+        "appointment_time": "2026-06-25T10:00"})
+    assert res.status_code == 201
+    assert mock_book.call_args.kwargs == {"status": "confirmed", "booked_by": "receptionist"}
 
 def test_receptionist_confirm_appointment_email_success(client, mock_db, mocker, app):
     with app.app_context():
@@ -469,12 +502,16 @@ def test_s3_proxy_download_success(client, mocker, app):
     assert res.headers.get("X-Content-Type-Options") == "nosniff"
     assert res.headers.get("Cache-Control") == "no-store"
 
-def test_s3_proxy_download_rejects_invalid_key(client):
-    res = client.get("/api/s3/proxy-download?key=other/secret.pdf")
+def test_s3_proxy_download_rejects_invalid_key(client, app):
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.get("/api/s3/proxy-download?key=other/secret.pdf", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 400
 
 def test_s3_proxy_download_missing_key(client, mocker, app):
-    res = client.get("/api/s3/proxy-download")
+    with app.app_context():
+        token = create_access_token(identity="user1", additional_claims={"role": "doctor"})
+    res = client.get("/api/s3/proxy-download", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 400
 
 def test_s3_proxy_upload_invalid_token(client, mocker, app):
@@ -506,3 +543,66 @@ def test_s3_proxy_download_s3_error(client, mocker, app):
     res = client.get("/api/s3/proxy-download?key=reports/user1/test.pdf", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 500
     assert b"S3 Object Not Found" in res.data
+
+
+def test_s3_urls_include_api_prefix_and_save_metadata_forwards_visit_id(client, mock_db, mocker, app):
+    with app.app_context():
+        lab_token = create_access_token(identity="lab1", additional_claims={"role": "lab_staff"})
+        doc_token = create_access_token(identity="doc1", additional_claims={"role": "doctor"})
+
+    res_up = client.post(
+        "/api/s3/upload-url",
+        headers={"Authorization": f"Bearer {lab_token}"},
+        json={"instituteId": "123", "filename": "test.pdf", "content_type": "application/pdf"},
+    )
+    assert res_up.status_code == 200
+    assert "/api/s3/proxy-upload?key=" in res_up.get_json()["upload_url"]
+
+    res_view = client.post(
+        "/api/s3/view-url",
+        headers={"Authorization": f"Bearer {doc_token}"},
+        json={"s3_key": "reports/lab1/test.pdf"},
+    )
+    assert res_view.status_code == 200
+    assert "/api/s3/proxy-download?key=reports/lab1/test.pdf" in res_view.get_json()["url"]
+
+    mock_add_report = mocker.patch("database.add_lab_report", return_value=True)
+    res_meta = client.post(
+        "/api/s3/save-metadata",
+        headers={"Authorization": f"Bearer {lab_token}"},
+        json={"instituteId": "123", "visitId": "v777", "key": "reports/lab1/test.pdf", "filename": "test.pdf", "testName": "CBC"},
+    )
+    assert res_meta.status_code == 200
+    assert mock_add_report.call_args[0][1] == "v777"
+
+
+def test_s3_view_and_proxy_download_require_authorized_role(client, app):
+    assert client.post("/api/s3/view-url", json={"s3_key": "reports/lab1/test.pdf"}).status_code == 401
+    assert client.get("/api/s3/proxy-download?key=reports/lab1/test.pdf").status_code == 401
+
+    with app.app_context():
+        recep_token = create_access_token(identity="recep1", additional_claims={"role": "receptionist"})
+    assert client.post("/api/s3/view-url", headers={"Authorization": f"Bearer {recep_token}"}, json={"s3_key": "reports/lab1/test.pdf"}).status_code == 403
+    assert client.get("/api/s3/proxy-download?key=reports/lab1/test.pdf", headers={"Authorization": f"Bearer {recep_token}"}).status_code == 403
+
+
+def test_get_patient_strips_emr_for_non_clinical_and_rejects_unknown_role(client, mock_db, app):
+    mock_db["get_patient_by_id"].side_effect = lambda _: {
+        "institute_id": "123",
+        "emr_data": {"diagnosis": "Secret"},
+        "prescriptions": [{"drug": "Dolo"}],
+        "appointments": [{"emr_data": {"secret": 1}, "visit_id": "v1"}],
+    }
+    with app.app_context():
+        store_token = create_access_token(identity="store1", additional_claims={"role": "medical_store"})
+        other_token = create_access_token(identity="pat1", additional_claims={"role": "patient"})
+
+    res_store = client.get("/api/get_patient/123", headers={"Authorization": f"Bearer {store_token}"})
+    assert res_store.status_code == 200
+    body = res_store.get_json()
+    assert "emr_data" not in body
+    assert "prescriptions" not in body
+    assert "emr_data" not in body["appointments"][0]
+
+    res_pat = client.get("/api/get_patient/123", headers={"Authorization": f"Bearer {other_token}"})
+    assert res_pat.status_code == 403

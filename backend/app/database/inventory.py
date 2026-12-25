@@ -241,7 +241,37 @@ def _insert_bills_with_retry(bill_docs_to_insert, now, today_start, initial_coun
     raise RuntimeError("Could not allocate a unique invoice number")
 
 
+def _decrement_medicine_stock(billed_med_items):
+    """Best-effort atomic decrement of inventory quantities for billed medicines."""
+    for item in billed_med_items:
+        med_name = item.get("name")
+        qty_sold = item.get("quantity") or 0
+        if not med_name or qty_sold <= 0:
+            continue
+        batch = item.get("batch")
+        med_doc = None
+        if batch:
+            med_doc = inventory.find_one({"item_name": med_name, "batch_number": batch})
+        if not isinstance(med_doc, dict):
+            med_doc = inventory.find_one({"item_name": med_name})
+        if not isinstance(med_doc, dict):
+            continue
+        current_qty = med_doc.get("qty")
+        if not isinstance(current_qty, (int, float)) or current_qty <= 0:
+            continue
+        deduct = min(float(current_qty), float(qty_sold))
+        if deduct <= 0:
+            continue
+        inc_val = -int(deduct) if isinstance(current_qty, int) and deduct.is_integer() else -deduct
+        inventory.update_one(
+            {"_id": med_doc["_id"], "qty": {"$gte": deduct}},
+            {"$inc": {"qty": inc_val}},
+        )
+
+
 def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None, selected_medicines=None):
+    if institute_id:
+        institute_id = institute_id.upper()
     patient = patients.find_one({"institute_id": institute_id})
     if not patient:
         return {"success": False, "error": "Patient not found"}
@@ -270,24 +300,28 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
         medicines, selected_medicines, visit_id or (visit.get("visit_id") if visit else None)
     )
 
+    if not lab_items and not med_items:
+        return {"success": False, "error": "Select at least one medicine or lab test to bill"}
+
     now = datetime.now(timezone.utc)
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    now_ist = now.astimezone(IST)
+    today_start = now_ist.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     count = bills.count_documents({"payment_date": {"$gte": today_start}})
 
     bill_docs_to_insert = []
     if med_items and lab_items:
         bill_docs_to_insert.append(_build_bill_document(
-            patient, med_items, "medicine", f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            patient, med_items, "medicine", f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 1):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
         bill_docs_to_insert.append(_build_bill_document(
-            patient, lab_items, "lab_test", f"INV-{now.strftime('%Y%m%d')}-{(count + 2):04d}",
+            patient, lab_items, "lab_test", f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 2):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
     else:
         category = "medicine" if med_items else "lab_test"
         bill_docs_to_insert.append(_build_bill_document(
-            patient, med_items or lab_items, category, f"INV-{now.strftime('%Y%m%d')}-{(count + 1):04d}",
+            patient, med_items or lab_items, category, f"INV-{now_ist.strftime('%Y%m%d')}-{(count + 1):04d}",
             now, sponsor_info, payment_mode, doctor_name,
         ))
 
@@ -305,7 +339,9 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
         claimed_visit_id = visit["visit_id"]
 
     try:
-        invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now, today_start, count)
+        invoice_no = _insert_bills_with_retry(bill_docs_to_insert, now_ist, today_start, count)
+        if med_items:
+            _decrement_medicine_stock(med_items)
 
         has_labs = len(final_lab_tests) > 0
         current_workflow = patient.get("workflow_status", "active")
@@ -349,23 +385,37 @@ def pay_bill(institute_id, visit_id=None, payment_mode="UPI", selected_labs=None
 
 
 def cancel_bill(institute_id, visit_id=None):
+    if institute_id:
+        institute_id = institute_id.upper()
     patient = patients.find_one({"institute_id": institute_id})
     if not patient:
         return {"success": False, "error": "Patient not found"}
-        
-    patients.update_one(
-        {"institute_id": institute_id},
-        {"$set": {
-            "bill_status": "cancelled",
-            "workflow_status": "completed",
-            "lab_status": "cancelled",
-        }}
-    )
 
     if visit_id:
         visit = visits.find_one({"visit_id": visit_id})
     else:
         visit = visits.find_one({"institute_id": institute_id}, sort=[("booked_at", -1)])
+
+    if visit and visit.get("invoice_no"):
+        return {"success": False, "error": "Cannot cancel an already paid bill"}
+        
+    other_active = 0
+    if visit:
+        other_active = visits.count_documents({
+            "institute_id": institute_id,
+            "visit_id": {"$ne": visit["visit_id"]},
+            "status": {"$in": ["upcoming", "booked", "confirmed", "checked_in", "consultation"]},
+        })
+
+    if not (isinstance(other_active, int) and other_active > 0):
+        patients.update_one(
+            {"institute_id": institute_id},
+            {"$set": {
+                "bill_status": "cancelled",
+                "workflow_status": "completed",
+                "lab_status": "cancelled",
+            }}
+        )
 
     if visit:
         updated_lab_tests = visit.get("lab_tests", [])
@@ -503,7 +553,16 @@ def add_medicine(
         batch_number=batch_number,
         storage_conditions=storage_conditions
     )
-    inventory.insert_one(medicine.to_dict())
+    for attempt in range(5):
+        doc = medicine.to_dict()
+        doc["medicine_id"] = medicine_id
+        try:
+            inventory.insert_one(doc)
+            return medicine_id
+        except DuplicateKeyError:
+            if attempt == 4:
+                raise
+            medicine_id = generate_medicine_id()
     return medicine_id
 
 # Retrieve all inventory items

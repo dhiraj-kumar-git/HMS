@@ -38,6 +38,7 @@ import { FiCalendar, FiCheckCircle, FiRefreshCw, FiAlertTriangle, FiArrowLeft } 
 import BASE_URL from '../../utils/Config';
 import { toTitleCase, formatDateTimeIST, getWeekdayIST } from '../../utils/utils';
 import { parseShiftTime, generateTimeSlots } from '../../utils/scheduleHelpers';
+import { familyTokenHeaders, needsReverification, staffAuthHeaders } from '../../utils/familyAccess';
 import EMRHistoryDisplay from '../../components/EMRHistoryDisplay';
 import PrescriptionSlip from '../../components/PrescriptionSlip';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -51,9 +52,16 @@ const PatientBooking = () => {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
+  // Fixed when the page opens: if a receptionist's login ends midway, the booking must stop and ask them to
+  // log in again rather than quietly turn into an unconfirmed patient booking.
+  const [openedByReceptionist] = useState(
+    () => Boolean(location.state?.skipOtp) || localStorage.getItem('role') === 'receptionist'
+  );
+
   const [instituteId, setInstituteId] = useState('');
   const [verifiedPatient, setVerifiedPatient] = useState(null);
   const [familyMembers, setFamilyMembers] = useState([]);
+  const [familyToken, setFamilyToken] = useState('');  // proof of the patient's OTP, needed to book
   const [verifying, setVerifying] = useState(false);
 
   // OTP States
@@ -144,21 +152,35 @@ const PatientBooking = () => {
 
 
 
-  const fetchFamily = useCallback(async (psrn_id) => {
+  const handleSessionExpired = useCallback(() => {
+    toast({
+      title: "Session Expired",
+      description: "Your login has expired. Please log in again to book for the patient.",
+      status: "error",
+      duration: 5000,
+      position: 'top',
+      isClosable: true,
+    });
+    navigate('/login');
+  }, [navigate, toast]);
+
+  const fetchFamily = useCallback(async (psrn_id, token) => {
     try {
-      const response = await axios.get(`${BASE_URL}/family/${psrn_id}`);
+      const headers = openedByReceptionist ? staffAuthHeaders() : familyTokenHeaders(token);
+      const response = await axios.get(`${BASE_URL}/family/${psrn_id}`, { headers });
       setFamilyMembers(response.data);
     } catch (err) {
       setFamilyMembers([]);
     }
-  }, []);
+  }, [openedByReceptionist]);
 
-  const setVerifiedAndCheckFamily = useCallback((patientData) => {
+  const setVerifiedAndCheckFamily = useCallback(({ family_token: token, ...patientData }) => {
+    setFamilyToken(token || '');
     setVerifiedPatient(patientData);
     if (patientData.patient_type === 'Faculty' || patientData.patient_type === 'Staff') {
-      fetchFamily(patientData.institute_id);
+      fetchFamily(patientData.institute_id, token);
     } else if (patientData.psrn_id) {
-      fetchFamily(patientData.psrn_id);
+      fetchFamily(patientData.psrn_id, token);
     } else {
       setFamilyMembers([]);
     }
@@ -171,9 +193,10 @@ const PatientBooking = () => {
       const token = localStorage.getItem('token');
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const response = await axios.post(`${BASE_URL}/public/verify`, { institute_id: id }, { headers });
-      const userRole = localStorage.getItem('role');
-      const isReceptionist = location.state?.skipOtp || userRole === 'receptionist';
-      if (response.data.requires_otp && !isReceptionist) {
+      if (response.data.requires_otp && openedByReceptionist) {
+        // The server only asks for an OTP when it did not accept the receptionist's login
+        handleSessionExpired();
+      } else if (response.data.requires_otp) {
         setMaskedEmail(response.data.email);
         setShowOtpModal(true);
       } else {
@@ -192,7 +215,7 @@ const PatientBooking = () => {
     } finally {
       setVerifying(false);
     }
-  }, [location.state?.skipOtp, setVerifiedAndCheckFamily, toast]);
+  }, [openedByReceptionist, handleSessionExpired, setVerifiedAndCheckFamily, toast]);
 
   const handleVerify = (idToVerify) => verifyById(idToVerify || instituteId);
 
@@ -469,23 +492,29 @@ const PatientBooking = () => {
     setShowWarningModal(false);
     setBookingLoading(true);
 
-    const fullTime = `${bookingData.date}T${bookingData.timeSlot}`;
+    const booking = {
+      institute_id: verifiedPatient.institute_id,
+      doctor_username: bookingData.doctor_username,
+      time: `${bookingData.date}T${bookingData.timeSlot}`,
+      force: force
+    };
 
     try {
-      const userRole = localStorage.getItem('role');
-      const isReceptionist = location.state?.skipOtp || userRole === 'receptionist';
-
-      await axios.post(`${BASE_URL}/public/book-appointment`, {
-        institute_id: verifiedPatient.institute_id,
-        doctor_username: bookingData.doctor_username,
-        time: fullTime,
-        force: force,
-        booked_by: isReceptionist ? "receptionist" : "patient"
-      });
+      if (openedByReceptionist) {
+        if (!localStorage.getItem('token')) {
+          handleSessionExpired();
+          return;
+        }
+        await axios.post(`${BASE_URL}/receptionist/book-appointment`, booking, { headers: staffAuthHeaders() });
+      } else {
+        await axios.post(`${BASE_URL}/public/book-appointment`, booking, { headers: familyTokenHeaders(familyToken) });
+      }
 
       toast({
-        title: "Appointment Confirmed",
-        description: "Your slot has been successfully booked.",
+        title: openedByReceptionist ? "Appointment Confirmed" : "Appointment Requested",
+        description: openedByReceptionist
+          ? "The slot has been successfully booked."
+          : "Your slot is booked. Please check in at the reception desk to confirm it.",
         status: "success",
         duration: 4000,
         position: 'top',
@@ -497,7 +526,7 @@ const PatientBooking = () => {
       setBookingFlow('dashboard');
       setIsRedirecting(true);
       setTimeout(() => {
-        if (isReceptionist) {
+        if (openedByReceptionist) {
           navigate('/receptionist');
         } else {
           navigate('/portal');
@@ -505,7 +534,22 @@ const PatientBooking = () => {
       }, 2000);
 
     } catch (err) {
-      if (err.response?.status === 409 && err.response?.data?.requires_confirmation) {
+      if (openedByReceptionist && err.response?.status === 401) {
+        handleSessionExpired();
+      } else if (needsReverification(err)) {
+        // The OTP verification lasts 30 minutes; go back to the Verify step for a new one
+        setVerifiedPatient(null);
+        setFamilyToken('');
+        setBookingFlow('dashboard');
+        toast({
+          title: "Verification Required",
+          description: "Your verification has expired. Please verify with a new OTP to book.",
+          status: "warning",
+          duration: 5000,
+          position: 'top',
+          isClosable: true,
+        });
+      } else if (err.response?.status === 409 && err.response?.data?.requires_confirmation) {
         setSlotWarningMessage(err.response.data.warning);
         setShowSlotWarningModal(true);
       } else {
@@ -563,7 +607,7 @@ const PatientBooking = () => {
     return (
       <Flex minH="100vh" bg="gray.50" align="center" justify="center" flexDir="column">
         <Spinner thickness="4px" speed="0.65s" emptyColor="gray.200" color="teal.500" size="xl" />
-        <Text mt={4} fontSize="lg" color="teal.700" fontWeight="bold">Booking confirmed! Redirecting to {location.state?.skipOtp ? 'dashboard' : 'portal'}...</Text>
+        <Text mt={4} fontSize="lg" color="teal.700" fontWeight="bold">{openedByReceptionist ? 'Booking confirmed! Redirecting to dashboard...' : 'Booking request received! Redirecting to portal...'}</Text>
       </Flex>
     );
   }

@@ -90,7 +90,8 @@ describe('ReceptionistStaffRegistration Component', () => {
             name: 'John Staff'
           }),
           dependants: []
-        })
+        }),
+        { headers: { Authorization: 'Bearer fake-token' } }
       );
     });
 
@@ -130,15 +131,40 @@ describe('ReceptionistStaffRegistration Component', () => {
     await waitFor(() => {
       expect(axios.post).toHaveBeenCalledWith(
         expect.stringContaining('/verify'),
-        { institute_id: 'P1234' }
+        { institute_id: 'P1234' },
+        { headers: { Authorization: 'Bearer fake-token' } } // without the login the patient would be emailed an OTP
       );
-      expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/api/family/P1234'));
+      expect(axios.get).toHaveBeenCalledWith(
+        expect.stringContaining('/api/family/P1234'), { headers: { Authorization: 'Bearer fake-token' } });
     });
 
     await waitFor(() => {
       expect(screen.getByText('Dep One')).toBeInTheDocument();
       expect(screen.getByText('ID: P1234-1 | Relation: Son')).toBeInTheDocument();
     });
+  });
+
+  it('edits and deletes a dependant with the receptionist login', async () => {
+    const auth = { headers: { Authorization: 'Bearer fake-token' } };
+    renderComponent();
+    fireEvent.click(screen.getByText('Add New Dependant'));
+    fireEvent.change(screen.getByLabelText(/Existing PSRN ID/i), { target: { value: 'P1234' } });
+    axios.post.mockResolvedValueOnce({ data: {} });
+    axios.get.mockResolvedValue({ data: [{ name: 'Dep One', institute_id: 'P1234-SON1', patient_type: 'Dependant', relation: 'Son' }] });
+    fireEvent.click(screen.getByRole('button', { name: /Verify PSRN/i }));
+    await screen.findByText('Dep One');
+
+    axios.put.mockResolvedValueOnce({ data: {} });
+    fireEvent.click(screen.getByLabelText('Edit'));
+    fireEvent.submit((await screen.findByRole('dialog')).querySelector('form'));
+    await waitFor(() => expect(axios.put).toHaveBeenCalledWith(
+      expect.stringContaining('/family/dependant/P1234-SON1'), expect.anything(), auth));
+
+    axios.delete.mockResolvedValueOnce({ data: {} });
+    fireEvent.click(await screen.findByLabelText('Delete'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(axios.delete).toHaveBeenCalledWith(
+      expect.stringContaining('/family/dependant/P1234-SON1'), auth));
   });
 
   it('handles logout successfully', async () => {
@@ -254,7 +280,8 @@ describe('ReceptionistStaffRegistration Component', () => {
         expect.objectContaining({
           psrn_id: 'P1234',
           dependant: expect.objectContaining({ name: 'New Dep Name' })
-        })
+        }),
+        { headers: { Authorization: 'Bearer fake-token' } }
       );
     });
   });

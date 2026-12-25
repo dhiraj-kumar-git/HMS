@@ -39,6 +39,10 @@ describe('StaffRegistration Component', () => {
     fireEvent.change(psrnInput, { target: { value: 'P1234' } });
     expect(psrnInput.value).toBe('P1234');
 
+    // Small letters are turned into capitals, so dependants are always linked to the same PSRN
+    fireEvent.change(psrnInput, { target: { value: 'p1999' } });
+    expect(psrnInput.value).toBe('P1999');
+
     // Fill out Name
     const nameInput = screen.getByLabelText(/Full Name/i);
     fireEvent.change(nameInput, { target: { value: 'John Staff' } });
@@ -177,7 +181,7 @@ describe('StaffRegistration Component', () => {
     await screen.findByText(/Verify Your Identity/i);
     
     // Mock verify registration OTP & final register
-    axios.post.mockResolvedValueOnce({ data: { success: true } }); // verify OTP
+    axios.post.mockResolvedValueOnce({ data: { registration_token: 'reg-token' } }); // verify OTP
     axios.post.mockResolvedValueOnce({ data: { success: true } }); // register
     
     // Fill OTP
@@ -191,7 +195,8 @@ describe('StaffRegistration Component', () => {
 
     await waitFor(() => {
       expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/public/verify_registration_otp'), expect.any(Object));
-      expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/public/register_staff'), expect.any(Object));
+      expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/public/register_staff'), expect.any(Object),
+        { headers: { 'X-Registration-Token': 'reg-token' } });
     });
   });
 
@@ -222,7 +227,7 @@ describe('StaffRegistration Component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
-      expect(axios.delete).toHaveBeenCalledWith(expect.stringContaining('/api/family/dependant/DEP1'));
+      expect(axios.delete).toHaveBeenCalledWith(expect.stringContaining('/api/family/dependant/DEP1'), expect.anything());
     });
   });
 
@@ -255,7 +260,58 @@ describe('StaffRegistration Component', () => {
     await waitFor(() => {
       expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/api/public/add_dependant'), expect.objectContaining({
         dependant: expect.objectContaining({ relation: 'Cousin' })
-      }));
+      }), expect.anything());
     });
+  });
+
+  const verifyWithOtp = async (dependants) => {
+    renderComponent();
+    fireEvent.click(screen.getByRole('tab', { name: /Add New Dependant/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Enter the PSRN ID/i), { target: { value: 'P9999' } });
+    axios.post.mockResolvedValueOnce({ data: { requires_otp: true, email: 'j***@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /Verify PSRN/i }));
+    fireEvent.change(await screen.findByPlaceholderText('----'), { target: { value: '1234' } });
+    axios.post.mockResolvedValueOnce({ data: { family_token: 'fam-token' } });
+    axios.get.mockResolvedValueOnce({ data: dependants });
+    fireEvent.click(screen.getByRole('button', { name: /Verify OTP$/i }));
+    await screen.findByText(/New Dependant Details/i);
+  };
+  const child = { institute_id: 'P9999-SON1', name: 'Child', patient_type: 'Dependant', relation: 'Son' };
+  const withToken = { headers: { 'X-Family-Token': 'fam-token' } };
+
+  it('sends the OTP family token when viewing and deleting dependants', async () => {
+    await verifyWithOtp([child]);
+    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/api/family/P9999'), withToken);
+
+    await screen.findByText('Child');
+    axios.delete.mockResolvedValueOnce({ data: {} });
+    axios.get.mockResolvedValueOnce({ data: [] });
+    fireEvent.click(screen.getByLabelText('Delete'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(axios.delete).toHaveBeenCalledWith(
+      expect.stringContaining('/api/family/dependant/P9999-SON1'), withToken));
+  });
+
+  it('goes back to the verify step when the family token has expired', async () => {
+    await verifyWithOtp([child]);
+    await screen.findByText('Child');
+    axios.delete.mockRejectedValueOnce({ response: { status: 403, data: { error: 'Verify', verification_required: true } } });
+    fireEvent.click(screen.getByLabelText('Delete'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Verification Required')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/New Dependant Details/i)).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /Verify PSRN/i })).toBeEnabled();
+  });
+
+  it('shows the reason, and stays verified, when a change is refused for another cause', async () => {
+    await verifyWithOtp([child]);
+    await screen.findByText('Child');
+    axios.delete.mockRejectedValueOnce({ response: { status: 403, data: { error: 'Only the primary staff member can change family details.' } } });
+    fireEvent.click(screen.getByLabelText('Delete'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText(/Only the primary staff member/i)).toBeInTheDocument();
+    expect(screen.getByText('New Dependant Details')).toBeInTheDocument();
   });
 });

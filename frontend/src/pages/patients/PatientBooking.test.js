@@ -20,6 +20,7 @@ jest.mock('react-router-dom', () => ({
 describe('PatientBooking Component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     mockLocation.mockReturnValue({ state: { autoFillInstituteId: '' } });
     jest.spyOn(utils, 'getWeekdayIST').mockReturnValue('Monday');
     jest.spyOn(utils, 'formatDateTimeIST').mockImplementation((date) => date);
@@ -104,6 +105,23 @@ describe('PatientBooking Component', () => {
     });
   });
 
+  it('opens the family list with the token returned by the OTP check', async () => {
+    axios.get.mockResolvedValue({ data: [] });
+    axios.post.mockResolvedValueOnce({ data: { requires_otp: true, email: 'p***@bits.edu' } });
+    renderComponent();
+    fireEvent.change(screen.getByPlaceholderText(/e.g. 2025H1120147P/i), { target: { value: 'P123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Verify Patient/i }));
+
+    axios.post.mockResolvedValueOnce({
+      data: { institute_id: 'P123', name: 'Prof Rao', psrn_id: 'P123', appointments: [], family_token: 'fam-token' }
+    });
+    fireEvent.change(await screen.findByPlaceholderText('----'), { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: /Verify OTP/i }));
+
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith(
+      expect.stringContaining('/api/family/P123'), { headers: { 'X-Family-Token': 'fam-token' } }));
+  });
+
   it('handles doctor fetching and quick booking', async () => {
     // Verify
     axios.post.mockResolvedValueOnce({
@@ -146,9 +164,51 @@ describe('PatientBooking Component', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/portal');
     }, { timeout: 3000 });
+
+    // A patient books through the public route, sending neither a login nor a claim about who is booking
+    const [url, body, config] = axios.post.mock.calls[axios.post.mock.calls.length - 1];
+    expect(url).toContain('/public/book-appointment');
+    expect(body).not.toHaveProperty('booked_by');
+    expect(config).toEqual({ headers: {} });
   });
 
-  it('handles receptionist skipOtp redirection to /receptionist', async () => {
+  const verifyAndConfirm = async (bookingResult) => {
+    axios.get.mockResolvedValue({
+      data: [{ username: 'doc1', display_name: 'Dr. Smith', department: 'General',
+        schedule: [{ duty_days: ['Monday'], start_time: '09:00 AM', end_time: '05:00 PM' }] }]
+    });
+    axios.post.mockResolvedValueOnce({
+      data: { institute_id: '12345', name: 'John Doe', appointments: [], family_token: 'fam-token' }
+    });
+    renderComponent();
+    fireEvent.change(screen.getByPlaceholderText(/e.g. 2025H1120147P/i), { target: { value: '12345' } });
+    fireEvent.click(screen.getByRole('button', { name: /Verify Patient/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Book Now/i }));
+    await screen.findByText(/Immediate Booking Confirmation/i);
+    bookingResult();
+    fireEvent.click(screen.getByRole('button', { name: /Confirm & Book/i }));
+    await waitFor(() => expect(axios.post).toHaveBeenCalledWith(
+      expect.stringContaining('/public/book-appointment'),
+      expect.objectContaining({ institute_id: '12345' }),
+      { headers: { 'X-Family-Token': 'fam-token' } }));
+  };
+
+  it('books with the proof of the OTP and tells the patient it is a request', async () => {
+    await verifyAndConfirm(() => axios.post.mockResolvedValueOnce({ data: {} }));
+    expect(await screen.findByText('Appointment Requested')).toBeInTheDocument();
+  });
+
+  it('returns the patient to the verify step when their OTP verification has expired', async () => {
+    await verifyAndConfirm(() => axios.post.mockRejectedValueOnce(
+      { response: { status: 403, data: { error: 'Verify', verification_required: true } } }));
+    expect(await screen.findByText('Verification Required')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Verify Patient/i })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('lets a receptionist book from the directory without an OTP, using their own login', async () => {
+    localStorage.setItem('role', 'receptionist');
+    localStorage.setItem('token', 'recep-token');
     // 1) Setup mocks before rendering
     axios.get.mockResolvedValueOnce({
       data: [
@@ -184,6 +244,50 @@ describe('PatientBooking Component', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/receptionist');
     }, { timeout: 3000 });
+
+    // The booking is the only POST: no verify call, so no OTP was sent to the patient
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith(
+      expect.stringContaining('/receptionist/book-appointment'),
+      expect.objectContaining({ institute_id: 'receptionist123', doctor_username: 'doc1' }),
+      { headers: { Authorization: 'Bearer recep-token' } });
+    expect(screen.queryByText(/4-digit OTP/i)).not.toBeInTheDocument();
+  });
+
+  it('uses the receptionist login, not an OTP token, to load the family', async () => {
+    localStorage.setItem('role', 'receptionist');
+    localStorage.setItem('token', 'recep-token');
+    axios.get.mockResolvedValue({ data: [] });
+    renderComponent({ skipOtp: true, verifiedPatientData: { institute_id: 'P123', name: 'Prof Rao', patient_type: 'Faculty' } });
+
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith(
+      expect.stringContaining('/api/family/P123'), { headers: { Authorization: 'Bearer recep-token' } }));
+  });
+
+  it.each([
+    ['the server rejects the login', true],
+    ['the login is already gone from the browser', false],
+  ])('sends the receptionist to log in when %s', async (_, hasToken) => {
+    localStorage.setItem('role', 'receptionist');
+    localStorage.setItem('token', 'recep-token');
+    axios.get.mockResolvedValueOnce({
+      data: [{ username: 'doc1', display_name: 'Dr. Smith', department: 'General',
+        schedule: [{ duty_days: ['Monday'], start_time: '09:00 AM', end_time: '05:00 PM' }] }]
+    });
+    renderComponent({ skipOtp: true, verifiedPatientData: { institute_id: 'R1', name: 'Rec Patient' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Book Now/i }));
+    await screen.findByText(/Immediate Booking Confirmation/i);
+
+    if (!hasToken) localStorage.clear();
+    axios.get.mockResolvedValueOnce({ data: { activeAppointments: [] } });
+    axios.post.mockRejectedValueOnce({ response: { status: 401, data: { msg: 'Token has expired' } } });
+    fireEvent.click(screen.getByRole('button', { name: /Confirm & Book/i }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/login'));
+    // Never falls back to an unconfirmed patient booking
+    expect(axios.post).not.toHaveBeenCalledWith(expect.stringContaining('/public/book-appointment'), expect.anything());
+    expect(axios.post).toHaveBeenCalledTimes(hasToken ? 1 : 0);
+    axios.post.mockReset();
   });
 
   it('handles billing warning when bill_status is pending for quick book', async () => {
@@ -414,7 +518,7 @@ describe('PatientBooking Component', () => {
     });
 
     // Verify API call used institute_id
-    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/api/family/F-9999'));
+    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/api/family/F-9999'), expect.anything());
 
     // Select family member
     const familySelect = screen.getByRole('combobox', { name: /Who is this appointment for\?/i });

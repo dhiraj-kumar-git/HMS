@@ -78,10 +78,12 @@ def test_pay_bill_no_visit(mocker):
     mock_bills.count_documents.return_value = 0
     mock_patients.update_one.return_value.modified_count = 1
     
-    res = inv.pay_bill("I123", visit_id=None, selected_labs=[], selected_medicines=[])
+    res = inv.pay_bill("I123", visit_id=None, selected_labs=[], selected_medicines=[
+        {"drug": "Dolo", "quantity": "1", "sale_rate": 20.0, "gst_rate": 0.0, "batch_number": "B1", "expiry_date": "12/28"}
+    ])
     
     assert res["success"] is True
-    assert res["total_amount"] == 0
+    assert res["total_amount"] == 20
 
 def test_cancel_bill_patient_not_found(mocker):
     mock_patients = mocker.patch("app.database.inventory.patients")
@@ -308,5 +310,124 @@ def test_add_medicine_parses_mm_yy_expiry(mocker):
     assert inserted["qty"] == 25
     assert inserted["sale_rate"] == 15.5
     assert inserted["expiry_date"].startswith("2028-02-29")
+
+
+def test_pay_bill_rejects_empty_selection(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_bills = mocker.patch("app.database.inventory.bills")
+    mock_patients.find_one.return_value = {"institute_id": "I123", "workflow_status": "consultation completed"}
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "lab_tests": [{"lab_test": "CBC"}],
+        "prescriptions": [{"note": "Paracetamol"}],
+    }
+    mocker.patch("app.database.inventory.load_lab_tests_from_config", return_value=[])
+
+    res = inv.pay_bill("i123", visit_id="v1", selected_labs=[], selected_medicines=[])
+    assert res["success"] is False
+    assert "Select at least one" in res["error"]
+    mock_bills.insert_one.assert_not_called()
+    mock_patients.find_one.assert_called_with({"institute_id": "I123"})
+
+
+def test_pay_bill_decrements_medicine_inventory(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_bills = mocker.patch("app.database.inventory.bills")
+    mock_inv = mocker.patch("app.database.inventory.inventory")
+
+    mock_patients.find_one.return_value = {"institute_id": "I123", "workflow_status": "consultation completed"}
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "lab_tests": [],
+        "prescriptions": [{"drug": "Dolo 650", "quantity": "3"}],
+    }
+    mock_inv.find_one.return_value = {
+        "_id": "med_oid_1",
+        "item_name": "Dolo 650",
+        "batch_number": "B-101",
+        "qty": 10,
+        "sale_rate": 5.0,
+        "gst_rate": 5.0,
+    }
+    mock_visits.update_one.return_value.matched_count = 1
+    mock_bills.count_documents.return_value = 0
+
+    res = inv.pay_bill(
+        "I123",
+        visit_id="v1",
+        selected_labs=[],
+        selected_medicines=[{"drug": "Dolo 650", "quantity": "3", "sale_rate": 5.0, "gst_rate": 5.0, "batch_number": "B-101", "expiry_date": "12/28"}],
+    )
+    assert res["success"] is True
+    mock_inv.update_one.assert_called_once_with(
+        {"_id": "med_oid_1", "qty": {"$gte": 3.0}},
+        {"$inc": {"qty": -3}},
+    )
+
+
+def test_cancel_bill_rejects_already_paid_visit(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_patients.find_one.return_value = {"institute_id": "I123"}
+    mock_visits.find_one.return_value = {"visit_id": "v1", "invoice_no": "INV-20261223-0001"}
+
+    res = inv.cancel_bill("i123", visit_id="v1")
+    assert res["success"] is False
+    assert "already paid" in res["error"].lower()
+    mock_patients.update_one.assert_not_called()
+    mock_visits.update_one.assert_not_called()
+
+
+def test_pay_bill_invoice_prefix_uses_ist_date(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_bills = mocker.patch("app.database.inventory.bills")
+    mock_patients.find_one.return_value = {"institute_id": "I123", "workflow_status": "consultation completed"}
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "lab_tests": [{"lab_test": "CBC"}],
+        "prescriptions": [],
+    }
+    mock_visits.update_one.return_value.matched_count = 1
+    mock_bills.count_documents.return_value = 0
+    mocker.patch("app.database.inventory.load_lab_tests_from_config", return_value=[])
+    mocker.patch("app.database.inventory.get_test_price", return_value=100.0)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 19:00 UTC on Dec 22 = 00:30 IST on Dec 23
+            return datetime(2026, 12, 22, 19, 0, tzinfo=timezone.utc)
+
+    mocker.patch("app.database.inventory.datetime", FixedDateTime)
+    res = inv.pay_bill("I123", visit_id="v1", selected_labs=[0], selected_medicines=[])
+    assert res["success"] is True
+    assert res["invoice_no"] == "INV-20261223-0001"
+
+
+def test_cancel_bill_keeps_patient_active_when_other_visit_open(mocker):
+    mock_patients = mocker.patch("app.database.inventory.patients")
+    mock_visits = mocker.patch("app.database.inventory.visits")
+    mock_patients.find_one.return_value = {"institute_id": "I123"}
+    mock_visits.find_one.return_value = {"visit_id": "v1", "status": "completed", "lab_tests": []}
+    mock_visits.count_documents.return_value = 1
+
+    res = inv.cancel_bill("I123", visit_id="v1")
+    assert res["success"] is True
+    mock_patients.update_one.assert_not_called()
+    mock_visits.update_one.assert_called_once()
+
+
+def test_add_medicine_retries_on_duplicate_key(mocker):
+    from pymongo.errors import DuplicateKeyError
+    mocker.patch("app.database.inventory.generate_medicine_id", side_effect=["MED0001", "MED0002"])
+    mock_inventory = mocker.patch("app.database.inventory.inventory")
+    mock_inventory.insert_one.side_effect = [DuplicateKeyError("dup"), None]
+
+    med_id = inv.add_medicine(item_name="Aspirin", qty="10", sale_rate="5")
+    assert med_id == "MED0002"
+    assert mock_inventory.insert_one.call_count == 2
 
 

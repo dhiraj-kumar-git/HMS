@@ -1,11 +1,16 @@
 from datetime import datetime, timezone, timedelta
-import json
 import logging
 import secrets
-import time
 from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import get_jwt, verify_jwt_in_request
+from app.routes import get_json_dict
 import database
+from app.family_access import (
+    check_booking_access,
+    check_registration_access,
+    issue_family_token,
+    issue_registration_token,
+)
 from app.routes.lab_routes import send_email
 
 logger = logging.getLogger(__name__)
@@ -33,22 +38,6 @@ def _is_demo_doctor_record(doc):
 
 @public_bp.route('/api/public/doctors', methods=['GET'])
 def public_get_doctors():
-    t0 = time.time()
-    
-    # 1. Check Cache
-    if database.redis_client:
-        cached_doctors = database.redis_client.get("public_doctors_list")
-        if cached_doctors:
-            try:
-                parsed = json.loads(cached_doctors)
-                if isinstance(parsed, list) and not any(_is_demo_doctor_record(d) for d in parsed):
-                    ms = (time.time() - t0) * 1000
-                    logger.debug("[REDIS CACHE] /api/public/doctors served in %.3f ms", ms)
-                    return cached_doctors, 200, {'Content-Type': 'application/json'}
-            except (TypeError, ValueError):
-                pass
-
-    # 2. Fetch natively if not cached or if redis is offline
     doctors = database.get_all_doctors()
     safe_docs = [
         {
@@ -60,19 +49,11 @@ def public_get_doctors():
         for d in doctors
         if not _is_demo_doctor_record(d)
     ]
-    
-    # 3. Save into cache natively passing json string
-    result_json = json.dumps(safe_docs)
-    if database.redis_client:
-        database.redis_client.setex("public_doctors_list", 43200, result_json)
-        
-    ms = (time.time() - t0) * 1000
-    logger.debug("[MONGODB FETCH] /api/public/doctors served in %.3f ms", ms)
-    return result_json, 200, {'Content-Type': 'application/json'}
+    return jsonify(safe_docs), 200
 
 @public_bp.route('/api/public/register', methods=['POST'])
 def public_register_patient():
-    data = request.json
+    data = get_json_dict()
     name = data.get("name")
     date_of_birth = data.get("date_of_birth")
     gender = data.get("gender")
@@ -114,14 +95,21 @@ def public_register_patient():
 
 @public_bp.route('/api/public/register_staff', methods=['POST'])
 def public_register_staff():
-    data = request.json
+    data = get_json_dict()
     primary = data.get("primary")
     dependants = data.get("dependants", [])
 
     if not primary or not primary.get("psrn_id"):
         return jsonify({"error": "Primary member details and PSRN ID are required"}), 400
 
-    psrn_id = primary.get("psrn_id")
+    denied = check_registration_access(primary.get("email"))
+    if denied:
+        return denied
+
+    # Dependants are linked by this value and family lookups match on uppercase
+    psrn_id = str(primary.get("psrn_id")).strip().upper()
+    if not psrn_id:
+        return jsonify({"error": "Primary member details and PSRN ID are required"}), 400
 
     # Register Primary
     primary_data = {
@@ -170,57 +158,43 @@ def public_register_staff():
 
 @public_bp.route('/api/public/send_registration_otp', methods=['POST'])
 def send_registration_otp():
-    data = request.json
+    data = get_json_dict()
     email = data.get("email")
     if not email:
         return jsonify({"error": "Email is required"}), 400
         
     otp = generate_otp()
-    if database.redis_client:
-        database.redis_client.setex(f"otp_{email}", 300, otp)
-    else:
-        return jsonify({"error": "Failed to generate OTP (Redis offline)"}), 500
+    if not database.store_registration_otp(email, otp):
+        return jsonify({"error": "Failed to generate OTP"}), 500
         
     subject = "Your BITS Medical Centre Registration OTP"
     body = f"Hello,\n\nYour OTP to verify your Staff Registration is: {otp}\n\nThis code will expire in 5 minutes.\n\nRegards,\nBITS Pilani Medical Centre"
     
-    send_email(email, subject, body)
+    try:
+        send_email(email, subject, body)
+    except Exception as exc:
+        logger.error("Failed to send registration OTP email: %s", exc)
+        return jsonify({"error": "Failed to send OTP email"}), 502
     
     return jsonify({"message": "OTP sent successfully"}), 200
 
 @public_bp.route('/api/public/verify_registration_otp', methods=['POST'])
 def verify_registration_otp():
-    data = request.json
+    data = get_json_dict()
     email = data.get("email")
     user_otp = data.get("otp")
     
     if not email or not user_otp:
         return jsonify({"error": "Email and OTP are required"}), 400
         
-    if not database.redis_client:
-        return jsonify({"error": "OTP service unavailable"}), 500
-        
-    stored_otp = database.redis_client.get(f"otp_{email}")
-    if not stored_otp:
-        return jsonify({"error": "OTP expired or not found. Please request a new one."}), 400
-        
-    attempts_key = f"otp_attempts_{email}"
-    attempts = database.redis_client.incr(attempts_key)
-    database.redis_client.expire(attempts_key, 300)
-    if isinstance(attempts, int) and attempts > 5:
-        database.redis_client.delete(f"otp_{email}")
-        return jsonify({"error": "Too many invalid attempts. Please request a new OTP."}), 429
-
-    if not secrets.compare_digest(str(stored_otp), str(user_otp)):
-        return jsonify({"error": "Invalid OTP"}), 400
-
-        
-    database.redis_client.delete(f"otp_{email}", attempts_key)
-    return jsonify({"message": "OTP verified successfully"}), 200
+    ok, msg, status_code = database.verify_registration_otp(email, user_otp)
+    if ok:
+        return jsonify({"message": msg, "registration_token": issue_registration_token(email)}), status_code
+    return jsonify({"error": msg}), status_code
 
 @public_bp.route('/api/public/verify', methods=['POST'])
 def public_verify_patient():
-    data = request.json
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     if not institute_id:
         return jsonify({"error": "Institute ID is required"}), 400
@@ -265,7 +239,11 @@ def public_verify_patient():
     subject = "Your BITS Medical Centre OTP"
     body = f"Dear {patient.get('name')},\n\nYour OTP to verify your appointment booking is: {otp}\n\nThis code will expire in 5 minutes.\n\nRegards,\nBITS Pilani Medical Centre"
     
-    send_email(email, subject, body)
+    try:
+        send_email(email, subject, body)
+    except Exception as exc:
+        logger.error("Failed to send appointment OTP email: %s", exc)
+        return jsonify({"error": "Failed to send OTP email"}), 502
         
     return jsonify({
         "requires_otp": True,
@@ -274,7 +252,7 @@ def public_verify_patient():
 
 @public_bp.route('/api/public/verify-otp', methods=['POST'])
 def public_verify_otp():
-    data = request.json
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     otp = data.get("otp")
     
@@ -310,7 +288,8 @@ def public_verify_otp():
         "psrn_id": patient_copy.get("psrn_id"),
         "doctor_assigned": patient_copy.get("doctor_assigned"),
         "appointments": patient_copy.get("appointments", []),
-        "bill_status": patient_copy.get("bill_status", "none")
+        "bill_status": patient_copy.get("bill_status", "none"),
+        "family_token": issue_family_token(patient)
     }), 200
 
 @public_bp.route('/api/public/doctor-availability/<doctor_username>', methods=['GET'])
@@ -349,6 +328,18 @@ def public_doctor_availability(doctor_username):
                 logger.debug("Could not extract HH:MM from time string '%s'", time_str)
                 
     return jsonify({"full_slots": full_slots}), 200
+
+def _parse_shift_time(raw_time):
+    """Parse 24h ('09:00') or 12h ('09:00 AM') shift time into (hour, minute)."""
+    text = str(raw_time or "").strip()
+    for fmt in ("%H:%M", "%I:%M %p", "%I:%M%p"):
+        try:
+            dt = datetime.strptime(text, fmt)
+            return dt.hour, dt.minute
+        except ValueError:
+            continue
+    raise ValueError(f"Unrecognized shift time format: {raw_time!r}")
+
 
 def validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by):
     if institute_id:
@@ -451,23 +442,26 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
             date_obj = datetime.strptime(date_str, "%Y-%m-%d")
             day_name = date_obj.strftime("%A")
             
-            # Find the shift
-            shift = next((s for s in doctor.get("schedule", []) if day_name in s.get("duty_days", [])), None)
+            # Find all shifts on this weekday (supports morning + evening shifts and 12h/24h formats)
+            shifts = [s for s in (doctor or {}).get("schedule", []) if day_name in s.get("duty_days", [])]
             has_available_slot = False
             
-            if shift:
-                start_h, start_m = map(int, shift["start_time"].split(":"))
-                end_h, end_m = map(int, shift["end_time"].split(":"))
-                
-                curr_time = datetime(2000, 1, 1, start_h, start_m)
-                end_time = datetime(2000, 1, 1, end_h, end_m)
-                
-                while curr_time <= end_time:
-                    slot_str = f"{date_str}T{curr_time.strftime('%H:%M')}"
-                    if time_counts.get(slot_str, 0) < 3:
-                        has_available_slot = True
+            if shifts:
+                for shift in shifts:
+                    start_h, start_m = _parse_shift_time(shift.get("start_time"))
+                    end_h, end_m = _parse_shift_time(shift.get("end_time"))
+                    
+                    curr_time = datetime(2000, 1, 1, start_h, start_m)
+                    end_time = datetime(2000, 1, 1, end_h, end_m)
+                    
+                    while curr_time <= end_time:
+                        slot_str = f"{date_str}T{curr_time.strftime('%H:%M')}"
+                        if time_counts.get(slot_str, 0) < 3:
+                            has_available_slot = True
+                            break
+                        curr_time += timedelta(minutes=10)
+                    if has_available_slot:
                         break
-                    curr_time += timedelta(minutes=10)
             else:
                 # If no shift found but they're trying to book, assume there's availability we can't calculate
                 has_available_slot = True
@@ -493,14 +487,13 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
 
 @public_bp.route('/api/public/book-appointment', methods=['POST'])
 def public_book_appointment():
-    data = request.json
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     if institute_id:
         institute_id = institute_id.upper()
     doctor_username = data.get("doctor_username")
     appointment_time = data.get("time") 
     force = data.get("force", False)
-    booked_by = data.get("booked_by", "patient")
     
     if not all([institute_id, doctor_username, appointment_time]):
         return jsonify({"error": "Missing required fields"}), 400
@@ -508,29 +501,35 @@ def public_book_appointment():
     patient = database.get_patient_by_id(institute_id)
     if not patient or patient.get("account_status") == "archived":
         return jsonify({"error": "This ID belongs to a former student/staff member and is no longer eligible for active appointments. Please contact the Hospital Receptionist."}), 403
+
+    denied = check_booking_access(institute_id, patient)
+    if denied:
+        return denied
         
-    is_valid, error_response = validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by)
+    is_valid, error_response = validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by="patient")
     if not is_valid:
         return error_response
 
     doctor = database.users.find_one({"username": doctor_username, "role": "doctor"})
     doctor_name = doctor.get("display_name") if doctor else doctor_username
     
-    initial_status = "confirmed" if booked_by == "receptionist" else "booked"
-    
-    if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status=initial_status, booked_by=booked_by):
+    # This route is for patients only, so it always books as the patient and any booked_by sent by the caller is
+    # ignored. Staff book through /api/receptionist/book-appointment, which confirms the visit immediately.
+    if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status="booked", booked_by="patient"):
         return jsonify({"message": "Appointment booked successfully"}), 200
     return jsonify({"error": "Failed to book appointment"}), 400
 
 @public_bp.route('/api/public/check-active-appointments/<institute_id>', methods=['GET'])
 def check_active_appointments(institute_id):
-    patient = database.get_patient_by_id(institute_id)
+    normalized_id = institute_id.upper() if institute_id else institute_id
+    patient = database.get_patient_by_id(normalized_id)
     if not patient:
         return jsonify({"error": "Patient not found"}), 404
         
     active_appointments = []
-    # Fetch all upcoming/consultation visits from the visits collection
-    visits = list(database.visits.find({"institute_id": institute_id, "status": {"$in": ["upcoming", "consultation"]}}))
+    # Fetch all active visits from the visits collection
+    active_statuses = ["upcoming", "booked", "confirmed", "checked_in", "consultation", "Upcoming", "Consultation"]
+    visits = list(database.visits.find({"institute_id": normalized_id, "status": {"$in": active_statuses}}))
     for v in visits:
         active_appointments.append({
             "doctor_username": v.get("doctor_username"),

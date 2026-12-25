@@ -11,17 +11,14 @@ os.environ["AWS_ACCESS_KEY"] = "test"
 os.environ["AWS_SECRET_KEY"] = "test"
 
 import unittest.mock
-# Mock MongoClient, boto3, and redis BEFORE importing the app
+# Mock MongoClient and boto3 BEFORE importing the app
 unittest.mock.patch('pymongo.MongoClient').start()
 unittest.mock.patch('boto3.client').start()
-unittest.mock.patch('redis.Redis').start()
 
 # Import app after setting env vars
 from main import app as flask_app
 @pytest.fixture
 def app():
-    import database
-    database.redis_client = None
     flask_app.config.update({
         "TESTING": True,
         "JWT_SECRET_KEY": "test-secret-key"
@@ -35,11 +32,6 @@ def client(app):
 @pytest.fixture
 def mock_db(mocker):
     """Fixture to mock database.py functions."""
-    import database
-    
-    # Mocking Redis client to None to force DB fetch instead of cache
-    database.redis_client = None
-    
     # Mock basic functions that get called frequently
     mock_get_all_doctors = mocker.patch("database.get_all_doctors", return_value=[])
     mock_register_patient = mocker.patch("database.register_patient", return_value="TEST-123")
@@ -77,5 +69,4 @@ def mock_db(mocker):
         "delete_user": mock_delete_user,
         "get_active_pending_patients": mock_get_active_pending_patients,
         "verify_patient_otp": mock_verify_patient_otp,
-        "redis_client": None
     }

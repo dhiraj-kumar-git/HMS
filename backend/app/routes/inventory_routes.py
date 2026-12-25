@@ -5,9 +5,9 @@ import logging
 import math
 import os
 import re
-import time
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
+from app.routes import get_json_dict
 import database
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ def pay_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     payment_mode = data.get("payment_mode", "UPI")
@@ -34,7 +34,7 @@ def pay_bill_route():
     if result and result.get("success"):
         return jsonify({"message": "Bill paid successfully", "invoice_no": result.get("invoice_no")}), 200
     else:
-        return jsonify({"error": "Failed to pay bill"}), 400
+        return jsonify({"error": (result or {}).get("error") or "Failed to pay bill"}), 400
 
 @inventory_bp.route('/api/cancel_bill', methods=['POST'])
 @jwt_required()
@@ -43,7 +43,7 @@ def cancel_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     if not institute_id:
@@ -53,7 +53,7 @@ def cancel_bill_route():
     if result and result.get("success"):
         return jsonify({"message": "Bill cancelled successfully"}), 200
     else:
-        return jsonify({"error": "Failed to cancel bill"}), 400
+        return jsonify({"error": (result or {}).get("error") or "Failed to cancel bill"}), 400
 
 @inventory_bp.route('/api/medical_store/bills', methods=['GET'])
 @jwt_required()
@@ -280,19 +280,7 @@ def load_medicines_from_config():
 @inventory_bp.route('/api/dropdown/medicines', methods=['GET'])
 @jwt_required()
 def dropdown_medicines():
-    t0 = time.time()
-    if database.redis_client:
-        cached_md = database.redis_client.get("medicines_config")
-        if cached_md:
-            ms = (time.time() - t0) * 1000
-            logger.debug("[REDIS CACHE] /dropdown/medicines served in %.3f ms", ms)
-            return cached_md, 200, {'Content-Type': 'application/json'}
-
     medicines = load_medicines_from_config()
-    
-    if database.redis_client:
-        database.redis_client.setex("medicines_config", 86400, json.dumps(medicines))
-
     return jsonify(medicines), 200
 
 

@@ -81,3 +81,69 @@ def test_validate_and_complete_lab_report(mocker):
     assert success is True
     assert "completed" in msg
 
+
+def test_validate_and_complete_lab_report_preserves_cancelled_tests(mocker):
+    mock_visits = mocker.patch.object(lab_db, "visits")
+    mocker.patch.object(lab_db, "patients")
+    mocker.patch("app.database.lab.load_lab_tests_from_config", return_value=[{"test_name": "Blood", "test_id": "T1"}])
+
+    mock_visits.find_one.return_value = {
+        "visit_id": "v123",
+        "institute_id": "123",
+        "lab_tests": [
+            {"lab_test": "Blood", "status": "pending"},
+            {"lab_test": "CancelledX", "status": "cancelled"},
+        ],
+        "lab_results_draft": {"Blood": {"value": "Normal"}},
+    }
+    ok, _ = lab_db.validate_and_complete_lab_report("123", "v123")
+    assert ok is True
+    updated_tests = mock_visits.update_one.call_args_list[0][0][1]["$set"]["lab_tests"]
+    assert updated_tests == [
+        {"lab_test": "Blood", "status": "completed"},
+        {"lab_test": "CancelledX", "status": "cancelled"},
+    ]
+
+
+def test_delete_lab_report_reverts_test_status(mocker):
+    mock_visits = mocker.patch.object(lab_db, "visits")
+    mock_patients = mocker.patch.object(lab_db, "patients")
+    mock_visits.update_one.return_value.modified_count = 1
+    mock_visits.find_one.return_value = {
+        "visit_id": "v1",
+        "institute_id": "I1",
+        "lab_reports": [],
+        "lab_tests": [{"lab_test": "CBC", "status": "completed"}],
+    }
+
+    assert lab_db.delete_lab_report("v1", "reports/lab/cbc.pdf", "CBC") is True
+    assert mock_visits.update_one.call_count == 2
+    assert mock_visits.update_one.call_args_list[1][0][1]["$set"]["lab_tests"][0]["status"] == "pending"
+    mock_patients.update_one.assert_called_once_with(
+        {"institute_id": "I1"},
+        {"$set": {"workflow_status": "lab test pending", "lab_status": "pending"}},
+    )
+
+
+def test_get_lab_patients_pipeline_excludes_empty_invoice_and_cancelled(mocker):
+    mock_visits = mocker.patch.object(lab_db, "visits")
+    mock_visits.aggregate.return_value = []
+    lab_db.get_lab_patients()
+    confirmed_match = mock_visits.aggregate.call_args_list[0][0][0][0]["$match"]
+    upcoming_match = mock_visits.aggregate.call_args_list[1][0][0][0]["$match"]
+    assert confirmed_match["invoice_no"] == {"$nin": [None, ""]}
+    assert confirmed_match["status"] == {"$ne": "cancelled"}
+    assert upcoming_match["invoice_no"] == {"$in": [None, ""]}
+
+
+def test_add_lab_report_without_visit_id_prefers_lab_visit(mocker):
+    mock_visits = mocker.patch.object(lab_db, "visits")
+    mocker.patch.object(lab_db, "patients")
+    mock_visits.find_one.return_value = {"visit_id": "v_lab"}
+    mock_visits.update_one.return_value.modified_count = 1
+
+    assert lab_db.add_lab_report("I1", None, {"test_name": "CBC"}) is True
+    first_query = mock_visits.find_one.call_args_list[0][0][0]
+    assert first_query["lab_tests.0"] == {"$exists": True}
+    assert first_query["status"] == {"$ne": "cancelled"}
+

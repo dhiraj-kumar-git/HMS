@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
+from app.routes import get_json_dict
 import database
 import uuid
 from datetime import datetime
@@ -30,7 +31,7 @@ def create_leave():
     if claims.get("role") not in ["receptionist", "admin"]:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json or {}
+    data = get_json_dict()
     doctor_username = data.get("doctor_username")
     start_date_str = data.get("start_date")
     end_date_str = data.get("end_date")

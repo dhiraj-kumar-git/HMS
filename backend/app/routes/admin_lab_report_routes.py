@@ -4,6 +4,7 @@ import os
 
 from flask import Blueprint, Response, jsonify, request, send_file
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from app.routes import get_json_dict
 import database
 from app.s3_client import s3, BUCKET
 
@@ -93,7 +94,7 @@ def admin_unlock_lab_results():
     denied = _admin_only()
     if denied:
         return denied
-    password = (request.get_json(silent=True) or {}).get("password")
+    password = get_json_dict().get("password")
     if not isinstance(password, str) or not password:
         return jsonify({"error": "Password is required"}), 400
     try:

@@ -34,6 +34,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString } from '../../utils/utils';
+import { familyTokenHeaders, needsReverification, registrationTokenHeaders } from '../../utils/familyAccess';
 import { PageContainer, SectionCard, FormSection } from '../../components/ui';
 
 const RELATION_OPTIONS = [
@@ -77,6 +78,7 @@ const StaffRegistration = () => {
 
   // OTP State
   const [isVerified, setIsVerified] = useState(false);
+  const [familyToken, setFamilyToken] = useState('');
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -101,7 +103,8 @@ const StaffRegistration = () => {
   const [registerOtpLoading, setRegisterOtpLoading] = useState(false);
 
   const handlePrimaryChange = (e) => {
-    setPrimary({ ...primary, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setPrimary({ ...primary, [name]: name === 'psrn_id' ? value.toUpperCase() : value });
   };
 
   const handleDependantChange = (index, field, value) => {
@@ -117,6 +120,21 @@ const StaffRegistration = () => {
   const removeDependantRow = (index) => {
     const newDeps = dependants.filter((_, i) => i !== index);
     setDependants(newDeps);
+  };
+
+  // The OTP verification lasts 30 minutes. Once it ends, send the user back to the Verify step.
+  const handleFamilyError = (title, err) => {
+    if (needsReverification(err)) {
+      setIsVerified(false);
+      setFamilyToken('');
+      setExistingDependants([]);
+      setHasFetched(false);
+      setIsEditModalOpen(false);
+      setDeleteConfirmModalOpen(false);
+      toast({ title: "Verification Required", description: "Please verify the PSRN ID with a new OTP to continue.", status: "warning", duration: 5000, isClosable: true, position: 'top' });
+      return;
+    }
+    toast({ title, description: err.response?.data?.error || "An error occurred.", status: "error", duration: 4000, isClosable: true, position: 'top' });
   };
 
   const handleVerify = async () => {
@@ -157,13 +175,15 @@ const StaffRegistration = () => {
     }
     setVerifyingOtp(true);
     try {
-      await axios.post(`${BASE_URL}/public/verify-otp`, {
+      const response = await axios.post(`${BASE_URL}/public/verify-otp`, {
         institute_id: existingPsrn,
         otp: otpInput
       });
+      const token = response.data.family_token || '';
+      setFamilyToken(token);
       setShowOtpModal(false);
       setIsVerified(true);
-      checkExistingDependants();
+      checkExistingDependants(token);
       toast({ title: "Identity Verified", status: "success", duration: 2000 });
     } catch (err) {
       toast({ title: "Invalid OTP", status: "error", duration: 3000 });
@@ -174,16 +194,16 @@ const StaffRegistration = () => {
     }
   };
 
-  const checkExistingDependants = async () => {
+  const checkExistingDependants = async (token = familyToken) => {
     setFetchingDependants(true);
     setHasFetched(false);
     try {
-      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`);
+      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`, { headers: familyTokenHeaders(token) });
       const dependantsOnly = response.data.filter(f => f.patient_type === 'Dependant');
       setExistingDependants(dependantsOnly);
       setHasFetched(true);
     } catch (err) {
-      toast({ title: "Error", description: "Failed to fetch dependants.", status: "error", duration: 3000, isClosable: true });
+      handleFamilyError("Failed to fetch dependants", err);
       setExistingDependants([]);
       setHasFetched(false);
     } finally {
@@ -200,13 +220,13 @@ const StaffRegistration = () => {
     if (!dependantToDelete) return;
     setDeleteLoading(true);
     try {
-      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`);
+      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`, { headers: familyTokenHeaders(familyToken) });
       toast({ title: "Dependant Deleted", status: "success", duration: 2000, isClosable: true });
       checkExistingDependants();
       setDeleteConfirmModalOpen(false);
       setDependantToDelete(null);
     } catch (err) {
-      toast({ title: "Failed to delete", description: err.response?.data?.error || "Unknown error", status: "error", duration: 3000, isClosable: true });
+      handleFamilyError("Failed to delete", err);
     } finally {
       setDeleteLoading(false);
     }
@@ -232,12 +252,12 @@ const StaffRegistration = () => {
     e.preventDefault();
     setEditingLoading(true);
     try {
-      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant);
+      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant, { headers: familyTokenHeaders(familyToken) });
       toast({ title: "Dependant Updated", status: "success", duration: 2000, isClosable: true });
       setIsEditModalOpen(false);
       checkExistingDependants();
     } catch (err) {
-      toast({ title: "Failed to update", description: err.response?.data?.error || "Unknown error", status: "error", duration: 3000, isClosable: true });
+      handleFamilyError("Failed to update", err);
     } finally {
       setEditingLoading(false);
     }
@@ -265,19 +285,19 @@ const StaffRegistration = () => {
   const handleRegisterOtpValidate = async () => {
     setRegisterOtpLoading(true);
     try {
-      await axios.post(`${BASE_URL}/public/verify_registration_otp`, {
+      const response = await axios.post(`${BASE_URL}/public/verify_registration_otp`, {
         email: primary.email,
         otp: registerOtpInput
       });
       // Verification successful, execute actual registration
-      executeFinalRegistration();
+      executeFinalRegistration(response.data.registration_token);
     } catch (err) {
       toast({ title: "Invalid OTP", description: err.response?.data?.error || "Error", status: "error", duration: 3000, position: 'top' });
       setRegisterOtpLoading(false);
     }
   };
 
-  const executeFinalRegistration = async () => {
+  const executeFinalRegistration = async (registrationToken) => {
     setLoading(true);
 
     const processedDependants = dependants.map(dep => ({
@@ -289,7 +309,7 @@ const StaffRegistration = () => {
       await axios.post(`${BASE_URL}/public/register_staff`, {
         primary,
         dependants: processedDependants
-      });
+      }, { headers: registrationTokenHeaders(registrationToken) });
       toast({
         title: "Registration Successful",
         description: `Staff and Dependants registered successfully.`,
@@ -330,7 +350,7 @@ const StaffRegistration = () => {
       const response = await axios.post(`${BASE_URL}/public/add_dependant`, {
         psrn_id: existingPsrn,
         dependant: processedDep
-      });
+      }, { headers: familyTokenHeaders(familyToken) });
       toast({
         title: "Dependant Added Successfully",
         description: `Dependant assigned ID: ${response.data.institute_id}`,
@@ -342,14 +362,7 @@ const StaffRegistration = () => {
       setSingleDependant({ name: '', date_of_birth: '', gender: '', relation: '', custom_relation: '' });
       checkExistingDependants();
     } catch (err) {
-      toast({
-        title: "Failed to Add Dependant",
-        description: err.response?.data?.error || "An error occurred.",
-        status: "error",
-        duration: 4000,
-        isClosable: true,
-        position: 'top'
-      });
+      handleFamilyError("Failed to Add Dependant", err);
     } finally {
       setLoading(false);
     }
@@ -516,7 +529,7 @@ const StaffRegistration = () => {
                     <Flex direction={{ base: 'column', sm: 'row' }} gap={3} align={{ sm: 'flex-end' }}>
                       <FormControl isRequired flex="1">
                         <FormLabel>Existing PSRN ID</FormLabel>
-                        <Input placeholder="Enter the PSRN ID of the primary staff member" value={existingPsrn} onChange={(e) => { setExistingPsrn(e.target.value); setIsVerified(false); }} />
+                        <Input placeholder="Enter the PSRN ID of the primary staff member" value={existingPsrn} onChange={(e) => { setExistingPsrn(e.target.value.toUpperCase()); setIsVerified(false); setFamilyToken(''); }} />
                       </FormControl>
                       <Button
                         size="sm"
