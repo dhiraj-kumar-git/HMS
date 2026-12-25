@@ -1,6 +1,6 @@
 # Backend Testing Guide
 
-This document outlines how to run and manage unit tests for the HMS backend. The testing framework uses [pytest](https://docs.pytest.org/) along with [pytest-mock](https://pypi.org/project/pytest-mock/) to isolate database, AWS, and Redis dependencies.
+This document outlines how to run and manage unit tests for the HMS backend. The testing framework uses [pytest](https://docs.pytest.org/) along with [pytest-mock](https://pypi.org/project/pytest-mock/) to isolate database and AWS/MinIO dependencies.
 
 ## Basic Test Commands
 

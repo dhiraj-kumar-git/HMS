@@ -34,6 +34,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import BASE_URL from '../../utils/Config';
 import { getDateISTString } from '../../utils/utils';
+import { staffAuthHeaders } from '../../utils/familyAccess';
 import AppHeader from '../../components/AppHeader';
 import { PageContainer, SectionCard, FormSection } from '../../components/ui';
 
@@ -143,8 +144,8 @@ const ReceptionistStaffRegistration = () => {
     }
     setVerifying(true);
     try {
-      await axios.post(`${BASE_URL}/public/verify`, { institute_id: existingPsrn });
-      // Bypass OTP for receptionist
+      // Sending the receptionist's login is what skips the OTP; without it the patient would be emailed one
+      await axios.post(`${BASE_URL}/public/verify`, { institute_id: existingPsrn }, { headers: staffAuthHeaders() });
       setIsVerified(true);
       checkExistingDependants();
     } catch (err) {
@@ -167,7 +168,7 @@ const ReceptionistStaffRegistration = () => {
     setFetchingDependants(true);
     setHasFetched(false);
     try {
-      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`);
+      const response = await axios.get(`${BASE_URL}/family/${existingPsrn}`, { headers: staffAuthHeaders() });
       const dependantsOnly = response.data.filter(f => f.patient_type === 'Dependant');
       setExistingDependants(dependantsOnly);
       setHasFetched(true);
@@ -189,7 +190,7 @@ const ReceptionistStaffRegistration = () => {
     if (!dependantToDelete) return;
     setDeleteLoading(true);
     try {
-      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`);
+      await axios.delete(`${BASE_URL}/family/dependant/${dependantToDelete.institute_id}`, { headers: staffAuthHeaders() });
       toast({ title: "Dependant Deleted", status: "success", duration: 2000, isClosable: true });
       checkExistingDependants();
       setDeleteConfirmModalOpen(false);
@@ -221,7 +222,7 @@ const ReceptionistStaffRegistration = () => {
     e.preventDefault();
     setEditingLoading(true);
     try {
-      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant);
+      await axios.put(`${BASE_URL}/family/dependant/${editingDependant.institute_id}`, editingDependant, { headers: staffAuthHeaders() });
       toast({ title: "Dependant Updated", status: "success", duration: 2000, isClosable: true });
       setIsEditModalOpen(false);
       checkExistingDependants();
@@ -279,7 +280,7 @@ const ReceptionistStaffRegistration = () => {
       await axios.post(`${BASE_URL}/public/register_staff`, {
         primary,
         dependants: processedDependants
-      });
+      }, { headers: staffAuthHeaders() });
       toast({
         title: "Registration Successful",
         description: `Staff and Dependants registered successfully.`,
@@ -290,7 +291,7 @@ const ReceptionistStaffRegistration = () => {
       });
       
       try {
-        const familyRes = await axios.get(`${BASE_URL}/family/${primary.psrn_id}`);
+        const familyRes = await axios.get(`${BASE_URL}/family/${primary.psrn_id}`, { headers: staffAuthHeaders() });
         setRegisteredPatients(familyRes.data);
         if (familyRes.data.length > 0) {
           setSelectedBookingPatientId(familyRes.data[0].institute_id);
@@ -334,7 +335,7 @@ const ReceptionistStaffRegistration = () => {
       const response = await axios.post(`${BASE_URL}/public/add_dependant`, {
         psrn_id: existingPsrn,
         dependant: processedDep
-      });
+      }, { headers: staffAuthHeaders() });
       toast({
         title: "Dependant Added Successfully",
         description: `Dependant assigned ID: ${response.data.institute_id}`,

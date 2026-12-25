@@ -76,6 +76,16 @@ for filename in os.listdir(base_dir):
             # Check for @jwt_required() in the body
             if '@jwt_required' in route_body:
                 op_obj['security'] = [{'bearerAuth': []}]
+            elif 'check_family_access(' in route_body:
+                # Reception login, or the token a patient gets after verifying an OTP
+                op_obj['security'] = [{'bearerAuth': []}, {'familyToken': []}]
+                op_obj['responses']['403'] = {'description': 'OTP verification required, or not allowed for this family'}
+            elif 'check_registration_access(' in route_body:
+                op_obj['security'] = [{'bearerAuth': []}, {'registrationToken': []}]
+                op_obj['responses']['403'] = {'description': 'Email OTP verification required'}
+            elif 'check_booking_access(' in route_body:
+                op_obj['security'] = [{'familyToken': []}]
+                op_obj['responses']['403'] = {'description': 'OTP verification required'}
             elif '/login' in swagger_path:
                 pass 
                 
@@ -115,6 +125,16 @@ swagger = {
         'type': 'http',
         'scheme': 'bearer',
         'bearerFormat': 'JWT'
+      },
+      'familyToken': {
+        'type': 'apiKey',
+        'in': 'header',
+        'name': 'X-Family-Token'
+      },
+      'registrationToken': {
+        'type': 'apiKey',
+        'in': 'header',
+        'name': 'X-Registration-Token'
       }
     }
   },

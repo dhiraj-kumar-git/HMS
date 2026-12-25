@@ -5,9 +5,9 @@ import logging
 import math
 import os
 import re
-import time
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
+from app.routes import get_json_dict
 import database
 
 logger = logging.getLogger(__name__)
@@ -21,9 +21,7 @@ def pay_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     payment_mode = data.get("payment_mode", "UPI")
@@ -45,9 +43,7 @@ def cancel_bill_route():
     if claims.get("role") != "medical_store":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     if not institute_id:

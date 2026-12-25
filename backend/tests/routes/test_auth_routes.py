@@ -113,3 +113,4 @@ def test_update_password_revokes_active_sessions(client, mock_db, mocker, app):
 def test_login_malformed_json_returns_400(client, mock_db):
     response = client.post("/api/login", data="not-json", content_type="application/json")
     assert response.status_code == 400
+    assert client.post("/api/login", json=[1, 2, 3]).status_code == 400

@@ -111,6 +111,16 @@ def update_dependant(institute_id, updated_data):
     return result.matched_count > 0
 
 
+def get_dependant_psrn(institute_id):
+    """PSRN of the family a dependant belongs to, or None if there is no such dependant."""
+    if institute_id:
+        institute_id = institute_id.upper()
+    dependant = patients.find_one(
+        {"institute_id": institute_id, "patient_type": "Dependant"}, {"_id": 0, "psrn_id": 1}
+    )
+    return dependant.get("psrn_id") if dependant else None
+
+
 def delete_dependant(institute_id):
     if institute_id:
         institute_id = institute_id.upper()

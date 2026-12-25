@@ -1,15 +1,14 @@
 import base64
-import json
 import logging
 import os
 import smtplib
-import time
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from tempfile import NamedTemporaryFile
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt
+from app.routes import get_json_dict
 import database
 from database import load_lab_tests_from_config
 from app.s3_client import s3, BUCKET
@@ -31,9 +30,7 @@ def save_lab_report():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     test_name = data.get("test_name")
@@ -58,9 +55,7 @@ def complete_patient_report():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
 
@@ -82,9 +77,7 @@ def save_lab_draft():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     visit_id = data.get("visit_id")
     results_draft = data.get("results_draft")
@@ -147,9 +140,7 @@ def lab_send_email():
     if claims.get("role") not in ("lab_staff", "doctor", "medical_store", "admin"):
         return jsonify({"error": "Unauthorized"}), 403
     try:
-        data = request.get_json(silent=True) or {}
-        if not isinstance(data, dict):
-            data = {}
+        data = get_json_dict()
         recipient_email = data.get("recipient_email")
         subject = data.get("subject")
         body = data.get("body")
@@ -198,9 +189,7 @@ def delete_lab_report_route():
     if claims.get("role") != "lab_staff":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     visit_id = data.get("visit_id")
     s3_key = data.get("s3_key")
     test_name = data.get("test_name")

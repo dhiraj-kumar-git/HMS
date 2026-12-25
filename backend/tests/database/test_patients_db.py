@@ -507,3 +507,11 @@ def test_receptionist_queue_projection_excludes_emr(mocker):
     assert "prescriptions" not in project
     assert "lab_tests" not in project
 
+
+
+def test_get_dependant_psrn(mocker):
+    mock_find = mocker.patch.object(patients_db.patients, "find_one", return_value={"psrn_id": "P123"})
+    assert patients_db.get_dependant_psrn("p123-son1") == "P123"
+    assert mock_find.call_args[0][0] == {"institute_id": "P123-SON1", "patient_type": "Dependant"}
+    mock_find.return_value = None
+    assert patients_db.get_dependant_psrn("nope") is None

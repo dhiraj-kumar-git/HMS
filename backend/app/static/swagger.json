@@ -10,6 +10,16 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "familyToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Family-Token"
+      },
+      "registrationToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Registration-Token"
       }
     }
   },
@@ -1577,6 +1587,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OTP verification required, or not allowed for this family"
           }
         },
         "requestBody": {
@@ -1600,7 +1613,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "familyToken": []
+          }
+        ]
       }
     },
     "/api/family/{psrn_id}": {
@@ -1618,6 +1639,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OTP verification required, or not allowed for this family"
           }
         },
         "parameters": [
@@ -1628,6 +1652,14 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "familyToken": []
           }
         ]
       }
@@ -1647,6 +1679,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OTP verification required, or not allowed for this family"
           }
         },
         "parameters": [
@@ -1670,7 +1705,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "familyToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -1686,6 +1729,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OTP verification required, or not allowed for this family"
           }
         },
         "parameters": [
@@ -1696,6 +1742,14 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "familyToken": []
           }
         ]
       }
@@ -2244,6 +2298,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Email OTP verification required"
           }
         },
         "requestBody": {
@@ -2266,7 +2323,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "registrationToken": []
+          }
+        ]
       }
     },
     "/api/public/send_registration_otp": {
@@ -2451,6 +2516,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OTP verification required"
           }
         },
         "requestBody": {
@@ -2469,7 +2537,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "familyToken": []
+          }
+        ]
       }
     },
     "/api/public/check-active-appointments/{institute_id}": {

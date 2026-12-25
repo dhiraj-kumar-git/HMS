@@ -7,8 +7,10 @@ import uuid
 import pandas as pd
 from flask import Blueprint, request, jsonify, send_from_directory, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+from app.routes import get_json_dict
 import database
 from database import get_doctors_name, generate_relation_id
+from app.family_access import check_family_access
 from app.s3_client import s3, BUCKET
 
 logger = logging.getLogger(__name__)
@@ -23,9 +25,7 @@ def register_patient():
     if claims.get("role") != "receptionist":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
 
     doctor_username = data.get("doctor_assigned")
     doctor_name = None
@@ -95,7 +95,7 @@ def register_patient():
         doctor_name = doctor.get("display_name") if doctor else doctor_assigned
 
         # Book appointment as confirmed immediately
-        database.book_appointment(institute_id, doctor_assigned, doctor_name, appointment_time, status="confirmed")
+        database.book_appointment(institute_id, doctor_assigned, doctor_name, appointment_time, status="confirmed", booked_by="receptionist")
         return jsonify({"message": "Patient registered and appointment confirmed successfully", "institute_id": result_id}), 201
 
     result_id = database.register_patient(patient_data)
@@ -225,9 +225,7 @@ def save_consultation_details_route(visit_id):
     if claims.get("role") != "doctor":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     doctor_username = get_jwt_identity()
     
     prescription_data = data.get("prescription_data", {})
@@ -245,9 +243,7 @@ def save_consultation_route(visit_id):
     if claims.get("role") != "doctor":
         return jsonify({"error": "Unauthorized access"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     has_labs = data.get("has_labs", False)
     has_meds = data.get("has_meds", False)
     doctor_username = get_jwt_identity()
@@ -272,14 +268,17 @@ def complete_consultation_route(visit_id):
 
 @patient_bp.route('/api/public/add_dependant', methods=['POST'])
 def add_dependant_later():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     psrn_id = data.get("psrn_id")
     dep = data.get("dependant")
 
     if not psrn_id or not dep:
         return jsonify({"error": "PSRN ID and dependant details are required"}), 400
+
+    psrn_id = str(psrn_id).upper()  # Stored IDs are uppercase; family lookups match on that
+    denied = check_family_access(psrn_id, manage=True)
+    if denied:
+        return denied
 
     # Find existing family to pass to generate_relation_id
     family = database.get_family_by_psrn(psrn_id)
@@ -317,6 +316,9 @@ def add_dependant_later():
 
 @patient_bp.route('/api/family/<psrn_id>', methods=['GET'])
 def get_family(psrn_id):
+    denied = check_family_access(psrn_id)
+    if denied:
+        return denied
     family = database.get_family_by_psrn(psrn_id)
     if not family:
         return jsonify({"error": "No family found for this PSRN ID"}), 404
@@ -326,15 +328,19 @@ def get_family(psrn_id):
 
 @patient_bp.route('/api/family/dependant/<institute_id>', methods=['PUT'])
 def edit_dependant(institute_id):
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    denied = check_family_access(database.get_dependant_psrn(institute_id), manage=True)
+    if denied:
+        return denied
+    data = get_json_dict()
     if not database.update_dependant(institute_id, data):
         return jsonify({"error": "Failed to update dependant"}), 400
     return jsonify({"message": "Dependant updated successfully"}), 200
 
 @patient_bp.route('/api/family/dependant/<institute_id>', methods=['DELETE'])
 def remove_dependant(institute_id):
+    denied = check_family_access(database.get_dependant_psrn(institute_id), manage=True)
+    if denied:
+        return denied
     if not database.delete_dependant(institute_id):
         return jsonify({"error": "Failed to delete dependant"}), 400
     return jsonify({"message": "Dependant deleted successfully"}), 200
@@ -501,7 +507,7 @@ def generate_upload_url():
     if get_jwt().get("role") not in S3_UPLOAD_ROLES:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json or {}
+    data = get_json_dict()
     filename = os.path.basename(str(data.get("filename") or "")).strip()
     content_type = data.get("content_type")
 
@@ -549,7 +555,7 @@ def save_s3_metadata():
     if get_jwt().get("role") not in S3_UPLOAD_ROLES:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.json or {}
+    data = get_json_dict()
 
     institute_id = data.get("instituteId")
     visit_id = data.get("visitId") or data.get("visit_id")
@@ -589,9 +595,7 @@ S3_VIEW_ROLES = {"doctor", "lab_staff", "admin"}
 def generate_view_url():
     if get_jwt().get("role") not in S3_VIEW_ROLES:
         return jsonify({"error": "Unauthorized"}), 403
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     key = data.get("s3_key")
 
     if not key:
@@ -664,9 +668,7 @@ def update_appointment_status_route(visit_id):
     if claims.get("role") not in ["receptionist", "admin", "doctor"]:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     new_status = data.get("status")
     if not new_status:
         return jsonify({"error": "Status is required"}), 400
@@ -731,9 +733,7 @@ def receptionist_book_appointment():
     if claims.get("role") not in ["receptionist", "admin"]:
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     doctor_username = data.get("doctor_username")
     appointment_time = data.get("time") 
@@ -757,7 +757,7 @@ def receptionist_book_appointment():
         doctor_name = doctor.get("display_name") if doctor else doctor_username
         
         # Receptionist books directly to 'confirmed' status
-        if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status="confirmed"):
+        if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status="confirmed", booked_by="receptionist"):
             return jsonify({"message": "Appointment booked and confirmed successfully"}), 200
             
         return jsonify({"error": "Failed to book appointment"}), 400

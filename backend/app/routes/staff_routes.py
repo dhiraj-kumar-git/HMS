@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from app.routes import get_json_dict
 import database
 
 staff_bp = Blueprint('staff', __name__)
@@ -55,9 +56,7 @@ def create_user():
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     username = data.get("username")
     password = data.get("password")
     role = data.get("role")
@@ -86,9 +85,7 @@ def update_doctor(username):
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     schedule = data.get("schedule")
     if schedule is None or not isinstance(schedule, list):
         return jsonify({"error": "Schedule is missing or invalid"}), 400

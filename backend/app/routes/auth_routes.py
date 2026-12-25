@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt, create_access_token
+from app.routes import get_json_dict
 import database
 import uuid
 
@@ -11,9 +12,7 @@ auth_bp = Blueprint('auth', __name__)
 # User login route
 @auth_bp.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     username = data.get("username")
     password = data.get("password")
 
@@ -57,9 +56,7 @@ def update_password(username):
     if claims.get("role") != "admin":
         return jsonify({"error": "Unauthorized"}), 403
 
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     new_password = data.get("new_password")
     
     if not new_password:

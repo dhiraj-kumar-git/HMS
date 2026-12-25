@@ -1,11 +1,16 @@
 from datetime import datetime, timezone, timedelta
-import json
 import logging
 import secrets
-import time
 from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import get_jwt, verify_jwt_in_request
+from app.routes import get_json_dict
 import database
+from app.family_access import (
+    check_booking_access,
+    check_registration_access,
+    issue_family_token,
+    issue_registration_token,
+)
 from app.routes.lab_routes import send_email
 
 logger = logging.getLogger(__name__)
@@ -48,9 +53,7 @@ def public_get_doctors():
 
 @public_bp.route('/api/public/register', methods=['POST'])
 def public_register_patient():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     name = data.get("name")
     date_of_birth = data.get("date_of_birth")
     gender = data.get("gender")
@@ -92,16 +95,21 @@ def public_register_patient():
 
 @public_bp.route('/api/public/register_staff', methods=['POST'])
 def public_register_staff():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     primary = data.get("primary")
     dependants = data.get("dependants", [])
 
     if not primary or not primary.get("psrn_id"):
         return jsonify({"error": "Primary member details and PSRN ID are required"}), 400
 
-    psrn_id = primary.get("psrn_id")
+    denied = check_registration_access(primary.get("email"))
+    if denied:
+        return denied
+
+    # Dependants are linked by this value and family lookups match on uppercase
+    psrn_id = str(primary.get("psrn_id")).strip().upper()
+    if not psrn_id:
+        return jsonify({"error": "Primary member details and PSRN ID are required"}), 400
 
     # Register Primary
     primary_data = {
@@ -150,9 +158,7 @@ def public_register_staff():
 
 @public_bp.route('/api/public/send_registration_otp', methods=['POST'])
 def send_registration_otp():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     email = data.get("email")
     if not email:
         return jsonify({"error": "Email is required"}), 400
@@ -174,9 +180,7 @@ def send_registration_otp():
 
 @public_bp.route('/api/public/verify_registration_otp', methods=['POST'])
 def verify_registration_otp():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     email = data.get("email")
     user_otp = data.get("otp")
     
@@ -185,14 +189,12 @@ def verify_registration_otp():
         
     ok, msg, status_code = database.verify_registration_otp(email, user_otp)
     if ok:
-        return jsonify({"message": msg}), status_code
+        return jsonify({"message": msg, "registration_token": issue_registration_token(email)}), status_code
     return jsonify({"error": msg}), status_code
 
 @public_bp.route('/api/public/verify', methods=['POST'])
 def public_verify_patient():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     if not institute_id:
         return jsonify({"error": "Institute ID is required"}), 400
@@ -250,9 +252,7 @@ def public_verify_patient():
 
 @public_bp.route('/api/public/verify-otp', methods=['POST'])
 def public_verify_otp():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     otp = data.get("otp")
     
@@ -288,7 +288,8 @@ def public_verify_otp():
         "psrn_id": patient_copy.get("psrn_id"),
         "doctor_assigned": patient_copy.get("doctor_assigned"),
         "appointments": patient_copy.get("appointments", []),
-        "bill_status": patient_copy.get("bill_status", "none")
+        "bill_status": patient_copy.get("bill_status", "none"),
+        "family_token": issue_family_token(patient)
     }), 200
 
 @public_bp.route('/api/public/doctor-availability/<doctor_username>', methods=['GET'])
@@ -486,16 +487,13 @@ def validate_appointment_slot(institute_id, doctor_username, appointment_time, f
 
 @public_bp.route('/api/public/book-appointment', methods=['POST'])
 def public_book_appointment():
-    data = request.get_json(silent=True) or {}
-    if not isinstance(data, dict):
-        data = {}
+    data = get_json_dict()
     institute_id = data.get("institute_id")
     if institute_id:
         institute_id = institute_id.upper()
     doctor_username = data.get("doctor_username")
     appointment_time = data.get("time") 
     force = data.get("force", False)
-    booked_by = data.get("booked_by", "patient")
     
     if not all([institute_id, doctor_username, appointment_time]):
         return jsonify({"error": "Missing required fields"}), 400
@@ -503,17 +501,21 @@ def public_book_appointment():
     patient = database.get_patient_by_id(institute_id)
     if not patient or patient.get("account_status") == "archived":
         return jsonify({"error": "This ID belongs to a former student/staff member and is no longer eligible for active appointments. Please contact the Hospital Receptionist."}), 403
+
+    denied = check_booking_access(institute_id, patient)
+    if denied:
+        return denied
         
-    is_valid, error_response = validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by)
+    is_valid, error_response = validate_appointment_slot(institute_id, doctor_username, appointment_time, force, booked_by="patient")
     if not is_valid:
         return error_response
 
     doctor = database.users.find_one({"username": doctor_username, "role": "doctor"})
     doctor_name = doctor.get("display_name") if doctor else doctor_username
     
-    initial_status = "confirmed" if booked_by == "receptionist" else "booked"
-    
-    if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status=initial_status, booked_by=booked_by):
+    # This route is for patients only, so it always books as the patient and any booked_by sent by the caller is
+    # ignored. Staff book through /api/receptionist/book-appointment, which confirms the visit immediately.
+    if database.book_appointment(institute_id, doctor_username, doctor_name, appointment_time, status="booked", booked_by="patient"):
         return jsonify({"message": "Appointment booked successfully"}), 200
     return jsonify({"error": "Failed to book appointment"}), 400
 

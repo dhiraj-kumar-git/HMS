@@ -227,27 +227,33 @@ def test_complete_consultation(client, mock_db, mocker, app):
     res = client.post("/api/doctor/complete_consultation/123", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
 
-def test_add_dependant_later(client, mock_db, mocker):
+@pytest.fixture
+def recep_headers(app):
+    with app.app_context():
+        token = create_access_token(identity="recep1", additional_claims={"role": "receptionist"})
+    return {"Authorization": f"Bearer {token}"}
+
+def test_add_dependant_later(client, mock_db, mocker, recep_headers):
     mocker.patch("database.get_family_by_psrn", return_value=[{"institute_id": "P123", "email": "a@b.com"}])
     mock_db["register_patient"].return_value = "P123-OTHER"
     
     payload = {"psrn_id": "P123", "dependant": {"name": "Dep1", "relation": "Son"}}
-    res = client.post("/api/public/add_dependant", json=payload)
+    res = client.post("/api/public/add_dependant", json=payload, headers=recep_headers)
     assert res.status_code == 201
 
-def test_get_family(client, mocker):
+def test_get_family(client, mocker, recep_headers):
     mocker.patch("database.get_family_by_psrn", return_value=[{"institute_id": "P123"}])
-    res = client.get("/api/family/P123")
+    res = client.get("/api/family/P123", headers=recep_headers)
     assert res.status_code == 200
 
-def test_edit_dependant(client, mocker):
+def test_edit_dependant(client, mocker, recep_headers):
     mocker.patch("database.update_dependant", return_value=True)
-    res = client.put("/api/family/dependant/D123", json={"name": "Dep New"})
+    res = client.put("/api/family/dependant/D123", json={"name": "Dep New"}, headers=recep_headers)
     assert res.status_code == 200
 
-def test_remove_dependant(client, mocker):
+def test_remove_dependant(client, mocker, recep_headers):
     mocker.patch("database.delete_dependant", return_value=True)
-    res = client.delete("/api/family/dependant/D123")
+    res = client.delete("/api/family/dependant/D123", headers=recep_headers)
     assert res.status_code == 200
 
 def test_admin_archive_patient(client, mock_db, mocker, app):
@@ -365,7 +371,7 @@ def test_receptionist_book_appointment(client, mock_db, mocker, app):
     # Mock doctor user retrieval
     mocker.patch("database.users.find_one", return_value={"username": "doc1", "display_name": "Dr. Smith", "role": "doctor"})
     # Mock book_appointment to return True
-    mocker.patch("database.book_appointment", return_value=True)
+    mock_book = mocker.patch("database.book_appointment", return_value=True)
 
     data = {
         "institute_id": "f20250001",
@@ -376,6 +382,31 @@ def test_receptionist_book_appointment(client, mock_db, mocker, app):
     res = client.post("/api/receptionist/book-appointment", headers={"Authorization": f"Bearer {token}"}, json=data)
     assert res.status_code == 200
     assert "Appointment booked and confirmed successfully" in res.json["message"]
+    assert mock_book.call_args.kwargs == {"status": "confirmed", "booked_by": "receptionist"}
+
+@pytest.mark.parametrize("role", [None, "doctor"])
+def test_receptionist_book_appointment_needs_reception_login(client, mocker, app, role):
+    mock_book = mocker.patch("database.book_appointment")
+    headers = {}
+    if role:
+        with app.app_context():
+            headers = {"Authorization": f"Bearer {create_access_token(identity='u', additional_claims={'role': role})}"}
+    res = client.post("/api/receptionist/book-appointment", headers=headers,
+                      json={"institute_id": "f1", "doctor_username": "doc1", "time": "2026-06-25T10:00"})
+    assert res.status_code == (403 if role else 401)
+    mock_book.assert_not_called()
+
+def test_register_patient_with_appointment_is_booked_by_receptionist(client, mock_db, mocker, recep_headers):
+    mocker.patch("app.routes.public_routes.validate_appointment_slot", return_value=(True, None))
+    mocker.patch("app.routes.patient_routes.get_doctors_name", return_value={"doc1": "Dr. First"})
+    mocker.patch("database.users.find_one", return_value={"display_name": "Dr. First"})
+    mock_book = mocker.patch("database.book_appointment", return_value=True)
+    res = client.post("/api/register_patient", headers=recep_headers, json={
+        "name": "Pat", "date_of_birth": "1990-01-01", "gender": "M", "contact_no": "123", "email": "a@b.com",
+        "address": "Addr", "doctor_assigned": "doc1", "patient_type": "Student", "institute_id": "INST123",
+        "appointment_time": "2026-06-25T10:00"})
+    assert res.status_code == 201
+    assert mock_book.call_args.kwargs == {"status": "confirmed", "booked_by": "receptionist"}
 
 def test_receptionist_confirm_appointment_email_success(client, mock_db, mocker, app):
     with app.app_context():
